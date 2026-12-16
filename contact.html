@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact — Globe Traveller</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .legal {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 130px 24px 80px;
+      }
+      .legal h1 {
+        font-size: 2.6rem;
+        margin-bottom: 8px;
+      }
+      .legal p {
+        color: #444;
+        line-height: 1.8;
+      }
+      .cform {
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .cform input,
+      .cform textarea {
+        border: 1px solid #e0e0e0;
+        border-radius: 12px;
+        padding: 13px 14px;
+        font: inherit;
+        width: 100%;
+      }
+      .cform button {
+        background: #111;
+        color: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .ct-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(12, 12, 12, 0.55);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        backdrop-filter: blur(14px) saturate(140%);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.3s ease,
+          visibility 0.3s ease;
+      }
+      .ct-modal.show {
+        opacity: 1;
+        visibility: visible;
+      }
+      .ct-modal-card {
+        position: relative;
+        width: min(420px, 100%);
+        padding: 34px 28px 26px;
+        border-radius: 24px;
+        text-align: center;
+        color: #111;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        transform: translateY(16px) scale(0.97);
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .ct-modal.show .ct-modal-card {
+        transform: translateY(0) scale(1);
+      }
+      .ct-modal-msg {
+        font-size: 1.05rem;
+        line-height: 1.6;
+        font-weight: 600;
+        margin: 0 0 20px;
+      }
+      .ct-modal-btn {
+        background: #111;
+        color: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 28px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .ct-modal-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(17, 17, 17, 0.08);
+        color: #111;
+        font-size: 1.2rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body class="has-glass-nav">
+    <header class="site-header">
+      <nav class="navbar" aria-label="Main Navigation">
+        <div class="nav-container">
+          <a href="./index.html" class="nav-logo"
+            ><span class="logo-yatra">Globe</span
+            ><span class="logo-way">Traveller</span></a
+          >
+          <ul class="nav-menu">
+            <li><a class="nav-link" href="./index.html">Home</a></li>
+            <li><a class="nav-link" href="./about.html">About Us</a></li>
+            <li><a class="nav-link" href="./contact.html">Contact</a></li>
+          </ul>
+        </div>
+      </nav>
+    </header>
+    <main class="legal">
+      <h1>Contact us</h1>
+      <p>
+        Trip questions, partnership requests or corrections — we reply within
+        1–2 business days. For urgent booking changes, please contact the
+        partner you booked with directly (they hold your reservation).
+      </p>
+      <form class="cform" id="contact-form">
+        <label
+          >Name<input required id="c-name" placeholder="Your name"
+        /></label>
+        <label
+          >Email<input
+            required
+            type="email"
+            id="c-email"
+            placeholder="you@example.com"
+        /></label>
+        <label
+          >Message<textarea
+            required
+            rows="5"
+            id="c-msg"
+            placeholder="How can we help?"
+          ></textarea>
+        </label>
+        <button type="submit">Send message</button>
+      </form>
+      <p style="margin-top: 16px">
+        Prefer email?
+        <a href="mailto:hello@globetraveller.example"
+          >hello@globetraveller.example</a
+        >
+      </p>
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <p class="affiliate-disclosure">
+          <strong>Affiliate Disclosure:</strong> Globe Traveller participates in
+          travel affiliate programs. When you click "Book Now" and book through
+          our partner links, we may earn a commission at no extra cost to you.
+        </p>
+        <div class="footer-copyright">
+          © 2026 Globe Traveller. All rights reserved.
+        </div>
+      </div>
+      <div class="footer-gaint-watermark">GLOBE TRAVELLER</div>
+    </footer>
+
+    <div
+      class="ct-modal"
+      id="contact-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contact-modal-msg"
+      aria-hidden="true"
+    >
+      <div class="ct-modal-card">
+        <button
+          type="button"
+          class="ct-modal-close"
+          id="contact-modal-close"
+          aria-label="Close"
+        >
+          &times;
+        </button>
+        <p class="ct-modal-msg" id="contact-modal-msg">
+          Thanks for reaching us. We will reply to you in 1 to 2 business days.
+        </p>
+        <button type="button" class="ct-modal-btn" id="contact-modal-ok">
+          Close
+        </button>
+      </div>
+    </div>
+
+    <script defer src="config.js"></script>
+    <script defer src="api.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        function init() {
+          var form = document.getElementById("contact-form");
+          var modal = document.getElementById("contact-modal");
+          if (!form || !modal) return;
+          function closeModal() {
+            modal.classList.remove("show");
+            modal.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+          }
+          document
+            .getElementById("contact-modal-close")
+            .addEventListener("click", closeModal);
+          document
+            .getElementById("contact-modal-ok")
+            .addEventListener("click", closeModal);
+          modal.addEventListener("click", function (e) {
+            if (e.target === modal) closeModal();
+          });
+          document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") closeModal();
+          });
+          form.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var name = document.getElementById("c-name").value.trim();
+            var email = document.getElementById("c-email").value.trim();
+            var msg = document.getElementById("c-msg").value.trim();
+            if (!name || !email || !msg) return;
+            try {
+              if (window.GT_API && window.GT_API.submitContact) {
+                await window.GT_API.submitContact({
+                  name: name,
+                  email: email,
+                  message: msg,
+                });
+              } else {
+                var k =
+                  ((window.GT_CONFIG || {}).localKeys || {}).contact ||
+                  "gt_contact_msgs_v1";
+                var list = JSON.parse(localStorage.getItem(k) || "[]");
+                list.push({
+                  id: "c" + Date.now(),
+                  ts: new Date().toISOString(),
+                  name: name,
+                  email: email,
+                  subject: "",
+                  message: msg,
+                });
+                localStorage.setItem(k, JSON.stringify(list.slice(-500)));
+              }
+            } catch (err) {}
+            form.reset();
+            modal.classList.add("show");
+            modal.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+          });
+        }
+        if (document.readyState === "loading")
+          document.addEventListener("DOMContentLoaded", init);
+        else init();
+      })();
+    </script>
+  </body>
+</html>

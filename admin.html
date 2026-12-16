@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Globe Traveller — Admin Panel</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
+    />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <!-- APP: there is exactly one login place in the whole site, the
+         "Get Started" modal on index.html. No login form, overlay or
+         auth redirect lives in this panel. -->
+    <div class="admin-app" id="admin-app">
+      <div class="admin-backdrop" id="admin-backdrop" aria-hidden="true"></div>
+      <aside class="sidebar" id="admin-sidebar" aria-label="Admin navigation">
+        <button
+          type="button"
+          class="sidebar-close"
+          id="sidebar-close"
+          aria-label="Close menu"
+        >
+          <span class="material-symbols-rounded">close</span>
+        </button>
+        <div class="side-brand">
+          Globe <span>Traveller</span> <em>admin</em>
+        </div>
+        <nav class="side-nav">
+          <button type="button" data-view="dashboard" class="active">
+            <span class="material-symbols-rounded">dashboard</span> Dashboard
+          </button>
+          <button type="button" data-view="destinations">
+            <span class="material-symbols-rounded">landscape</span> Destinations
+          </button>
+          <button type="button" data-view="deals">
+            <span class="material-symbols-rounded">percent</span> Deals
+          </button>
+          <button type="button" data-view="search">
+            <span class="material-symbols-rounded">travel_explore</span> Hero
+            Search Links
+          </button>
+          <button type="button" data-view="media">
+            <span class="material-symbols-rounded">photo_library</span> Offers &
+            Media
+          </button>
+          <button type="button" data-view="reviews">
+            <span class="material-symbols-rounded">reviews</span> Reviews
+          </button>
+          <button type="button" data-view="subscribers">
+            <span class="material-symbols-rounded">group</span> Subscribers
+          </button>
+          <button type="button" data-view="notifications">
+            <span class="material-symbols-rounded">notifications</span>
+            Notifications
+          </button>
+          <button type="button" data-view="social">
+            <span class="material-symbols-rounded">share</span> Social Media
+          </button>
+          <button type="button" data-view="settings">
+            <span class="material-symbols-rounded">settings</span> Site &
+            Storage
+          </button>
+          <a
+            class="side-nav-link"
+            href="./index.html"
+            rel="noopener noreferrer"
+            aria-label="View site"
+          >
+            <span class="material-symbols-rounded">open_in_new</span> View
+            Site
+          </a>
+        </nav>
+        <div class="side-foot">
+          <span class="provider-pill" id="provider-pill">api</span>
+          <button type="button" id="logout-btn" class="btn-ghost">
+            <span class="material-symbols-rounded">logout</span> Logout
+          </button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button
+            type="button"
+            class="sidebar-toggle"
+            id="sidebar-toggle"
+            aria-label="Open menu"
+            aria-controls="admin-sidebar"
+            aria-expanded="false"
+          >
+            <span class="material-symbols-rounded">menu</span>
+          </button>
+          <h2 id="view-title">Dashboard</h2>
+          <div class="topbar-actions">
+            <a
+              href="./index.html"
+              rel="noopener noreferrer"
+              class="btn-ghost view-site-btn"
+            >
+              View Site
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M7 17 17 7"></path>
+                <path d="M8 7h9v9"></path>
+              </svg>
+            </a>
+            <button type="button" id="refresh-btn" class="btn-ghost">
+              Refresh
+            </button>
+            <button type="button" id="save-all-btn" class="btn-primary">
+              Save
+            </button>
+          </div>
+        </header>
+        <p class="save-note" id="save-note"></p>
+
+        <!-- DASHBOARD -->
+        <section class="view" id="view-dashboard">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">Page views (all time)</div>
+              <div class="stat-num" id="stat-views">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Book Now clicks</div>
+              <div class="stat-num" id="stat-clicks">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Live visitors (last 5 min)</div>
+              <div class="stat-num live" id="stat-live">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Countries reached</div>
+              <div class="stat-num" id="stat-countries">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Trips listed</div>
+              <div class="stat-num" id="stat-trips">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Deals live</div>
+              <div class="stat-num" id="stat-deals">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Destinations live</div>
+              <div class="stat-num" id="stat-dests">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Subscribers</div>
+              <div class="stat-num" id="stat-subs">–</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Notifications logged</div>
+              <div class="stat-num" id="stat-notifs">–</div>
+            </div>
+          </div>
+          <div class="panel-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Real-time traffic</h3>
+                <div class="range-btns">
+                  <button type="button" data-range="today" class="active">Today</button>
+                  <button type="button" data-range="7d">Last 7 days</button>
+                </div>
+              </div>
+              <div class="chart-wrap" id="traffic-chart">
+                <svg
+                  id="traffic-svg"
+                  viewBox="0 0 600 220"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Traffic by hour"
+                ></svg>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Top 3 countries</h3>
+                <span class="muted small">from real visitor lookups</span>
+              </div>
+              <div id="countries-board"></div>
+              <h4 class="mini-head">Latest Book Now clicks</h4>
+              <ul class="click-list" id="click-list">
+                <li class="muted">No clicks logged yet.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- DESTINATIONS -->
+        <section class="view" id="view-destinations" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Destinations & affiliate Book Now links</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="dest-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>Price</th>
+                    <th>Rating</th>
+                    <th>Book link</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3 id="dest-form-title">Add destination</h3>
+            <form id="dest-form" class="form-grid">
+              <input type="hidden" id="dest-id" />
+              <label
+                >Title (required)<input
+                  id="dest-title"
+                  required
+                  placeholder="Serene Valley & Snowy Peaks Stay in Kashmir"
+              /></label>
+              <label
+                >Location (required)<input
+                  id="dest-location"
+                  required
+                  placeholder="Kashmir"
+              /></label>
+              <label
+                >Category<select id="dest-category">
+                  <option value="mountains">Mountains</option>
+                  <option value="beaches">Beaches</option>
+                  <option value="budget">Budget Travels</option>
+                  <option value="luxury">Luxury Stays</option>
+                  <option value="wildlife">Wildlife Safaris</option>
+                  <option value="heritage">Heritage</option>
+                  <option value="adventure">Adventure Treks</option>
+                  <option value="backwaters">Backwaters</option>
+                  <option value="spiritual">Spiritual Places</option>
+                </select></label
+              >
+              <label
+                >Price (required)<input id="dest-price" required placeholder="₹13,999"
+              /></label>
+              <label
+                >Date range<input id="dest-dates" placeholder="Aug 15 to 20"
+              /></label>
+              <label
+                >Rating<input id="dest-rating" placeholder="5.0 Rating"
+              /></label>
+              <label class="span2"
+                >Short note<input
+                  id="dest-note"
+                  placeholder="including meals and exclusive guide"
+              /></label>
+              <label class="span2"
+                >Description<textarea
+                  id="dest-desc"
+                  rows="2"
+                  placeholder="2–3 lines shown under the card"
+                ></textarea>
+              </label>
+              <label class="span2"
+                >Affiliate "Book Now" link
+                <input
+                  id="dest-book"
+                  placeholder="https://www.booking.com/...?aid=your-tracking-id"
+                /><small
+                  >Paste your Booking.com / Travelpayouts / Viator tracking
+                  link. Opens with rel="nofollow sponsored noopener".</small
+                ></label
+              >
+              <label class="span2"
+                >Destination photos
+                <input
+                  type="file"
+                  id="dest-upload"
+                  accept="image/*"
+                  multiple
+                /><small id="dest-upload-note"
+                  >Photos are resized to WebP and uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="dest-preview" hidden></div>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- DEALS -->
+        <section class="view" id="view-deals" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Special deals</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="deal-table">
+                <thead>
+                  <tr>
+                    <th>Tagline</th>
+                    <th>Discount</th>
+                    <th>Validity</th>
+                    <th>Link</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3 id="deal-form-title">Add deal</h3>
+            <form id="deal-form" class="form-grid">
+              <input type="hidden" id="deal-id" />
+              <label
+                >Tagline (required)<input
+                  id="deal-tagline"
+                  required
+                  placeholder="Winter Escape Offer"
+              /></label>
+              <label
+                >Discount (required)<input id="deal-discount" required placeholder="25%"
+              /></label>
+              <label
+                >Validity<input
+                  id="deal-validity"
+                  placeholder="Valid only on 28 Nov - 10 Dec"
+              /></label>
+              <label
+                >Description<input
+                  id="deal-desc"
+                  placeholder="Off on handpicked luxury hotels"
+              /></label>
+              <label class="span2"
+                >Affiliate link<input
+                  id="deal-link"
+                  placeholder="https://…?aid=your-tracking-id"
+              /></label>
+              <label class="span2"
+                >Deal background photo
+                <input
+                  type="file"
+                  id="deal-upload"
+                  accept="image/*"
+                /><small id="deal-upload-note"
+                  >Photos are resized to WebP and uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="deal-preview" hidden></div>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- HERO SEARCH -->
+        <section class="view" id="view-search" hidden>
+          <div class="panel">
+            <h3>Hero search redirect settings</h3>
+            <p class="muted">
+              When a visitor picks a tab, types a destination and hits
+              <strong>Explore Now</strong>, they open your link below in a new
+              tab with <code>{q}</code> replaced by their destination.
+            </p>
+            <form id="search-form" class="form-grid">
+              <label class="span2"
+                >Holiday search URL<textarea
+                  id="set-holiday"
+                  rows="2"
+                ></textarea>
+              </label>
+              <label class="span2"
+                >Flight search URL<textarea id="set-flight" rows="2"></textarea>
+              </label>
+              <label class="span2"
+                >Hotels search URL<textarea id="set-hotels" rows="2"></textarea>
+              </label>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- MEDIA / OFFERS -->
+        <section class="view" id="view-media" hidden>
+          <div class="panel">
+            <h3>Special offer banner</h3>
+            <form id="offer-form" class="form-grid">
+              <label>Subtitle<input id="offer-sub" /></label>
+              <label
+                >Discount headline<input
+                  id="offer-disc"
+                  placeholder="Up to 45% Off Stays"
+              /></label>
+              <label class="span2">Title<input id="offer-title" /></label>
+              <label class="span2"
+                >Affiliate link (Grab-offer button)<input
+                  id="offer-link"
+                  placeholder="https://…?aid=your-tracking-id"
+              /></label>
+              <label class="span2"
+                >Offer background video
+                <input
+                  type="file"
+                  id="offer-video-upload"
+                  accept="video/mp4,video/webm,video/*"
+                /><small id="offer-video-note"
+                  >MP4 or WebM. Uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="offer-preview" hidden></div>
+              <label class="span2">
+                Banner status
+                <select id="offer-enabled">
+                  <option value="on">Active, visible on the site</option>
+                  <option value="off">Hidden</option>
+                </select>
+              </label>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+                <button
+                  type="button"
+                  class="btn-ghost danger"
+                  id="offer-video-delete"
+                >
+                  Delete video
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>Hero & About media</h3>
+            <form id="media-form" class="form-grid">
+              <label class="span2"
+                >Hero background photo
+                <input
+                  type="file"
+                  id="media-hero-upload"
+                  accept="image/*"
+                /><small id="media-hero-note"
+                  >Resized to WebP and uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="media-hero-preview" hidden></div>
+              <div class="span2 form-actions">
+                <button
+                  type="button"
+                  class="btn-ghost danger"
+                  id="media-hero-delete"
+                >
+                  Delete hero photo
+                </button>
+              </div>
+              <label class="span2"
+                >About image
+                <input
+                  type="file"
+                  id="media-about-upload"
+                  accept="image/*"
+                /><small id="media-about-note"
+                  >Resized to WebP and uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="media-about-preview" hidden></div>
+              <div class="span2 form-actions">
+                <button
+                  type="button"
+                  class="btn-ghost danger"
+                  id="media-about-delete"
+                >
+                  Delete about image
+                </button>
+              </div>
+              <label class="span2"
+                >Testimonial video-card image
+                <input
+                  type="file"
+                  id="media-testi-upload"
+                  accept="image/*"
+                /><small id="media-testi-note"
+                  >Resized to WebP and uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="media-testi-preview" hidden></div>
+              <div class="span2 form-actions">
+                <button
+                  type="button"
+                  class="btn-ghost danger"
+                  id="media-testi-delete"
+                >
+                  Delete testimonial image
+                </button>
+              </div>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary" id="media-save">
+                  Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- REVIEWS -->
+        <section class="view" id="view-reviews" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Testimonials / reviews</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="rev-table">
+                <thead>
+                  <tr>
+                    <th>Reviewer</th>
+                    <th>Country / Role</th>
+                    <th>Stars</th>
+                    <th>Comment</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3 id="rev-form-title">Add review</h3>
+            <form id="rev-form" class="form-grid">
+              <input type="hidden" id="rev-id" />
+              <label
+                >Heading<input
+                  id="rev-heading"
+                  placeholder="Family Vacation in Bali"
+              /></label>
+              <label
+                >Reviewer name (required)<input
+                  id="rev-name"
+                  required
+                  placeholder="Sarah Williams"
+              /></label>
+              <label
+                >Country / Role<input
+                  id="rev-role"
+                  placeholder="Family Traveler — Bali"
+              /></label>
+              <label
+                >Stars (1–5)<input
+                  id="rev-stars"
+                  type="number"
+                  min="1"
+                  max="5"
+                  value="5"
+              /></label>
+              <label class="span2"
+                >Review text (required)<textarea
+                  id="rev-comment"
+                  rows="3"
+                  required
+                ></textarea>
+              </label>
+              <label class="span2"
+                >Reviewer photo
+                <input
+                  type="file"
+                  id="rev-avatar-upload"
+                  accept="image/*"
+                /><small id="rev-avatar-note"
+                  >Resized to WebP and uploaded when you press Save.</small
+                ></label
+              >
+              <div class="span2 upload-preview" id="rev-avatar-preview" hidden></div>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- SUBSCRIBERS -->
+        <section class="view" id="view-subscribers" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Subscribers / logged-in users</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="subs-table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Name</th>
+                    <th>Logins</th>
+                    <th>Last login</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="muted small" id="subs-empty" hidden>
+              No subscribers yet — emails appear here as soon as visitors log
+              in.
+            </p>
+          </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section class="view" id="view-notifications" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Notification log & email settings</h3>
+              <span class="muted small" id="notif-recipients"></span>
+            </div>
+            <form id="notif-form" class="form-grid">
+              <label class="span2"
+                >Main sender email
+                <input
+                  id="notif-sender"
+                  type="email"
+                  placeholder="hello@globetraveller.com"
+                />
+                <small>
+                  Saved to the backend. The mail app password or API key stays
+                  in backend environment variables and is never stored in the
+                  browser.
+                </small>
+              </label>
+              <label class="span2"
+                >Client email (address you message from your own mail app)
+                <input
+                  id="notif-client-email"
+                  type="email"
+                  placeholder="client@example.com"
+                />
+              </label>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+            <h4 class="mini-head">Client emails</h4>
+            <ul class="email-list" id="email-list"></ul>
+            <h4 class="mini-head">Contact messages</h4>
+            <ul class="email-list" id="contact-list"></ul>
+            <div class="table-wrap" style="margin-top: 18px">
+              <table class="data-table" id="notif-table">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Recipients</th>
+                    <th>Delivery</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SOCIAL MEDIA LINKS -->
+        <section class="view" id="view-social" hidden>
+          <div class="panel">
+            <h3>Social Media Links</h3>
+            <form id="social-form" class="form-grid">
+              <label
+                >Instagram URL<input
+                  id="social-instagram"
+                  placeholder="https://instagram.com/yourprofile"
+                  autocomplete="off"
+              /></label>
+              <label
+                >Facebook URL<input
+                  id="social-facebook"
+                  placeholder="https://facebook.com/yourpage"
+                  autocomplete="off"
+              /></label>
+              <label
+                >TikTok URL<input
+                  id="social-tiktok"
+                  placeholder="https://tiktok.com/@yourprofile"
+                  autocomplete="off"
+              /></label>
+              <label
+                >WhatsApp link<input
+                  id="social-whatsapp"
+                  placeholder="https://wa.me/919876543210"
+                  autocomplete="off"
+              /></label>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view" id="view-settings" hidden>
+          <div class="panel">
+            <h3>Site identity</h3>
+            <form id="brand-form" class="form-grid">
+              <label
+                >Footer brand<input id="brand-name" value="Globe Traveller"
+              /></label>
+              <label class="span2">Tagline<input id="brand-tagline" /></label>
+              <label class="span2">Copyright<input id="brand-copy" /></label>
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>Storage status</h3>
+            <p class="muted" id="storage-status">Checking…</p>
+            <div class="form-actions">
+              <button type="button" class="btn-ghost" id="export-btn">
+                Export data (JSON)
+              </button>
+              <button type="button" class="btn-ghost danger" id="wipe-btn">
+                Delete local test traffic
+              </button>
+            </div>
+            <h4 class="mini-head">Stored records</h4>
+            <ul class="email-list" id="storage-list"></ul>
+            <div class="form-actions" style="margin-top: 12px">
+              <button type="submit" form="brand-form" class="btn-primary">
+                Save
+              </button>
+              <button
+                type="button"
+                class="btn-ghost danger"
+                id="storage-delete-selected"
+              >
+                Delete selected record
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script defer src="config.js"></script>
+    <script defer src="auth.js"></script>
+    <script defer src="api.js"></script>
+    <script defer src="store.js"></script>
+    <script defer src="admin.js"></script>
+  </body>
+</html>
