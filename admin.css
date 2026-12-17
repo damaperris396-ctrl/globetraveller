@@ -175,10 +175,36 @@ code {
   gap: 10px;
 }
 .save-note {
-  min-height: 22px;
-  color: var(--ok);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  line-height: 1;
+  height: auto;
+  min-height: 0;
+  border-radius: 999px;
+  box-sizing: border-box;
+  white-space: nowrap;
   font-size: 0.9rem;
-  margin: 6px 0 14px;
+  color: #166534;
+  background: rgba(22, 163, 74, 0.1);
+  border: 1px solid rgba(22, 163, 74, 0.22);
+  margin: 6px 0 12px;
+  align-self: flex-start;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: none;
+}
+.save-note.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.save-note.is-error {
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.08);
+  border-color: rgba(185, 28, 28, 0.22);
 }
 .view {
   display: grid;
@@ -1084,10 +1110,6 @@ body.admin-mode .view[hidden] {
         white-space: nowrap;
     }
 
-    .save-note {
-        font-size: 0.85rem;
-        margin: 4px 0 12px;
-    }
 
     .view {
         gap: 14px;
@@ -1232,38 +1254,6 @@ body.admin-mode .view[hidden] {
    ========================================================================== */
 body.admin-mode.drawer-open {
     overflow: hidden;
-}
-.save-note {
-    margin: 0 22px 8px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    font-size: 0.9rem;
-    color: #166534;
-    background: rgba(22, 163, 74, 0.1);
-    border: 1px solid rgba(22, 163, 74, 0.22);
-    opacity: 0;
-    transform: translateY(-4px);
-    transition: opacity 0.22s ease, transform 0.22s ease;
-    pointer-events: none;
-}
-.save-note.show {
-    opacity: 1;
-    transform: translateY(0);
-}
-.save-note.is-error {
-    color: #b91c1c;
-    background: rgba(185, 28, 28, 0.08);
-    border-color: rgba(185, 28, 28, 0.22);
-}
-@media (max-width: 1024px) {
-    .save-note {
-        margin: 0 18px 8px;
-    }
-}
-@media (max-width: 600px) {
-    .save-note {
-        margin: 0 12px 8px;
-    }
 }
 .row-actions {
     display: inline-flex;

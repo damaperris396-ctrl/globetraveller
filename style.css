@@ -112,7 +112,7 @@ h4 {
     border-radius: var(--radius-full);
     text-decoration: none;
     cursor: pointer;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
     border: 1px solid transparent;
 }
 
@@ -309,7 +309,7 @@ h4 {
     background: transparent;
     border-bottom: none;
     pointer-events: none;
-    transition: all 0.35s ease;
+    transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
    }
 
    .navbar {
@@ -427,7 +427,7 @@ h4 {
     background-color: var(--bg-active-gray);
     border-radius: 999px;
     z-index: 1;
-    transition: all var(--transition-smooth);
+    transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
     pointer-events: none;
    }
 
@@ -462,11 +462,11 @@ h4 {
     background: transparent;
     border-bottom:none;
     pointer-events: none;
-    transition:all 0.35s ease;
-    -webkit-transition: all 0.35s ease;
-    -moz-transition: all 0.35s ease;
-    -ms-transition: all 0.35s ease;
-    -o-transition: all 0.35s ease;
+    transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    -webkit-transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    -moz-transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    -ms-transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    -o-transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
    }
 
    .navbar{
@@ -593,7 +593,7 @@ h4 {
     background-color: var(--bg-active-gray);
     border-radius: 999px;
     z-index: 1;
-    transition: all var(--transition-smooth);
+    transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
     pointer-events: none;
    }
 
@@ -1026,15 +1026,15 @@ h4 {
     background-color: var(--bg-primary);
     border-radius: var(--radius-sm);
     z-index: 1;
-    transition: all var(--transition-smooth);
+    transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
     -webkit-border-radius:var(--radius-sm);
     -moz-border-radius:var(--radius-sm);
     -ms-border-radius:var(--radius-sm);
     -o-border-radius:var(--radius-sm);
-    -webkit-transition:all var(--transition-smooth) ;
-    -moz-transition:all var(--transition-smooth) ;
-    -ms-transition:all var(--transition-smooth) ;
-    -o-transition:all var(--transition-smooth);
+    -webkit-transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
+    -moz-transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
+    -ms-transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
+    -o-transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
 }
 
 .booking-form-fields {
@@ -1106,9 +1106,8 @@ h4 {
     color: #999999;
     transition: opacity 0.3s ease;
     -webkit-transition: opacity 0.3s ease;
-    -moz-transition:all opacity 0.3s ease;
-    -ms-transition:all opacity 0.3s ease;
-    -o-transition:all opacity 0.3s ease;
+
+
 }
 
 .date-row {
@@ -1366,15 +1365,15 @@ h4 {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
     -webkit-border-radius:var(--radius-lg);
     -moz-border-radius:var(--radius-lg);
     -ms-border-radius:var(--radius-lg);
     -o-border-radius:var(--radius-lg);
-    -webkit-transition:all var(--transition-fast) ;
-    -moz-transition:all var(--transition-fast) ;
-    -ms-transition:all var(--transition-fast) ;
-    -o-transition:all var(--transition-fast);
+    -webkit-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -moz-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -ms-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -o-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
    }
 
    .achievement-card:hover {
@@ -1447,11 +1446,11 @@ h4 {
     gap: 8px;
     font-weight: 600;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    transition: all var(--transition-fast);
-    -webkit-transition:all var(--transition-fast) ;
-    -moz-transition:all var(--transition-fast) ;
-    -ms-transition:all var(--transition-fast) ;
-    -o-transition:all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -webkit-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -moz-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -ms-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -o-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
    }
 
    .deals-cta-btn:hover {
@@ -1664,15 +1663,15 @@ h4 {
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
     -webkit-border-radius:var(--radius-full);
     -moz-border-radius:var(--radius-full);
     -ms-border-radius:var(--radius-full);
     -o-border-radius:var(--radius-full);
-    -webkit-transition:all var(--transition-fast);
-    -moz-transition:all var(--transition-fast);
-    -ms-transition:all var(--transition-fast);
-    -o-transition:all var(--transition-fast);
+    -webkit-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -moz-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -ms-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    -o-transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .filter-badge:hover {
@@ -1777,7 +1776,7 @@ h4 {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .save-btn:hover {
@@ -1809,7 +1808,7 @@ h4 {
     padding: 6px 10px;
     border-radius: var(--radius-full);
     background-color: rgba(255, 255, 255, 0.45);
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .carousel-dots .dot {
@@ -1994,7 +1993,7 @@ h4 {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
@@ -2384,7 +2383,7 @@ h4 {
     flex-direction: column;
     justify-content: space-between;
     flex: 1;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
  .reviews-card:hover {
     border-color: var(--border-dark);
@@ -2588,7 +2587,7 @@ h4 {
     width: 8px;
     height: 8px;
     border-radius: var(--radius-full);
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .offer-dot.active {
@@ -2612,7 +2611,7 @@ h4 {
     justify-content: center;
     text-decoration: none;
     box-shadow: 0 15px 25px rgba(59,130,246,0.45);
-    transition: all var(--transition-smooth);
+    transitiontransform var(--transition-smooth), opacity var(--transition-smooth), left var(--transition-smooth), width var(--transition-smooth);
 }
 
 .offer-circle-btn:hover{
@@ -2711,7 +2710,7 @@ h4 {
     align-items: center;
     justify-content: center;
     text-decoration: none;
-    transition: all var(--transition-fast);
+    transitiontransform var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .social-circle:hover {
@@ -4503,7 +4502,7 @@ h4 {
    Paste target: end of style.css. This block wins the cascade.
    ========================================================================== */
 .site-header {
-    transition: all 0.35s ease;
+    transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
 }
 
 .site-header .navbar {
@@ -4512,7 +4511,7 @@ h4 {
     -webkit-backdrop-filter: none;
     border-bottom: none;
     box-shadow: none;
-    transition: all 0.35s ease;
+    transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
 }
 
 .site-header.scrolled .navbar {
@@ -5256,4 +5255,35 @@ html {
     .faq-question {
         font-size: 1.08rem;
     }
+}
+/* ==========================================================================
+   Fast scrolling: skip layout/paint of off-screen lower sections.
+   contain-intrinsic-size reserves their real height so scrollbars never jump
+   and rapid scrolling never shows blank gaps. Hero stays fully rendered.
+   ========================================================================== */
+.who-we-are-section,
+.achivements-section,
+.deals-section,
+.destination-section,
+.about-section,
+.testimonial-section,
+.travel-questions-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 600px;
+}
+.deals-section,
+.destination-section {
+    contain-intrinsic-size: auto 1200px;
+}
+.about-section,
+.testimonial-section {
+    contain-intrinsic-size: auto 900px;
+}
+.offer-scroll-timeline {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+}
+.site-footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 700px;
 }

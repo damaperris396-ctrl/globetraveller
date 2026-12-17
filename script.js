@@ -94,10 +94,23 @@
   function initStickyNavbar() {
     const header = document.querySelector(".site-header");
     if (!header) return;
-    const onScroll = () =>
-      header.classList.toggle("scrolled", window.scrollY > 20);
+    let scrolled = null;
+    let rafId = 0;
+    const apply = () => {
+      rafId = 0;
+      const next = window.scrollY > 20;
+      /* Only touch the DOM when the state actually flips. */
+      if (next !== scrolled) {
+        scrolled = next;
+        header.classList.toggle("scrolled", next);
+      }
+    };
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(apply);
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    apply();
   }
 
   /* ---------------- Navigation pill ---------------- */
@@ -1403,10 +1416,14 @@
     )
       return;
     let current = -1,
-      flipTimer = null;
-    window.addEventListener(
-      "scroll",
-      () => {
+      flipTimer = null,
+      rafId = 0;
+    /* Throttle to one update per animation frame: rapid scrolling never queues
+       layout work faster than the screen can paint. */
+    function onOfferScroll() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
         const rect = timeline.getBoundingClientRect();
         const pinStart = (window.innerHeight - 720) / 2;
         const scrollDistance = rect.height - 720;
@@ -1458,9 +1475,9 @@
             });
           }, 220);
         }
-      },
-      { passive: true },
-    );
+      });
+    }
+    window.addEventListener("scroll", onOfferScroll, { passive: true });
   }
 
   /* ---------------- Footer + social links ---------------- */
