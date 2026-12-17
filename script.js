@@ -137,24 +137,43 @@
   }
 
   /* ---------------- HERO ---------------- */
+  const DEFAULT_HERO_SRC = "./images/hero.webp";
+
+  function applyHeroImage(src) {
+    const wrapper = document.getElementById("hero-wrapper");
+    if (!wrapper) return;
+    const crawlImg = wrapper.querySelector(".hero-crawl-img");
+    const value = String(src || "").trim() || DEFAULT_HERO_SRC;
+    const original = value;
+    let heroImg = /\.(jpe?g|png)$/i.test(original)
+      ? original.replace(/\.(jpe?g|png)$/i, ".webp")
+      : original;
+    const probe = new Image();
+    probe.onload = () => {
+      wrapper.style.backgroundImage = "url('" + heroImg + "')";
+      if (crawlImg) crawlImg.src = heroImg;
+      if (crawlImg && probe.naturalWidth && probe.naturalHeight) {
+        crawlImg.setAttribute("width", String(probe.naturalWidth));
+        crawlImg.setAttribute("height", String(probe.naturalHeight));
+      }
+    };
+    probe.onerror = () => {
+      if (heroImg !== original) {
+        heroImg = original;
+        wrapper.style.backgroundImage = "url('" + heroImg + "')";
+        if (crawlImg) crawlImg.src = heroImg;
+      } else if (value !== DEFAULT_HERO_SRC) {
+        /* Saved URL failed (e.g. offline) — fall back to the bundled default. */
+        wrapper.style.backgroundImage = "url('" + DEFAULT_HERO_SRC + "')";
+        if (crawlImg) crawlImg.src = DEFAULT_HERO_SRC;
+      }
+    };
+    probe.src = heroImg;
+  }
+
   function setupHeroSection(heroData) {
     if (!heroData) return;
-    const wrapper = document.getElementById("hero-wrapper");
-    if (wrapper && heroData.backgroundImage) {
-      const original = String(heroData.backgroundImage);
-      let heroImg = /\.(jpe?g|png)$/i.test(original)
-        ? original.replace(/\.(jpe?g|png)$/i, ".webp")
-        : original;
-      const probe = new Image();
-      probe.onload = () => {
-        wrapper.style.backgroundImage = "url('" + heroImg + "')";
-      };
-      probe.onerror = () => {
-        if (heroImg !== original)
-          wrapper.style.backgroundImage = "url('" + original + "')";
-      };
-      probe.src = heroImg;
-    }
+    applyHeroImage(heroData.backgroundImage);
     const badge = document.querySelector("#hero-badge .badge-text");
     if (badge && heroData.badgeText)
       badge.textContent = heroData.badgeText;
@@ -988,7 +1007,7 @@
               escapeAttr(deal.bgImage) +
               '" alt="' +
               escapeAttr(dealAlt) +
-              '" width="800" height="560" loading="lazy" decoding="async">'
+              '" width="800" height="560" loading="eager" decoding="async">'
             : "") +
           '<div class="deal-top"><div class="deal-icon-circle"><span class="material-symbols-rounded" aria-hidden="true">percent</span></div>' +
           '<div class="deal-validity-pill">' +
@@ -1118,7 +1137,7 @@
             escapeAttr(img) +
             '" alt="' +
             alt +
-            '" loading="lazy" decoding="async" width="800" height="560">',
+            '" loading="eager" decoding="async" width="800" height="560">',
         )
         .join("");
       const dotsHtml = imgs
@@ -1334,7 +1353,7 @@
               escapeAttr(author.avatar) +
               '" class="author-avatar" alt="' +
               escapeAttr(author.name || "Traveller") +
-              '" loading="lazy" decoding="async" width="44" height="44">'
+              '" loading="eager" decoding="async" width="44" height="44">'
             : "") +
           '<div><div class="author-name">' +
           escapeHtml(author.name || "") +
@@ -1510,17 +1529,12 @@
         .catch(() => {});
       return;
     }
-    document.querySelectorAll("[data-social]").forEach((a) => {
-      const key = a.getAttribute("data-social");
-      const url = String(social[key] || "").trim();
-      if (url && !/^https?:\/\//i.test(url) && !/^mailto:/i.test(url)) {
-        a.href = "https://" + url;
-      } else {
-        a.href = url || "#";
-      }
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-    });
+    if (window.GT && window.GT.applyFooterSocialLinks) {
+      window.GT.applyFooterSocialLinks(social);
+    }
+    if (window.GT && window.GT.syncBrandSameAs) {
+      window.GT.syncBrandSameAs(social);
+    }
   }
 
   /* ---------------- Affiliate click tracking ---------------- */

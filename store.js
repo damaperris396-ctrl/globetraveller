@@ -105,6 +105,50 @@
   function saveSocialLinks(links) {
     return API().saveSocialLinks(links);
   }
+
+  /* Rewrite the Organization sameAs array inside #gtBrandSchema so the static
+     JSON-LD stays in sync with the footer links saved in the Admin Panel.
+     Returns the list of URLs written (empty array removes sameAs). */
+  const SOCIAL_KEYS = ["instagram", "facebook", "tiktok", "whatsapp"];
+  function syncBrandSameAs(links) {
+    const tag = document.getElementById("gtBrandSchema");
+    if (!tag) return [];
+    let data;
+    try {
+      data = JSON.parse(tag.textContent);
+    } catch {
+      return [];
+    }
+    const graph = data["@graph"];
+    if (!Array.isArray(graph)) return [];
+    const org = graph.find(
+      (n) => n && n["@type"] === "Organization",
+    );
+    if (!org) return [];
+    const clean = (API().cleanSocialUrl ? API().cleanSocialUrl : (v) => String(v || "").trim());
+    const urls = [];
+    const source = links || {};
+    SOCIAL_KEYS.forEach((key) => {
+      const url = clean(source[key]);
+      if (url && /^https:\/\//i.test(url) && !urls.includes(url)) urls.push(url);
+    });
+    if (urls.length) org.sameAs = urls;
+    else delete org.sameAs;
+    tag.textContent = JSON.stringify(data);
+    return urls;
+  }
+
+  /* Apply the footer social link hrefs from a links object. */
+  function applyFooterSocialLinks(links) {
+    const source = links || {};
+    document.querySelectorAll("[data-social]").forEach((a) => {
+      const key = a.getAttribute("data-social");
+      const url = String(source[key] || "").trim();
+      a.href = url || "#";
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    });
+  }
   function getEmails() {
     return API().getEmails();
   }
@@ -161,6 +205,8 @@
     deleteContactMessage,
     getSocialLinks,
     saveSocialLinks,
+    syncBrandSameAs,
+    applyFooterSocialLinks,
     getEmails,
     saveEmails,
     deleteEmail,

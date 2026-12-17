@@ -37,8 +37,8 @@
     <meta property="og:url" content="https://globetraveller.co.ke/" />
     <meta property="og:image" content="https://globetraveller.co.ke/images/hero.webp" />
     <meta property="og:image:type" content="image/webp" />
-    <meta property="og:image:width" content="1400" />
-    <meta property="og:image:height" content="933" />
+    <meta property="og:image:width" content="1600" />
+    <meta property="og:image:height" content="1066" />
     <meta property="og:image:alt" content="Globe Traveller handpicked stays and destinations worldwide" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Globe Traveller | Handpicked Stays in Bali, Peru, Diani and Zanzibar" />
@@ -186,6 +186,35 @@
         ]
       }
     </script>
+    <script type="application/ld+json" id="gtBrandSchema">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://globetraveller.co.ke/#website",
+            "name": "Globe Traveller",
+            "alternateName": "globetraveller.co.ke",
+            "url": "https://globetraveller.co.ke/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://globetraveller.co.ke/#organization",
+            "name": "Globe Traveller",
+            "url": "https://globetraveller.co.ke/",
+            "logo": "https://globetraveller.co.ke/favicon-192.png",
+            "description": "Handpicked stays and verified partner deals in Bali, Peru, Diani Beach and Zanzibar, with honest prices and zero booking markups.",
+            "areaServed": [
+              { "@type": "Country", "name": "Kenya" },
+              { "@type": "Country", "name": "Tanzania" },
+              { "@type": "Country", "name": "Indonesia" },
+              { "@type": "Country", "name": "Peru" }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
 
   <body>
@@ -271,8 +300,8 @@
         class="hero-crawl-img"
         src="./images/hero.webp"
         alt="Oceanfront beach villa and turquoise lagoon in Diani Beach, Kenya"
-        width="1400"
-        height="933"
+        width="1600"
+        height="1066"
         loading="eager"
         fetchpriority="high"
         decoding="async"
@@ -778,7 +807,7 @@
                 alt="Luxury travel villa with infinity pool at sunset"
                 width="1200"
                 height="1119"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
               />
 
@@ -828,7 +857,7 @@
                       alt="Oceanfront resort room and balcony in Bali, Indonesia"
                       width="56"
                       height="48"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                     />
                     <div class="prop-details">
@@ -887,7 +916,7 @@
               alt="Traveller sharing a holiday story from a Zanzibar beach resort"
               width="900"
               height="1125"
-              loading="lazy"
+              loading="eager"
               decoding="async"
             />
             <div class="video-overlay"></div>

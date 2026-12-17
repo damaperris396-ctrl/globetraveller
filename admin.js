@@ -761,8 +761,19 @@
     );
   }
 
+  /* Key -> preview element id (HTML ids use the input's own prefix). */
+  const PREVIEW_IDS = {
+    dest: "dest-preview",
+    deal: "deal-preview",
+    offerVideo: "offer-preview",
+    mediaHero: "media-hero-preview",
+    mediaAbout: "media-about-preview",
+    mediaTesti: "media-testi-preview",
+    revAvatar: "rev-avatar-preview",
+  };
+
   function renderUploadPreview(key) {
-    const box = $(key + "-preview");
+    const box = $(PREVIEW_IDS[key] || key + "-preview");
     if (!box) return;
     const list = pendingUploads[key] || [];
     box.innerHTML = list.length
@@ -1072,24 +1083,40 @@
     if (mediaForm)
       mediaForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const btn = mediaForm.querySelector("button[type=submit]");
+        if (btn) btn.disabled = true;
         try {
           readOfferMedia();
           const hero = await uploadPending("mediaHero");
-          if (hero.length) SITE.hero.backgroundImage = hero[0];
+          if (hero.length && hero[0]) {
+            SITE.hero.backgroundImage = hero[0];
+            /* Clear the pending list so a later Save keeps the saved URL. */
+            pendingUploads.mediaHero = [{ url: hero[0] }];
+          }
           const about = await uploadPending("mediaAbout");
-          if (about.length) SITE.aboutUs.rightImage = about[0];
+          if (about.length && about[0]) {
+            SITE.aboutUs.rightImage = about[0];
+            pendingUploads.mediaAbout = [{ url: about[0] }];
+          }
           const testi = await uploadPending("mediaTesti");
-          if (testi.length) {
+          if (testi.length && testi[0]) {
             SITE.testimonials.featuredVideo =
               SITE.testimonials.featuredVideo || {};
             SITE.testimonials.featuredVideo.image = testi[0];
+            pendingUploads.mediaTesti = [{ url: testi[0] }];
           }
           await autoSave("Media and offer saved.");
+          /* Preview the new hero photo immediately in the form. */
+          renderUploadPreview("mediaHero");
+          renderUploadPreview("mediaAbout");
+          renderUploadPreview("mediaTesti");
         } catch (err) {
           note(
             "Save failed: " + (err && err.message ? err.message : err),
             true,
           );
+        } finally {
+          if (btn) btn.disabled = false;
         }
       });
 
@@ -1097,25 +1124,38 @@
     if (socialForm)
       socialForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const links = {
+        const raw = {
           instagram: $("social-instagram").value.trim(),
           facebook: $("social-facebook").value.trim(),
           tiktok: $("social-tiktok").value.trim(),
           whatsapp: $("social-whatsapp").value.trim(),
         };
-        const bad = Object.keys(links).find(
-          (k) => links[k] && !/^https?:\/\//i.test(links[k]),
-        );
+        const clean = window.GT_API.cleanSocialUrl;
+        const bad = Object.keys(raw).find((k) => raw[k] && !clean(raw[k]));
         if (bad) {
           note(
-            "Social links must start with https:// (example: https://instagram.com/yourname).",
+            "Social links must be a full https:// address (example: https://instagram.com/yourname).",
             true,
           );
           return;
         }
+        const links = {};
+        Object.keys(raw).forEach((k) => {
+          if (raw[k]) links[k] = clean(raw[k]);
+        });
         try {
-          await window.GT_API.saveSocialLinks(links);
-          note("Social links saved. Footer icons now open these links.");
+          const res = await window.GT_API.saveSocialLinks(links);
+          /* Reflect the cleaned URLs (tracking params removed) back in the fields. */
+          ["instagram", "facebook", "tiktok", "whatsapp"].forEach((k) => {
+            const el = $("social-" + k);
+            if (el) el.value = links[k] || "";
+          });
+          const saved = (res && res.links) || links;
+          if (window.GT && window.GT.applyFooterSocialLinks)
+            window.GT.applyFooterSocialLinks(saved);
+          if (window.GT && window.GT.syncBrandSameAs)
+            window.GT.syncBrandSameAs(saved);
+          note("Social links saved. Footer icons and schema sameAs updated.");
         } catch (ex) {
           note(
             "Could not save social links: " +

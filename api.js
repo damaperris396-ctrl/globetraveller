@@ -498,6 +498,35 @@
   }
 
   /* ---------- Social links (footer icon hrefs, set in the Admin Panel) ---------- */
+  /* Clean a pasted social URL: require https://, drop tracking query params
+     and any trailing slash noise. Returns "" for empty input. */
+  const TRACKING_PARAMS = /^(utm_|fbclid$|gclid$|igshid$|mc_cid$|mc_eid$|ref$|ref_src$|ref_url$|_ga$|_gl$|yclid$|msclkid$|_t$|_r$|_d$|is_from_webapp$|sender_device$|xtref$)/i;
+  function cleanSocialUrl(raw) {
+    let url = String(raw == null ? "" : raw).trim();
+    if (!url) return "";
+    if (!/^https:\/\//i.test(url)) {
+      if (/^http:\/\//i.test(url)) url = "https://" + url.slice(7);
+      else url = "https://" + url.replace(/^\/+/, "");
+    }
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return "";
+    }
+    if (parsed.protocol !== "https:") return "";
+    if (!parsed.hostname || !parsed.hostname.includes(".")) return "";
+    const keep = [];
+    parsed.searchParams.forEach((value, key) => {
+      if (!TRACKING_PARAMS.test(key)) keep.push([key, value]);
+    });
+    parsed.search = "";
+    keep.forEach(([key, value]) => parsed.searchParams.append(key, value));
+    parsed.hash = "";
+    let out = parsed.toString();
+    out = out.replace(/\/$/, "");
+    return out;
+  }
   async function getSocialLinks() {
     const fb = await loadFirebase();
     const remote = await fsGet(fb, ["site", "social"], null);
@@ -505,11 +534,18 @@
     return local.read(LSK().social, {}) || {};
   }
   async function saveSocialLinks(links) {
-    const next = links || {};
+    const next = {};
+    Object.keys(links || {}).forEach((k) => {
+      const cleaned = cleanSocialUrl(links[k]);
+      if (cleaned) next[k] = cleaned;
+    });
     local.write(LSK().social, next);
     const fb = await loadFirebase();
-    await fsSet(fb, ["site", "social"], { links: next, updatedAt: Date.now() });
-    return { ok: true };
+    const saved = await fsSet(fb, ["site", "social"], {
+      links: next,
+      updatedAt: Date.now(),
+    });
+    return { ok: true, links: next, remote: saved };
   }
 
   /* ---------- Sender / client emails (addresses only; no secrets) ---------- */
@@ -683,6 +719,7 @@
     deleteContactMessage,
     getSocialLinks,
     saveSocialLinks,
+    cleanSocialUrl,
     getEmails,
     saveEmails,
     deleteEmail,

@@ -5287,3 +5287,26 @@ html {
     content-visibility: auto;
     contain-intrinsic-size: auto 700px;
 }
+/* ==========================================================================
+   Explicit aspect-ratio on every image container so photos reserve their real
+   space and are never hidden or blank after a fast jump to the bottom.
+   ========================================================================== */
+.about-img-box {
+    aspect-ratio: 1200 / 1119;
+}
+.testi-video-card {
+    aspect-ratio: 900 / 1125;
+}
+.deal-card {
+    aspect-ratio: 800 / 560;
+}
+@media (max-width: 900px) {
+    .about-img-box {
+        aspect-ratio: 4 / 3;
+        min-height: 0;
+    }
+    .testi-video-card {
+        aspect-ratio: 4 / 5;
+        min-height: 0;
+    }
+}
