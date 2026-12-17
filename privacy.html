@@ -2,11 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy Policy — Globe Traveller</title>
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
     <style>
@@ -84,15 +89,16 @@
       </p>
       <h2>3. Data storage</h2>
       <p>
-        Site content and anonymous visit logs may be stored in Firebase (Google)
-        or Supabase infrastructure, or locally in your browser (localStorage
-        fallback). We retain anonymous analytics for up to 24 months.
+        Site content, contact messages and anonymous visit logs are stored in
+        Firebase (Google Cloud Firestore and Firebase Storage), with a
+        localStorage fallback in your browser if you are offline. We retain
+        anonymous analytics for up to 24 months.
       </p>
       <h2>4. Your rights</h2>
       <p>
         Contact us at
-        <a href="mailto:privacy@globetraveller.example"
-          >privacy@globetraveller.example</a
+        <a href="mailto:hello@globetraveller.co.ke">
+          hello@globetraveller.co.ke</a
         >
         to request access, correction or deletion of any message you sent us.
         You can block geolocation/analytics by disabling JavaScript — the site
@@ -101,8 +107,8 @@
       <h2>5. Contact</h2>
       <p>
         Globe Traveller — <a href="./contact.html">contact page</a> ·
-        <a href="mailto:privacy@globetraveller.example"
-          >privacy@globetraveller.example</a
+        <a href="mailto:hello@globetraveller.co.ke">
+          hello@globetraveller.co.ke</a
         >
       </p>
     </main>
@@ -119,5 +125,8 @@
       </div>
       <div class="footer-gaint-watermark">GLOBE TRAVELLER</div>
     </footer>
+    <script defer src="config.js"></script>
+    <script defer src="api.js"></script>
+    <script defer src="store.js"></script>
   </body>
 </html>

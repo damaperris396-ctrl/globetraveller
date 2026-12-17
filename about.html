@@ -2,11 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>About Us — Globe Traveller</title>
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
     <style>
@@ -68,22 +73,34 @@
       </p>
       <ul>
         <li>
-          🏨 <strong>Handpicked stays, honest prices</strong> — every listing is
+          <span class="material-symbols-rounded">hotel</span>
+          <strong>Handpicked stays, honest prices</strong> — every listing is
           reviewed for quality and value.
         </li>
         <li>
-          🛡️ <strong>Secure partner checkout</strong> — bookings complete on
+          <span class="material-symbols-rounded">verified</span>
+          <strong>Secure partner checkout</strong> — bookings complete on
           trusted partner sites.
         </li>
         <li>
-          💬 <strong>24/7 human support guidance</strong> — real travel advice
+          <span class="material-symbols-rounded">support_agent</span>
+          <strong>24/7 human support guidance</strong> — real travel advice
           before you book.
         </li>
       </ul>
       <div class="badges trust-badges">
-        <div class="trust-badge">★ 4.9/5 average traveller rating</div>
-        <div class="trust-badge">✔ Verified partner stays</div>
-        <div class="trust-badge">🔒 Secure partner checkout</div>
+        <div class="trust-badge">
+          <span class="material-symbols-rounded">star</span> 4.9/5 average
+          traveller rating
+        </div>
+        <div class="trust-badge">
+          <span class="material-symbols-rounded">verified</span> Verified
+          partner stays
+        </div>
+        <div class="trust-badge">
+          <span class="material-symbols-rounded">lock</span> Secure partner
+          checkout
+        </div>
       </div>
       <p style="margin-top: 20px">
         <strong>Affiliate Disclosure:</strong> Globe Traveller participates in
@@ -104,5 +121,8 @@
       </div>
       <div class="footer-gaint-watermark">GLOBE TRAVELLER</div>
     </footer>
+    <script defer src="config.js"></script>
+    <script defer src="api.js"></script>
+    <script defer src="store.js"></script>
   </body>
 </html>

@@ -103,7 +103,7 @@
     },
     {
       "id": 3,
-      "bgImage": "./images/deals-3.jpg",
+      "bgImage": "./images/deals-1.webp",
       "tagline": "Kerala Backwaters & Beach",
       "location": "Alleppey · Varkala",
       "duration": "5 days / 4 nights",
@@ -117,7 +117,7 @@
     },
     {
       "id": 4,
-      "bgImage": "./images/deals-4.jpg",
+      "bgImage": "./images/deals-2.webp",
       "tagline": "Goa Monsoon Long-Stay",
       "location": "North Goa",
       "duration": "7 days / 6 nights",
@@ -292,6 +292,60 @@
       "note": "Includes all meals on boat",
       "bookLink": "https://www.booking.com/searchresults.html?ss=Alleppey&aid=YOUR_AID",
       "description": "Handpicked stay in Alleppey with verified partner booking and honest pricing."
+    },
+    {
+      "id": 10,
+      "category": "beaches",
+      "title": "Diani Beach Villa & Snorkel Escape",
+      "location": "Diani Beach",
+      "images": [
+        "./images/goa-1.webp",
+        "./images/goa-2.webp",
+        "./images/goa-3.webp",
+        "./images/goa-4.webp"
+      ],
+      "dateRange": "Jun 10 to 16",
+      "rating": "4.9 Rating",
+      "price": "KSh 18,500",
+      "note": "Includes breakfast & airport transfer",
+      "bookLink": "https://www.booking.com/searchresults.html?ss=Diani+Beach&aid=YOUR_AID",
+      "description": "Beachfront villa on Diani Beach with reef snorkelling, dhow cruise and verified partner booking."
+    },
+    {
+      "id": 11,
+      "category": "beaches",
+      "title": "Zanzibar Stone Town & Beach Resort Stay",
+      "location": "Zanzibar",
+      "images": [
+        "./images/udaipur-1.webp",
+        "./images/udaipur-2.webp",
+        "./images/udaipur-3.webp",
+        "./images/udaipur-4.webp"
+      ],
+      "dateRange": "Jul 05 to 11",
+      "rating": "5.0 Rating",
+      "price": "KSh 24,000",
+      "note": "Includes half board & spice tour",
+      "bookLink": "https://www.booking.com/searchresults.html?ss=Zanzibar&aid=YOUR_AID",
+      "description": "Swahili coast resorts in Zanzibar with turquoise water, spice island tours and sunrise dhow sails."
+    },
+    {
+      "id": 12,
+      "category": "mountains",
+      "title": "Sacred Valley & Machu Picchu Trek in Peru",
+      "location": "Peru",
+      "images": [
+        "./images/ladakh-1.webp",
+        "./images/ladakh-2.webp",
+        "./images/ladakh-3.webp",
+        "./images/ladakh-4.webp"
+      ],
+      "dateRange": "Aug 12 to 20",
+      "rating": "4.9 Rating",
+      "price": "$1,240",
+      "note": "Includes guide & park permits",
+      "bookLink": "https://www.booking.com/searchresults.html?ss=Peru&aid=YOUR_AID",
+      "description": "Andes mountain lodges, Sacred Valley markets and a guided Machu Picchu day in Peru."
     }
   ],
   "aboutUs": {
@@ -318,7 +372,7 @@
     "subtitle": "Trusted by travelers worldwide, here are their stories.",
     "featuredVideo": {
       "image": "./images/testimonial-1.webp",
-      "quote": "Our team uses Yatra Way for seamless corporate retreats & reporting",
+      "quote": "Our team uses Globe Traveller for seamless corporate retreats & reporting",
       "name": "Michael Thompson",
       "role": "Content Marketing Specialist"
     },
@@ -348,7 +402,7 @@
     ]
   },
   "offerSection": {
-    "videoUrl": "./videos/offer.mp4",
+    "videoUrl": "",
     "title": "Discover Special Prices for Top Destinations",
     "subtitle": "Special Offers",
     "discount": "Up to 45% Off Stays",

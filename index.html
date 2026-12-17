@@ -2,17 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      /* Land at the very top of the homepage: strip any hash before paint so
+         no forced jump happens, and disable restored scroll position. */
+      (function () {
+        try {
+          if (location.hash)
+            history.replaceState(null, "", location.pathname + location.search);
+          if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Globe Traveller — Curated Travel Experiences</title>
+    <title>Globe Traveller | Handpicked Stays in Bali, Peru, Diani & Zanzibar</title>
     <meta
       name="description"
-      content="Globe Traveller — handpicked stays, seamless booking, and local experiences. Compare and book holidays, flights and hotels with trusted travel partners."
+      content="Compare verified hotels, beach villas, and adventure stays from Bali and Peru to Diani Beach and Zanzibar. Honest prices with zero booking markups."
     />
-    <link rel="canonical" href="./index.html" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://globetraveller.co.ke/" />
+
+    <!-- Open Graph / Twitter Card (verified live WebP preview) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Globe Traveller" />
+    <meta property="og:title" content="Globe Traveller | Handpicked Stays in Bali, Peru, Diani and Zanzibar" />
+    <meta
+      property="og:description"
+      content="Compare verified hotels, beach villas, and adventure stays from Bali and Peru to Diani Beach and Zanzibar. Honest prices with zero booking markups."
+    />
+    <meta property="og:url" content="https://globetraveller.co.ke/" />
+    <meta property="og:image" content="https://globetraveller.co.ke/images/hero.webp" />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="933" />
+    <meta property="og:image:alt" content="Globe Traveller handpicked stays and destinations worldwide" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Globe Traveller | Handpicked Stays in Bali, Peru, Diani and Zanzibar" />
+    <meta
+      name="twitter:description"
+      content="Compare verified hotels, beach villas, and adventure stays from Bali and Peru to Diani Beach and Zanzibar. Honest prices with zero booking markups."
+    />
+    <meta name="twitter:image" content="https://globetraveller.co.ke/images/hero.webp" />
+    <meta name="twitter:image:alt" content="Globe Traveller handpicked stays and destinations worldwide" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
     <!-- Fonts: only the weights actually used, display=swap so text paints immediately -->
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap"
@@ -21,7 +56,7 @@
 
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
     />
 
     <!-- Preload the hero LCP image so it starts downloading with the HTML -->
@@ -35,6 +70,119 @@
 
     <link rel="stylesheet" href="style.css" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="preload" as="image" href="./images/about-us.webp" type="image/webp" />
+    <link rel="preload" as="image" href="./images/testimonial-1.webp" type="image/webp" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TravelAgency",
+        "name": "Globe Traveller",
+        "url": "https://globetraveller.co.ke/",
+        "image": "https://globetraveller.co.ke/images/hero.webp",
+        "description": "Compare verified hotels, beach villas, and adventure stays from Bali and Peru to Diani Beach and Zanzibar. Honest prices with zero booking markups.",
+        "areaServed": ["Bali", "Peru", "Diani Beach", "Zanzibar"],
+        "priceRange": "$$",
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": "4.9",
+          "bestRating": "5",
+          "reviewCount": "12000"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Featured Globe Traveller destinations",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "item": {
+              "@type": "TouristDestination",
+              "name": "Bali, Indonesia",
+              "description": "Jungle resorts and pool villas in Ubud and Seminyak. Compare Bali beach villas and rice field retreats with verified partner prices.",
+              "url": "https://globetraveller.co.ke/#dest-heading",
+              "image": "https://globetraveller.co.ke/images/udaipur-1.webp"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "item": {
+              "@type": "TouristDestination",
+              "name": "Peru",
+              "description": "Sacred Valley lodges and guided Machu Picchu treks in the Andes. Compare verified Peru adventure stays and historic hotels.",
+              "url": "https://globetraveller.co.ke/#dest-heading",
+              "image": "https://globetraveller.co.ke/images/ladakh-1.webp"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "item": {
+              "@type": "TouristDestination",
+              "name": "Diani Beach, Kenya",
+              "description": "Oceanfront beach villa stays on Diani Beach with reef snorkelling, dhow cruises and several palm fringed kilometres of white sand.",
+              "url": "https://globetraveller.co.ke/#dest-heading",
+              "image": "https://globetraveller.co.ke/images/goa-1.webp"
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "item": {
+              "@type": "TouristDestination",
+              "name": "Zanzibar, Tanzania",
+              "description": "Stone Town heritage and Indian Ocean beach resorts in Zanzibar. Compare spice island hotels and turquoise water bungalows.",
+              "url": "https://globetraveller.co.ke/#dest-heading",
+              "image": "https://globetraveller.co.ke/images/udaipur-2.webp"
+            }
+          }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What are the best places to travel right now?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Our most searched destinations are Bali in Indonesia, Diani Beach in Kenya, Zanzibar in Tanzania and the Sacred Valley and Machu Picchu in Peru. Each one pairs verified stays with honest, transparent partner prices."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I compare hotel and villa prices?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open any destination card and press Book Now to compare live hotel and villa rates on our verified travel partners. We never add a booking markup, so the price you see is the partner price."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I combine a safari with a beach holiday?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Pair a wildlife safari in Kenya with Diani Beach, or a Serengeti safari with a Zanzibar beach stay. Both combinations are booked directly with our verified partners."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What should I check before booking treks, heritage cities, or family resorts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For treks, confirm permits, guides and altitude acclimatisation. For heritage cities, check whether entrance tickets are included. For family resorts, confirm child rates, breakfast and airport transfers before you book."
+            }
+          }
+        ]
+      }
+    </script>
   </head>
 
   <body>
@@ -115,17 +263,34 @@
     <!-- ==================== HERO SECTION START ==================== -->
 
     <div class="hero-wrapper" id="hero-wrapper">
+      <!-- Crawlable hero photo (Google Images); visually behind the overlay -->
+      <img
+        class="hero-crawl-img"
+        src="./images/hero.webp"
+        alt="Oceanfront beach villa and turquoise lagoon in Diani Beach, Kenya"
+        width="1400"
+        height="933"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
       <main class="main-content">
         <section class="hero-section" aria-labelledby="hero-title">
           <div class="hero-container">
             <div class="hero-content">
               <div class="hero-badge" id="hero-badge">
                 <span class="live-dot" aria-hidden="true"></span>
-                <span class="badge-text">Loading...</span>
+                <span class="badge-text">Top destinations worldwide</span>
               </div>
 
-              <h1 class="hero-title" id="hero-title"></h1>
-              <p class="hero-desc" id="hero-desc"></p>
+              <h1 class="hero-title" id="hero-title">
+                Discover New Places,<br />Create Lasting Memories
+              </h1>
+              <p class="hero-desc" id="hero-desc">
+                Handpicked stays in Bali, Peru, Diani and Zanzibar — compare
+                verified hotels, beach villas and adventure stays with honest
+                prices and no booking markups.
+              </p>
               <p class="hero-affiliate-note">
                 We compare trusted partners so you can book with confidence — at
                 no extra cost to you.
@@ -336,7 +501,7 @@
 
                     <div class="btn-content">
                       Explore Now
-                      <span class="material-symbols-rounded"
+                      <span class="material-symbols-rounded" aria-hidden="true"
                         >arrow_forward
                       </span>
                     </div>
@@ -370,7 +535,10 @@
         </div>
 
         <div class="who-content">
-          <h2 class="who-statement" id="who-statement"></h2>
+          <h2 class="who-statement" id="who-statement">
+            We're a group of travel professionals, local guides, and experience
+            designers working together to create journeys that matter.
+          </h2>
         </div>
       </div>
     </section>
@@ -404,6 +572,10 @@
           <h2 class="section-title deals-title" id="deals-heading">
             Exclusive deals just for you!
           </h2>
+          <p class="deals-subtitle">
+            Save on handpicked Bali, Peru, Diani Beach and Zanzibar stays with
+            partner offers updated every week.
+          </p>
           <button
             type="button"
             class="btn btn-outline deals-cta-btn"
@@ -431,34 +603,23 @@
           </button>
         </div>
 
-        <div class="deals-grid" id="deals-grid"></div>
-
-        <div class="deals-mobile-action">
-          <button
-            type="button"
-            class="btn btn-outline deals-cta-btn"
-            id="deals-see-all-mobile"
-            aria-controls="deals-grid"
-            aria-expanded="false"
-          >
-            <span id="deals-see-all-mobile-label">See All</span>
-            <svg
-              class="deals-arrow"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </button>
+        <div class="deals-grid" id="deals-grid">
+          <div class="deal-card">
+            <div class="deal-bottom">
+              <span class="deal-tagline">Bali Jungle and Beach Villa Escape</span>
+              <p class="deal-desc">
+                Handpicked Bali pool villas and beach stays in Ubud and Seminyak, booked through verified travel partners.
+              </p>
+            </div>
+          </div>
+          <div class="deal-card">
+            <div class="deal-bottom">
+              <span class="deal-tagline">Diani Beach and Zanzibar Coast Offer</span>
+              <p class="deal-desc">
+                Oceanfront rooms on Diani Beach in Kenya and Zanzibar spice island resorts with honest, transparent partner pricing.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -474,8 +635,9 @@
         <div class="dest-header">
           <h2 class="dest-title" id="dest-heading">Best travel destination</h2>
           <p class="dest-subtitle">
-            Explore the best properties in prime location and take the next step
-            towards your future today
+            Explore handpicked stays in Bali, Peru, Diani Beach and Zanzibar —
+            beach villas, mountain retreats and wildlife safaris in prime
+            locations.
           </p>
         </div>
 
@@ -523,7 +685,30 @@
 
         <!-- destination cards grid -->
         <div class="dest-grid" id="dest-grid">
-          <!-- cards dynamically rendered via JS -->
+          <div class="dest-card">
+            <h3 class="dest-card-title">Jungle resort and infinity pool in Bali, Indonesia</h3>
+            <p class="dest-desc">
+              Rainforest pool villas, rice terrace retreats and Seminyak beachfront hotels in Bali, Indonesia.
+            </p>
+          </div>
+          <div class="dest-card">
+            <h3 class="dest-card-title">Sacred Valley and Machu Picchu trek in Peru</h3>
+            <p class="dest-desc">
+              Andean mountain lodges and guided Machu Picchu treks in Peru with permits included.
+            </p>
+          </div>
+          <div class="dest-card">
+            <h3 class="dest-card-title">Oceanfront beach villa in Diani Beach, Kenya</h3>
+            <p class="dest-desc">
+              White sand beachfront villas on Diani Beach, Kenya with reef snorkelling and dhow cruises.
+            </p>
+          </div>
+          <div class="dest-card">
+            <h3 class="dest-card-title">Stone Town and beach resort stay in Zanzibar, Tanzania</h3>
+            <p class="dest-desc">
+              Turquoise water resorts and Stone Town heritage hotels in Zanzibar, Tanzania.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -551,8 +736,8 @@
               Handpicked stays, honest prices
             </h2>
             <p class="about-subtitle" id="about-subtitle">
-              Carefully selected accommodation that combine comfort, quality and
-              affordability.
+              We compare verified stays from Bali to Peru, Diani and Zanzibar —
+              comfortable, quality accommodation that stays affordable.
             </p>
 
             <!-- Feature Cards Stack -->
@@ -567,15 +752,15 @@
               aria-label="Verified travel partners"
             >
               <div class="trust-badge">
-                <span class="material-symbols-rounded">verified</span> Verified
+                <span class="material-symbols-rounded" aria-hidden="true">verified</span> Verified
                 partner stays
               </div>
               <div class="trust-badge">
-                <span class="material-symbols-rounded">payments</span> Secure
+                <span class="material-symbols-rounded" aria-hidden="true">payments</span> Secure
                 partner checkout
               </div>
               <div class="trust-badge">
-                <span class="material-symbols-rounded">support_agent</span> 24/7
+                <span class="material-symbols-rounded" aria-hidden="true">support_agent</span> 24/7
                 human support
               </div>
             </div>
@@ -587,16 +772,11 @@
               <img
                 src="./images/about-us.webp"
                 id="about-main-img"
-                alt="Luxury travel villa with pool at sunset"
-                width="1920"
-                height="1790"
+                alt="Luxury travel villa with infinity pool at sunset"
+                width="1200"
+                height="1119"
                 loading="lazy"
                 decoding="async"
-                onerror="
-                  this.onerror = null;
-                  this.src =
-                    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80';
-                "
               />
 
               <!-- Floating trust overlay (authentic travel highlights) -->
@@ -607,7 +787,7 @@
                   <div class="widget-body-row">
                     <div class="widget-val-group">
                       <div class="widget-circle-icon">
-                        <span class="material-symbols-rounded">star</span>
+                        <span class="material-symbols-rounded" aria-hidden="true">star</span>
                       </div>
                       <div>
                         <span class="stat-sub">Average rating</span>
@@ -640,9 +820,9 @@
                   <div class="widget-header-text">Featured stay</div>
                   <div class="widget-property-row">
                     <img
-                      src="https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=200&q=80"
+                      src="./images/testimonial-2.webp"
                       class="prop-thumb"
-                      alt="Beach resort room"
+                      alt="Oceanfront resort room and balcony in Bali, Indonesia"
                       width="56"
                       height="48"
                       loading="lazy"
@@ -650,16 +830,16 @@
                     />
                     <div class="prop-details">
                       <div class="prop-meta">
-                        <span class="material-symbols-rounded">bed</span> 3 Beds
+                        <span class="material-symbols-rounded" aria-hidden="true">bed</span> 3 Beds
                         &nbsp;
-                        <span class="material-symbols-rounded">bathtub</span> 2
+                        <span class="material-symbols-rounded" aria-hidden="true">bathtub</span> 2
                         Bathrooms
                       </div>
                       <div class="prop-price-row">
                         <span class="prop-price">$88</span
                         ><span class="prop-per">/night</span>
                         <span class="prop-rev"
-                          ><span class="material-symbols-rounded"
+                          ><span class="material-symbols-rounded" aria-hidden="true"
                             >chat_bubble</span
                           >
                           40 Reviews</span
@@ -691,7 +871,8 @@
             What our customer says
           </h2>
           <p class="testi-subtitle" id="testi-subtitle">
-            Trusted by travelers worldwide, here are their stories.
+            Trusted by travelers worldwide — real stories from Bali, Peru, Diani
+            Beach and Zanzibar trips booked through our partners.
           </p>
         </div>
 
@@ -700,16 +881,11 @@
             <img
               src="./images/testimonial-1.webp"
               id="testi-video-bg"
-              alt="Traveler testimonial story"
-              width="1920"
-              height="2400"
+              alt="Traveller sharing a holiday story from a Zanzibar beach resort"
+              width="900"
+              height="1125"
               loading="lazy"
               decoding="async"
-              onerror="
-                this.onerror = null;
-                this.src =
-                  'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=900&q=80';
-              "
             />
             <div class="video-overlay"></div>
 
@@ -720,13 +896,20 @@
               id="testi-play-btn"
             >
               <span class="play-pulse"></span>
-              <span class="material-symbols-rounded">play_arrow</span>
+              <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
             </button>
 
             <div class="video-info-bottom">
-              <h3 class="video-quote" id="video-quote-text"></h3>
-              <div class="video-author-name" id="video-author-name"></div>
-              <div class="video-author-role" id="video-author-role"></div>
+              <h3 class="video-quote" id="video-quote-text">
+                Our team uses Globe Traveller for seamless corporate retreats and
+                reporting
+              </h3>
+              <div class="video-author-name" id="video-author-name">
+                Michael Thompson
+              </div>
+              <div class="video-author-role" id="video-author-role">
+                Content Marketing Specialist
+              </div>
             </div>
           </div>
 
@@ -735,6 +918,53 @@
       </div>
     </section>
     <!-- ==================== TESTIMONIAL SECTION END ==================== -->
+
+    <!-- ==================== TRAVEL QUESTIONS SECTION START ==================== -->
+    <section
+      class="travel-questions-section section-padding"
+      id="travel-questions"
+      aria-labelledby="faq-heading"
+    >
+      <div class="container">
+        <div class="faq-header">
+          <div class="section-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="badge-text">Travel Questions</span>
+          </div>
+          <h2 class="section-title faq-title" id="faq-heading">
+            Travel Questions, answered
+          </h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3 class="faq-question">What are the best places to travel right now?</h3>
+            <p class="faq-answer">
+              Our most searched destinations are Bali in Indonesia, Diani Beach in Kenya, Zanzibar in Tanzania and the Sacred Valley and Machu Picchu in Peru. Each one pairs verified stays with honest, transparent partner prices.
+            </p>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-question">How do I compare hotel and villa prices?</h3>
+            <p class="faq-answer">
+              Open any destination card and press Book Now to compare live hotel and villa rates on our verified travel partners. We never add a booking markup, so the price you see is the partner price.
+            </p>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-question">Can I combine a safari with a beach holiday?</h3>
+            <p class="faq-answer">
+              Yes. Pair a wildlife safari in Kenya with Diani Beach, or a Serengeti safari with a Zanzibar beach stay. Both combinations are booked directly with our verified partners.
+            </p>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-question">What should I check before booking treks, heritage cities, or family resorts?</h3>
+            <p class="faq-answer">
+              For treks, confirm permits, guides and altitude acclimatisation. For heritage cities, check whether entrance tickets are included. For family resorts, confirm child rates, breakfast and airport transfers before you book.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ==================== TRAVEL QUESTIONS SECTION END ==================== -->
 
     <!-- ==================== OFFER SECTION START ==================== -->
     <div class="offer-scroll-timeline" id="offer-scroll-timeline">
@@ -753,7 +983,8 @@
             muted
             loop
             playsinline
-            poster="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1600&q=80"
+            poster="./images/hero.webp"
+            preload="none"
           ></video>
 
           <!--Inner Content constrained so text stays neatly aligned-->
@@ -787,9 +1018,9 @@
               aria-label="Grab Offer"
               id="offer-cta-btn"
               target="_blank"
-              rel="nofollow sponsored noopener noreferrer"
+              rel="sponsored noopener noreferrer"
             >
-              <span class="material-symbols-rounded">arrow_outward</span>
+              <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
             </a>
           </div>
         </div>
@@ -916,7 +1147,7 @@
           id="login-modal-close"
           aria-label="Close"
         >
-          <span class="material-symbols-rounded">close</span>
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
         </button>
         <div class="gt-modal-brand">Globe <span>Traveller</span></div>
         <h2 id="login-modal-title">Get Started</h2>
@@ -1030,18 +1261,16 @@
             </label>
           </div>
 
-          <!-- Honeypot: invisible to people, ignored by real visitors -->
-          <div class="gt-hp" aria-hidden="true">
-            <label>
-              Leave this field empty
-              <input
-                type="text"
-                id="gt-auth-hp"
-                name="gt_extra_field"
-                tabindex="-1"
-                autocomplete="off"
-              />
-            </label>
+          <!-- Honeypot: hidden from people, ignored by real visitors -->
+          <div class="gt-hp" aria-hidden="true" style="display: none">
+            <input
+              type="text"
+              id="gt-auth-hp"
+              name="gt_extra_field"
+              tabindex="-1"
+              autocomplete="off"
+              aria-hidden="true"
+            />
           </div>
 
           <p class="gt-login-error" id="gt-login-error" hidden></p>
@@ -1056,8 +1285,8 @@
     <!-- Toast for notifications / login status -->
     <div class="gt-toast" id="gt-toast" role="status" aria-live="polite"></div>
 
-    <!-- PERF: all scripts deferred so HTML/CSS paint first. No third-party SDKs:
-         the lightweight backend API (/.netlify/functions/api) holds all data. -->
+    <!-- PERF: all scripts deferred so HTML/CSS paint first. Data comes from
+         Firebase (Firestore + Storage) via api.js with a local fallback. -->
     <script defer src="config.js"></script>
     <script defer src="auth.js"></script>
     <script defer src="api.js"></script>

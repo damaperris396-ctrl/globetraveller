@@ -1,11 +1,13 @@
 /* ==========================================================================
    Globe Traveller - public client configuration
    --------------------------------------------------------------------------
-   Only non-secret, browser-safe settings live here. All content, analytics,
-   subscribers, uploaded media, social links and email settings are stored by
-   the backend API (/.netlify/functions/api). Mail provider credentials
-   (app password or API key) are backend environment variables only and are
-   never present in any browser file or storage.
+   Only non-secret, browser-safe settings live here. Content, analytics,
+   subscribers, contact messages and uploaded media are stored in Firebase
+   (Firestore + Storage) when a Firebase project is configured below, and
+   mirror to localStorage automatically so the site works offline too.
+
+   GitHub Pages is a static host: there is no server here and no secret of
+   any kind is stored in this file or anywhere else in the frontend.
    ========================================================================== */
 window.GT_CONFIG = {
   brand: {
@@ -13,8 +15,23 @@ window.GT_CONFIG = {
     copyright: "© 2026 Globe Traveller. All rights reserved.",
   },
 
-  /* Lightweight backend API endpoint (Netlify Function) */
-  api: "/.netlify/functions/api",
+  /* ------------------------------------------------------------------
+     Firebase (optional but recommended - shared data for every visitor).
+     Project settings -> Your apps -> Web app -> copy the 6 config values
+     into the object below. Leave apiKey empty to run purely on the bundled
+     data.json + localStorage fallback (everything still works, offline).
+     ------------------------------------------------------------------ */
+  firebase: {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: "",
+  },
+
+  /* Firebase Storage folder for Admin uploads */
+  storageFolder: "uploads",
 
   /* Affiliate search defaults; editable from the Admin Panel */
   affiliateDefaults: {
@@ -23,7 +40,7 @@ window.GT_CONFIG = {
     hotels: "https://www.booking.com/searchresults.html?ss={q}&aid=YOUR_AID",
   },
 
-  /* Local fallback keys (used only when the API is unreachable) */
+  /* Local fallback keys (used when Firestore is unreachable or unconfigured) */
   localKeys: {
     siteData: "gt_site_data_v1",
     visits: "gt_site_visits_v1",

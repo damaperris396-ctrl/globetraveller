@@ -1129,26 +1129,7 @@ h4 {
     color: var(--text-main);
 }
 
-.custom-datepicker{
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    width: 0;
-    background-color: var(--bg-primary);
-    border-radius: var(--radius-md);
-    padding: 16px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-    z-index: 99999;
-    display: none;
-    -webkit-border-radius:var(--radius-md);
-    -moz-border-radius:var(--radius-md);
-    -ms-border-radius:var(--radius-md);
-    -o-border-radius:var(--radius-md);
-}
 
-.custom-datepicker.show {
-    display: block;
-}
 
 .datepicker-header {
     display: flex;
@@ -1496,9 +1477,6 @@ h4 {
     -o-transform: translate(4px);
    }
 
-.deals-mobile-action {
-    display: none;
-}
 
 .deals-grid {
     display: grid;
@@ -2947,18 +2925,6 @@ h4 {
         padding: 6px 12px;
     }
 
-    /* show button under the swipe card on mobile */
-    .deals-mobile-action {
-        display: flex;
-        justify-content: center;
-        margin-top: 24px;
-    }
-
-    .deals-mobile-action .deals-cta-btn {
-        width: 100%;
-        max-width: 280px;
-    }
-
     .dest-header {
         flex-direction: column;
         align-items: flex-start;
@@ -2990,13 +2956,13 @@ h4 {
     }
 
     .review-footer {
-        flex-direction: colum;
+        flex-direction: column;
         align-items: flex-start;
         padding: 50px 20px;
         gap: 32px;
     }
 
-    .offeer-title {
+    .offer-title {
         font-size: 2.2rem;
         margin-bottom: 24px;
     }
@@ -3043,8 +3009,6 @@ h4 {
 .empty-note{color:#666;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:18px;grid-column:1/-1;text-align:center}
 .guests-popup{display:none}
 .guests-popup.show{display:block}
-.custom-datepicker{display:none}
-.custom-datepicker.show{display:block}
 .view-detials-btn{text-decoration:none}
 
 /* ==========================================================================
@@ -4903,5 +4867,393 @@ body.has-glass-nav .site-header .nav-link:hover {
     body.has-glass-nav .site-header .nav-link {
         padding: 6px clamp(3px, 1.2vw, 10px);
         font-size: clamp(11px, 2.8vw, 14px);
+    }
+}
+
+/* ==========================================================================
+   Globe Traveller - targeted fixes (mobile hero, pills, cards, modals)
+   Desktop (1025px+) layout is untouched by everything in this block.
+   ========================================================================== */
+.gt-modal-card {
+    width: min(92vw, 420px);
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+@media (max-width: 768px) {
+
+    /* Hero booking form: one full-width touch-friendly row per control */
+    .hero-form-container,
+    .booking-card,
+    .booking-form-fields,
+    .booking-form-fields .input-group {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .booking-form-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .form-tabs-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        gap: 8px;
+    }
+    .booking-form-fields .input-wrapper,
+    .booking-form-fields .input-group select,
+    .booking-form-fields input[type="text"],
+    .booking-form-fields input[type="date"],
+    .booking-form-fields .date-row {
+        width: 100%;
+        min-height: 46px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+    .booking-form-fields .date-row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .tab-btn,
+    .filter-badge,
+    .form-explore-btn,
+    .apply-guests-btn,
+    .date-picker-trigger {
+        width: 100%;
+        min-height: 46px;
+        font-size: 16px;
+    }
+    .form-explore-btn .btn-content {
+        justify-content: center;
+    }
+    .guests-popup {
+        left: 0;
+        right: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .counter-btn {
+        width: 46px;
+        height: 46px;
+        font-size: 18px;
+    }
+
+    /* Destination category pills: a single horizontal touch-scroll strip */
+    .dest-filters {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 8px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+    .dest-filters::-webkit-scrollbar {
+        display: none;
+    }
+    .dest-filters .filter-badge {
+        flex: 0 0 auto;
+        width: auto;
+        white-space: nowrap;
+    }
+
+    /* One-column cards */
+    .deals-grid,
+    .dest-grid,
+    .testi-grid,
+    .about-grid,
+    .about-cards-stack {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        width: 100%;
+    }
+    .deal-card,
+    .dest-card,
+    .review-card,
+    .about-card,
+    .about-left,
+    .about-right,
+    .about-img-box {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+    .about-stats-overlay {
+        position: static;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        margin-top: 12px;
+        transform: none;
+    }
+    .stats-widget {
+        position: static;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        transform: none;
+    }
+    .trust-badges {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .testi-reviews-stack {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+    .footer-socials {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
+/* Small phones (320px - 380px): keep the hero card and its fields inside the viewport */
+@media (max-width: 380px) {
+    .booking-card {
+        padding: 16px 12px;
+        border-radius: 18px;
+    }
+    .hero-container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .booking-form-fields,
+    .booking-form-fields .input-group,
+    .booking-form-fields .input-wrapper,
+    .booking-form-fields .date-row {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+    .hero-title {
+        font-size: clamp(1.7rem, 7vw, 2.4rem);
+    }
+    .dest-filters .filter-badge {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 380px) {
+    .offer-action-right {
+        right: 12px;
+        bottom: 16px;
+    }
+    .offer-circle-btn {
+        width: 56px;
+        height: 56px;
+    }
+    .offer-banner-container {
+        overflow: hidden;
+    }
+}
+@media (max-width: 380px) {
+    .offer-content-wrapper {
+        padding: 120px 16px;
+        min-width: 0;
+    }
+    .offer-content-left {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .offer-content-left .offer-title,
+    .offer-content-left .offer-discount {
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================================================
+   Globe Traveller - overflow containment (phone 320px-768px)
+   Kills sideways page scroll and blank white space on every top-level wrapper.
+   ========================================================================== */
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    box-sizing: border-box;
+}
+body,
+main,
+header,
+section,
+footer,
+div[class$="-section"],
+.hero-wrapper,
+.main-content,
+.site-footer {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+img,
+video {
+    max-width: 100%;
+    display: block;
+    object-fit: cover;
+}
+html {
+    scroll-behavior: smooth;
+}
+@media (max-width: 768px) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+    .hero-wrapper,
+    .hero-section,
+    .hero-container,
+    .hero-content,
+    .hero-form-container,
+    .booking-card,
+    .who-we-are-section,
+    .achivements-section,
+    .deals-section,
+    .destination-section,
+    .about-section,
+    .testimonial-section,
+    .offer-scroll-timeline,
+    .offer-section,
+    .offer-banner-container,
+    .site-footer {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .container {
+        width: 100%;
+        max-width: 100%;
+        padding-left: 16px;
+        padding-right: 16px;
+        box-sizing: border-box;
+    }
+    .nav-container,
+    .nav-menu-wrapper,
+    .nav-menu {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .hero-content,
+    .hero-title,
+    .section-title,
+    .dest-title,
+    .about-title,
+    .testi-title,
+    .offer-title {
+        max-width: 100%;
+        overflow-wrap: break-word;
+    }
+}
+.deals-subtitle {
+    margin: 6px 0 0;
+    color: #555;
+    font-size: 0.98rem;
+    line-height: 1.6;
+}
+
+/* ==========================================================================
+   Crawlable photos (SEO) - real <img> behind the existing visual layers
+   ========================================================================== */
+.hero-crawl-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: center;
+    z-index: 0;
+    pointer-events: none;
+}
+.hero-wrapper > .main-content {
+    position: relative;
+    z-index: 1;
+}
+.deal-crawl-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: center;
+    z-index: 0;
+    pointer-events: none;
+}
+.deal-card > .deal-top,
+.deal-card > .deal-bottom {
+    position: relative;
+    z-index: 2;
+}
+/* ==========================================================================
+   Travel Questions (FAQ) - matches the existing monochrome design system
+   ========================================================================== */
+.travel-questions-section {
+    background-color: var(--bg-primary);
+}
+.faq-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 48px;
+    gap: 14px;
+}
+.faq-title {
+    font-family: var(--font-heading);
+    color: var(--text-main);
+}
+.faq-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.faq-item {
+    background-color: var(--bg-secondary);
+    border: 1px solid #eaeaea;
+    border-radius: var(--radius-lg);
+    padding: 26px 28px;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.faq-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.06);
+}
+.faq-question {
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    line-height: 1.35;
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+.faq-answer {
+    font-family: var(--font-body);
+    font-size: 0.98rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+}
+@media (max-width: 900px) {
+    .faq-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 768px) {
+    .faq-header {
+        margin-bottom: 32px;
+    }
+    .faq-item {
+        padding: 22px 20px;
+    }
+    .faq-question {
+        font-size: 1.08rem;
     }
 }

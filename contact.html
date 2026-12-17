@@ -2,11 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Contact — Globe Traveller</title>
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
     <style>
@@ -162,8 +167,8 @@
       </form>
       <p style="margin-top: 16px">
         Prefer email?
-        <a href="mailto:hello@globetraveller.example"
-          >hello@globetraveller.example</a
+        <a href="mailto:hello@globetraveller.example">
+          hello@globetraveller.example</a
         >
       </p>
     </main>
@@ -209,6 +214,7 @@
 
     <script defer src="config.js"></script>
     <script defer src="api.js"></script>
+    <script defer src="store.js"></script>
     <script>
       (function () {
         "use strict";
@@ -246,20 +252,6 @@
                   email: email,
                   message: msg,
                 });
-              } else {
-                var k =
-                  ((window.GT_CONFIG || {}).localKeys || {}).contact ||
-                  "gt_contact_msgs_v1";
-                var list = JSON.parse(localStorage.getItem(k) || "[]");
-                list.push({
-                  id: "c" + Date.now(),
-                  ts: new Date().toISOString(),
-                  name: name,
-                  email: email,
-                  subject: "",
-                  message: msg,
-                });
-                localStorage.setItem(k, JSON.stringify(list.slice(-500)));
               }
             } catch (err) {}
             form.reset();

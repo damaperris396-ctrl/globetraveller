@@ -1,20 +1,29 @@
 /* ==========================================================================
-   Globe Traveller - Admin Panel (admin.js)
+   Globe Traveller - Admin Panel
    --------------------------------------------------------------------------
-   One clean module: view switching in place, live dashboard analytics from
-   the backend API, WebP / video uploads, Delete on every record, mailto Send
-   for client emails. Zero page reloads, zero self redirects, zero timers
-   that reset the active view.
+   - Never reloads the page or resets the active tab. Content is read/written
+     through store.js -> api.js (Firestore + Storage, localStorage fallback).
+   - Exclusive single-section switching tracked in memory (activeTab).
+   - Images are resized and encoded to WebP in the browser before upload;
+     videos are uploaded as-is to Firebase Storage (data-URL fallback offline).
+   - Every save button is labelled exactly: Save.
    ========================================================================== */
 (function () {
   "use strict";
 
-  if (window.gtAdminBooted) return;
-  window.gtAdminBooted = true;
-
   const $ = (id) => document.getElementById(id);
-  const esc = (s) =>
-    String(s == null ? "" : s).replace(
+
+  let SITE = null;
+  let activeTab = "dashboard";
+  let editingDestId = null;
+  let editingDealId = null;
+  let editingRevId = null;
+  let lastStats = null;
+  let dashboardRange = "today";
+  const pendingUploads = {};
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(
       /[&<>"']/g,
       (c) =>
         ({
@@ -25,309 +34,238 @@
           "'": "&#39;",
         })[c],
     );
-
-  let SITE = blankSite();
-  let editingDestId = null,
-    editingDealId = null,
-    editingRevId = null;
-  let pendingUploads = {};
-
-  function blankSite() {
-    return {
-      hero: {},
-      deals: [],
-      destinations: [],
-      testimonials: { reviews: [] },
-      offerSection: {},
-      footer: {},
-      settings: {},
-    };
-  }
-  function ensureShape() {
-    SITE = SITE || blankSite();
-    SITE.settings = SITE.settings || {};
-    const d = (window.GT_CONFIG || {}).affiliateDefaults || {};
-    SITE.settings.affiliateHoliday =
-      SITE.settings.affiliateHoliday || d.holiday || "";
-    SITE.settings.affiliateFlight =
-      SITE.settings.affiliateFlight || d.flight || "";
-    SITE.settings.affiliateHotels =
-      SITE.settings.affiliateHotels || d.hotels || "";
-    SITE.destinations = Array.isArray(SITE.destinations)
-      ? SITE.destinations
-      : [];
-    SITE.deals = Array.isArray(SITE.deals) ? SITE.deals : [];
-    SITE.testimonials = SITE.testimonials || {};
-    SITE.testimonials.reviews = Array.isArray(SITE.testimonials.reviews)
-      ? SITE.testimonials.reviews
-      : [];
-    SITE.offerSection = SITE.offerSection || {};
-    SITE.footer = SITE.footer || {};
-    SITE.hero = SITE.hero || {};
   }
 
-  function note(msg) {
+  let noteTimer = null;
+  function note(msg, isError) {
     const el = $("save-note");
-    if (el) el.textContent = msg || "";
+    if (!el) return;
+    el.textContent = msg || "";
+    el.classList.toggle("is-error", !!isError);
+    el.classList.add("show");
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => el.classList.remove("show"), 4200);
   }
 
-  /* ---------- Drawer (mobile only) ---------- */
-  function setDrawer(open) {
-    const app = $("admin-app");
-    const toggle = $("sidebar-toggle");
-    if (!app) return;
-    app.classList.toggle("drawer-open", open);
-    document.body.classList.toggle("drawer-lock", open);
-    if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
-  }
-  function closeDrawer() {
-    setDrawer(false);
-  }
-  function bindDrawer() {
-    const app = $("admin-app");
-    const toggle = $("sidebar-toggle");
-    const close = $("sidebar-close");
-    const backdrop = $("admin-backdrop");
-    if (!app || !toggle) return;
-    toggle.addEventListener(
-      "click",
-      (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        setDrawer(!app.classList.contains("drawer-open"));
-      },
-      true,
-    );
-    if (close) close.addEventListener("click", () => setDrawer(false));
-    if (backdrop) backdrop.addEventListener("click", () => setDrawer(false));
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") setDrawer(false);
-    });
+  function withTimeout(promise, ms, fallback) {
+    return Promise.race([
+      Promise.resolve(promise).catch(() => fallback),
+      new Promise((resolve) => setTimeout(() => resolve(fallback), ms)),
+    ]);
   }
 
-  /* ---------- View switching: strictly in place ---------- */
-  const TITLES = {
-    dashboard: "Dashboard",
-    destinations: "Destinations",
-    deals: "Deals",
-    search: "Hero Search Links",
-    media: "Offers and Media",
-    reviews: "Reviews",
-    subscribers: "Subscribers",
-    notifications: "Notification Log",
-    social: "Social Media Links",
-    settings: "Site and Storage",
-  };
+  /* ---------- Shape guard: every section exists before we paint ---------- */
+  function ensureShape() {
+    if (!SITE || typeof SITE !== "object") SITE = {};
+    if (!SITE.settings) SITE.settings = {};
+    if (!SITE.hero) SITE.hero = {};
+    if (!SITE.aboutUs) SITE.aboutUs = {};
+    if (!SITE.testimonials) SITE.testimonials = {};
+    if (!Array.isArray(SITE.testimonials.reviews))
+      SITE.testimonials.reviews = [];
+    if (!SITE.testimonials.featuredVideo) SITE.testimonials.featuredVideo = {};
+    if (!SITE.offerSection) SITE.offerSection = {};
+    if (!SITE.footer) SITE.footer = {};
+    if (!Array.isArray(SITE.deals)) SITE.deals = [];
+    if (!Array.isArray(SITE.destinations)) SITE.destinations = [];
+  }
 
+  /* ---------- Navigation: exclusive single-section switching ---------- */
   function showView(view) {
-    const section = TITLES[view] ? view : "dashboard";
-    document.querySelectorAll(".side-nav button").forEach((x) => {
-      x.classList.toggle("active", x.getAttribute("data-view") === section);
+    const next = String(view || "dashboard");
+    activeTab = next;
+    document.querySelectorAll(".side-nav [data-view]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-view") === next);
     });
-    closeDrawer();
+    document.querySelectorAll(".view").forEach((section) => {
+      section.hidden = section.id !== "view-" + next;
+    });
     const title = $("view-title");
-    if (title) title.textContent = TITLES[section];
-    document.querySelectorAll(".view").forEach((s) => {
-      const on = s.id === "view-" + section;
-      s.hidden = !on;
-      s.classList.toggle("active", on);
-    });
-    const main = document.querySelector(".main");
-    if (main) main.scrollTop = 0;
-    window.scrollTo(0, 0);
-    if (section === "dashboard") loadDashboardAnalytics();
-    if (section === "subscribers") paintSubscribers();
-    if (section === "notifications") {
-      paintEmails();
-      paintContactMessages();
-      paintNotifications();
+    if (title) {
+      const activeBtn = document.querySelector(
+        '.side-nav [data-view="' + next + '"]',
+      );
+      if (activeBtn) {
+        const clone = activeBtn.cloneNode(true);
+        clone.querySelectorAll(".material-symbols-rounded").forEach((n) => n.remove());
+        title.textContent = clone.textContent.trim().replace(/\s+/g, " ");
+      } else {
+        title.textContent = next;
+      }
     }
-    if (section === "social") paintSocial();
+    closeDrawer();
+    if (next === "dashboard") loadDashboardAnalytics();
+    return activeTab;
   }
 
   function bindNav() {
-    /* Event delegation: one listener switches views for every sidebar button */
     const nav = document.querySelector(".side-nav");
-    if (nav)
-      nav.addEventListener("click", (e) => {
-        const b = e.target.closest("button[data-view]");
-        if (!b) return;
-        e.preventDefault();
-        showView(b.getAttribute("data-view"));
-      });
-    const ranges = document.querySelector(".range-btns");
-    if (ranges)
-      ranges.addEventListener("click", (e) => {
-        const b = e.target.closest("button[data-range]");
-        if (!b) return;
-        ranges
-          .querySelectorAll("button")
-          .forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        range = b.getAttribute("data-range") || "today";
-        drawTrafficChart();
-      });
+    if (!nav || nav.__gtBound) return;
+    nav.__gtBound = true;
+    nav.addEventListener("click", (e) => {
+      const btn = e.target.closest ? e.target.closest("[data-view]") : null;
+      if (!btn) return;
+      e.preventDefault();
+      showView(btn.getAttribute("data-view"));
+    });
   }
 
-  let range = "today";
-  let lastStats = null;
+  /* ---------- Mobile drawer ---------- */
+  function openDrawer() {
+    const app = $("admin-app");
+    const backdrop = $("admin-backdrop");
+    const toggle = $("sidebar-toggle");
+    if (app) app.classList.add("drawer-open");
+    if (backdrop) backdrop.classList.add("show");
+    if (toggle) toggle.setAttribute("aria-expanded", "true");
+    document.body.classList.add("drawer-open");
+  }
+  function closeDrawer() {
+    const app = $("admin-app");
+    const backdrop = $("admin-backdrop");
+    const toggle = $("sidebar-toggle");
+    if (app) app.classList.remove("drawer-open");
+    if (backdrop) backdrop.classList.remove("show");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("drawer-open");
+  }
+  function bindDrawer() {
+    const toggle = $("sidebar-toggle");
+    if (toggle)
+      toggle.addEventListener("click", () => {
+        const app = $("admin-app");
+        if (app && app.classList.contains("drawer-open")) closeDrawer();
+        else openDrawer();
+      });
+    const close = $("sidebar-close");
+    if (close) close.addEventListener("click", closeDrawer);
+    const backdrop = $("admin-backdrop");
+    if (backdrop) backdrop.addEventListener("click", closeDrawer);
+  }
 
-  /* ---------- Dashboard analytics (real counts from the backend API) ---------- */
+  /* ---------- Dashboard analytics (in-place, no reload, no timers) ---------- */
   async function loadDashboardAnalytics() {
-    try {
-      const stats = await withTimeout(window.GT_API.getStats(), 4000, null);
-      if (!stats) {
-        note("Could not reach the API. Showing cached numbers.");
-        return;
+    const safe = async (fn, fallback) => {
+      try {
+        return (await withTimeout(fn(), 3500, fallback)) ?? fallback;
+      } catch {
+        return fallback;
       }
-      lastStats = stats;
-      $("stat-views").textContent = String(stats.pageViews || 0);
-      $("stat-clicks").textContent = String(stats.bookClicks || 0);
-      $("stat-live").textContent = String(stats.liveVisitors || 0);
-      $("stat-countries").textContent = String(stats.countriesReached || 0);
-      $("stat-subs").textContent = String(stats.subscribers || 0);
-      drawTrafficChart();
-      paintCountries(stats);
-      paintClicks(stats);
-    } catch {
-      note("Could not reach the API. Showing cached numbers.");
+    };
+    let stats = await safe(() => window.GT_API.getStats(), null);
+    if (!stats) {
+      stats = {
+        pageViews: 0,
+        bookClicks: 0,
+        liveVisitors: 0,
+        countriesReached: 0,
+        subscribers: 0,
+        topCountries: [],
+        hourly: new Array(24).fill(0),
+        daily: [],
+        recentClicks: [],
+      };
     }
-    paintSiteCounts();
+    lastStats = stats;
+
+    const set = (id, v) => {
+      const el = $(id);
+      if (el) el.textContent = String(v);
+    };
+    set("stat-views", stats.pageViews || 0);
+    set("stat-clicks", stats.bookClicks || 0);
+    set("stat-live", stats.liveVisitors || 0);
+    set("stat-countries", stats.countriesReached || 0);
+    set("stat-trips", SITE && SITE.destinations ? SITE.destinations.length : 0);
+    set("stat-deals", SITE && SITE.deals ? SITE.deals.length : 0);
+    set("stat-dests", SITE && SITE.destinations ? SITE.destinations.length : 0);
+    set("stat-subs", stats.subscribers || 0);
+    const notifStat = $("stat-notifs");
+    if (notifStat && !notifStat.textContent) notifStat.textContent = "0";
+
+    paintTrafficChart(stats);
+    paintCountries(stats);
+    paintRecentClicks(stats);
   }
 
-  function paintSiteCounts() {
-    $("stat-trips").textContent = String((SITE.destinations || []).length);
-    $("stat-deals").textContent = String((SITE.deals || []).length);
-    $("stat-dests").textContent = String((SITE.destinations || []).length);
-  }
-
-  /* Lightweight inline SVG smooth wave chart: no external library */
-  function drawTrafficChart() {
+  function paintTrafficChart(stats) {
     const svg = $("traffic-svg");
     if (!svg) return;
-    const series = lastStats
-      ? range === "today"
-        ? lastStats.hourly || []
-        : (lastStats.daily || []).map((d) => d.count)
-      : [];
-    const labels =
-      range === "today"
-        ? Array.from({ length: 24 }, (_, h) => h + ":00")
-        : (lastStats && lastStats.daily ? lastStats.daily : []).map(
-            (d) => d.label,
-          );
-    const data = series.length ? series : [0];
-    const W = 600,
-      H = 220,
-      padX = 26,
-      padT = 18,
-      padB = 28;
-    const max = Math.max(1, ...data);
-    const stepX = (W - padX * 2) / Math.max(1, data.length - 1);
-    const pts = data.map((v, i) => ({
-      x: padX + i * stepX,
-      y: H - padB - (v / max) * (H - padT - padB),
-      v,
+    const values =
+      dashboardRange === "7d"
+        ? (stats.daily || []).map((d) => d.count || 0)
+        : (stats.hourly || []).slice();
+    const points = values.length ? values : [0];
+    const max = Math.max.apply(null, points.concat([1]));
+    const n = points.length;
+    const stepX = n > 1 ? 600 / (n - 1) : 600;
+    const coords = points.map((v, i) => ({
+      x: Math.round(i * stepX),
+      y: Math.round(200 - (v / max) * 170),
     }));
-    let d = "M" + pts[0].x.toFixed(1) + "," + pts[0].y.toFixed(1);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i],
-        p1 = pts[i],
-        p2 = pts[i + 1],
-        p3 = pts[i + 2] || p2;
-      d +=
-        " C" +
-        (p1.x + (p2.x - p0.x) / 6).toFixed(1) +
-        "," +
-        (p1.y + (p2.y - p0.y) / 6).toFixed(1) +
-        " " +
-        (p2.x - (p3.x - p1.x) / 6).toFixed(1) +
-        "," +
-        (p2.y - (p3.y - p1.y) / 6).toFixed(1) +
-        " " +
-        p2.x.toFixed(1) +
-        "," +
-        p2.y.toFixed(1);
+    /* Smooth wavy line using quadratic midpoints */
+    let d = "M" + coords[0].x + " " + coords[0].y;
+    for (let i = 1; i < coords.length; i++) {
+      const prev = coords[i - 1];
+      const cur = coords[i];
+      const mx = Math.round((prev.x + cur.x) / 2);
+      const my = Math.round((prev.y + cur.y) / 2);
+      d += " Q " + prev.x + " " + prev.y + " " + mx + " " + my;
     }
-    const area =
-      d +
-      " L" +
-      pts[pts.length - 1].x.toFixed(1) +
-      "," +
-      (H - padB) +
-      " L" +
-      pts[0].x.toFixed(1) +
-      "," +
-      (H - padB) +
-      " Z";
-    const dots = pts
-      .map(
-        (p) =>
-          "<circle cx='" +
-          p.x.toFixed(1) +
-          "' cy='" +
-          p.y.toFixed(1) +
-          "' r='" +
-          (p.v ? 3 : 1.6) +
-          "' fill='#2563eb'/>",
-      )
-      .join("");
-    const step = Math.max(1, Math.ceil(labels.length / 6));
-    const ticks = labels
-      .map((l, i) =>
-        i % step === 0 && pts[i]
-          ? "<text x='" +
-            pts[i].x.toFixed(1) +
-            "' y='" +
-            (H - 8) +
-            "' text-anchor='middle' font-size='10' fill='#6b7280'>" +
-            esc(l) +
-            "</text>"
-          : "",
-      )
-      .join("");
+    const last = coords[coords.length - 1];
+    d += " T" + last.x + " " + last.y;
+    const area = d + " L600 220 L0 220 Z";
+    const labels =
+      dashboardRange === "7d"
+        ? (stats.daily || [])
+            .map((day, i) => {
+              const x = Math.round(i * stepX);
+              return (
+                "<text x='" +
+                x +
+                "' y='214' text-anchor='middle' font-size='11' fill='#888'>" +
+                esc(day.label || "") +
+                "</text>"
+              );
+            })
+            .join("")
+        : [0, 6, 12, 18, 23]
+            .map(
+              (h) =>
+                "<text x='" +
+                Math.round((h / 23) * 600) +
+                "' y='214' text-anchor='middle' font-size='11' fill='#888'>" +
+                (h === 0 ? "12am" : h === 12 ? "12pm" : h + "h") +
+                "</text>",
+            )
+            .join("");
     svg.innerHTML =
-      "<defs><linearGradient id='gtWaveFill' x1='0' y1='0' x2='0' y2='1'>" +
-      "<stop offset='0%' stop-color='#2563eb' stop-opacity='0.32'/>" +
-      "<stop offset='100%' stop-color='#2563eb' stop-opacity='0'/></linearGradient></defs>" +
-      "<line x1='" + padX + "' y1='" + (H - padB) + "' x2='" + (W - padX) + "' y2='" + (H - padB) + "' stroke='#e5e7eb'/>" +
-      "<path d='" + area + "' fill='url(#gtWaveFill)'/>" +
-      "<path d='" + d + "' fill='none' stroke='#2563eb' stroke-width='2.5' stroke-linecap='round'/>" +
-      dots +
-      ticks;
+      "<path d='" + area + "' fill='rgba(22,163,74,0.12)'></path>" +
+      "<path d='" + d + "' fill='none' stroke='#16a34a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'></path>" +
+      labels;
   }
 
   function paintCountries(stats) {
     const board = $("countries-board");
     if (!board) return;
-    const top = stats.topCountries || [];
-    if (!top.length) {
-      board.innerHTML =
-        "<p class='muted'>No country data yet — it appears after real visitors arrive.</p>";
-      return;
-    }
-    const total = top.reduce((a, c) => a + c.count, 0) || 1;
-    board.innerHTML = top
-      .map((c, i) => {
-        const pct = Math.round((c.count / total) * 100);
-        return (
-          "<div class='country-row'><div class='country-top'><span>#" +
-          (i + 1) +
-          " <strong>" +
-          esc(c.country) +
-          "</strong></span><span>" +
-          c.count +
-          " visitors · " +
-          pct +
-          "%</span></div><div class='bar'><i style='width:" +
-          pct +
-          "%'></i></div></div>"
-        );
-      })
-      .join("");
+    const list = stats.topCountries || [];
+    board.innerHTML = list.length
+      ? list
+          .map(
+            (c, i) =>
+              "<div class='country-row'><span class='rank'>#" +
+              (i + 1) +
+              "</span><strong>" +
+              esc(c.country) +
+              "</strong><span class='muted'>" +
+              esc(c.count) +
+              " visits</span></div>",
+          )
+          .join("")
+      : "<p class='muted small'>No visitor countries yet.</p>";
   }
 
-  function paintClicks(stats) {
+  function paintRecentClicks(stats) {
     const cl = $("click-list");
     if (!cl) return;
     const recent = stats.recentClicks || [];
@@ -337,9 +275,9 @@
             (c) =>
               "<li><strong>" +
               esc(c.target || "book") +
-              "</strong> — " +
+              "</strong> - " +
               esc(c.country || "Unknown") +
-              " · " +
+              " - " +
               new Date(c.ts).toLocaleString() +
               "</li>",
           )
@@ -349,22 +287,23 @@
 
   /* ---------- Load / Save ---------- */
   async function loadAll() {
-    note("Loading…");
+    note("Loading...");
     try {
       let site = null;
       try {
-        site = await withTimeout(window.GT_API.getSite(), 4000, null);
+        site = await withTimeout(window.GT_API.getSite(), 5000, null);
       } catch {}
       if (site) SITE = site;
       ensureShape();
       paintAll();
       const provider = $("provider-pill");
-      if (provider) provider.textContent = window.GT.provider;
+      if (provider)
+        provider.textContent = window.GT_API.isOnline() ? "firebase" : "local";
       const status = $("storage-status");
       if (status)
         status.textContent = window.GT_API.isOnline()
-          ? "Active storage: backend API (shared for every visitor)."
-          : "Backend API unreachable — saving to this browser only.";
+          ? "Active storage: Firebase (shared for every visitor)."
+          : "Firebase unavailable - saving to this browser only.";
       note("Loaded. Edit anything, then press Save.");
     } catch (err) {
       ensureShape();
@@ -379,42 +318,33 @@
       readSearchForm();
       readOfferMedia();
       ensureShape();
-      const res = await withTimeout(window.GT_API.saveSite(SITE), 4000, null);
-      note(res ? "Saved." : "Saved locally (API unreachable).");
+      const res = await withTimeout(window.GT_API.saveSite(SITE), 8000, null);
+      if (res && res.remote) note("Saved.");
+      else note("Saved on this browser (Firebase unavailable).");
       paintSiteCounts();
     } catch (err) {
-      note("Save failed: " + (err && err.message ? err.message : err));
+      note("Save failed: " + (err && err.message ? err.message : err), true);
     }
   }
 
   async function autoSave(msg) {
     ensureShape();
     try {
-      await withTimeout(window.GT_API.saveSite(SITE), 4000, null);
-      note(msg + " Press Save to be sure.");
+      const res = await withTimeout(window.GT_API.saveSite(SITE), 8000, null);
+      note(msg + (res && res.remote ? " Saved." : " Saved on this browser."));
     } catch {
       note(msg + " Saved locally.");
     }
     paintSiteCounts();
   }
 
-  function withTimeout(promise, ms, fallback) {
-    return Promise.race([
-      Promise.resolve(promise).catch(() => fallback),
-      new Promise((resolve) => setTimeout(() => resolve(fallback), ms)),
-    ]);
-  }
-
-  /* ---------- Top Refresh: re-fetch everything in place ---------- */
   async function refreshInPlace() {
     const btn = $("refresh-btn");
     if (btn) btn.disabled = true;
     try {
-      /* Clear stale dashboard caches: the one-shot analytics timer is gone,
-         and the in-memory stats are rebuilt from the API on the next call. */
       lastStats = null;
       try {
-        const site = await withTimeout(window.GT_API.getSite(), 4000, null);
+        const site = await withTimeout(window.GT_API.getSite(), 5000, null);
         if (site) SITE = site;
       } catch {}
       ensureShape();
@@ -428,13 +358,12 @@
       await paintSocial();
       note("Refreshed.");
     } catch (err) {
-      note("Refresh failed: " + (err && err.message ? err.message : err));
+      note("Refresh failed: " + (err && err.message ? err.message : err), true);
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  /* ---------- Paint all sections ---------- */
   function paintAll() {
     paintDests();
     paintDeals();
@@ -451,6 +380,17 @@
     paintSiteCounts();
   }
 
+  function paintSiteCounts() {
+    ensureShape();
+    const set = (id, v) => {
+      const el = $(id);
+      if (el) el.textContent = String(v);
+    };
+    set("stat-trips", (SITE.destinations || []).length);
+    set("stat-deals", (SITE.deals || []).length);
+    set("stat-dests", (SITE.destinations || []).length);
+  }
+
   async function paintSocial() {
     let links = {};
     try {
@@ -463,6 +403,7 @@
     });
   }
 
+  /* ---------- Destinations ---------- */
   function paintDests() {
     const tb = document.querySelector("#dest-table tbody");
     if (!tb) return;
@@ -482,8 +423,8 @@
         esc(d.rating) +
         "</td><td><a class='link-cell' href='" +
         esc(d.bookLink || d.affiliateLink || "#") +
-        "' target='_blank' rel='noopener'>" +
-        esc(d.bookLink || d.affiliateLink || "—") +
+        "' target='_blank' rel='noopener noreferrer'>" +
+        esc(d.bookLink || d.affiliateLink || "-") +
         "</a></td>" +
         "<td><div class='row-actions'><button type='button' data-e='" +
         esc(d.id) +
@@ -527,6 +468,7 @@
     renderUploadPreview("dest");
   }
 
+  /* ---------- Deals ---------- */
   function paintDeals() {
     const tb = document.querySelector("#deal-table tbody");
     if (!tb) return;
@@ -542,8 +484,8 @@
         esc(d.validity) +
         "</td><td><a class='link-cell' href='" +
         esc(d.link || "#") +
-        "' target='_blank' rel='noopener'>" +
-        esc(d.link || "—") +
+        "' target='_blank' rel='noopener noreferrer'>" +
+        esc(d.link || "-") +
         "</a></td>" +
         "<td><div class='row-actions'><button type='button' data-e='" +
         esc(d.id) +
@@ -583,6 +525,7 @@
     );
   }
 
+  /* ---------- Reviews ---------- */
   function paintReviews() {
     const tb = document.querySelector("#rev-table tbody");
     if (!tb) return;
@@ -599,9 +542,9 @@
         esc((r.author && (r.author.role || r.author.country)) || "") +
         "</td><td>" +
         esc(r.stars || 5) +
-        "★</td><td>" +
+        "</td><td>" +
         esc((r.comment || "").slice(0, 90)) +
-        "…</td>" +
+        "</td>" +
         "<td><div class='row-actions'><button type='button' data-e='" +
         esc(id) +
         "'>Edit</button><button type='button' class='del' data-d='" +
@@ -640,6 +583,7 @@
     );
   }
 
+  /* ---------- Settings / media forms ---------- */
   function paintSettings() {
     const set = (id, v) => {
       const el = $(id);
@@ -682,15 +626,47 @@
     paintStorageList();
   }
 
-  /* Storage record list: one row per stored collection with a radio selector
-     so the Delete button removes exactly the selected record. */
+  /* ---------- Storage record list ---------- */
   const STORAGE_RECORDS = [
-    { key: "deals", label: "Deals", count: () => (SITE.deals || []).length, clear: () => (SITE.deals = []) },
-    { key: "destinations", label: "Destinations", count: () => (SITE.destinations || []).length, clear: () => (SITE.destinations = []) },
-    { key: "reviews", label: "Reviews", count: () => ((SITE.testimonials || {}).reviews || []).length, clear: () => { SITE.testimonials = SITE.testimonials || {}; SITE.testimonials.reviews = []; } },
-    { key: "offerSection", label: "Offer media", count: () => Object.keys(SITE.offerSection || {}).length, clear: () => (SITE.offerSection = {}) },
-    { key: "hero", label: "Hero media", count: () => Object.keys(SITE.hero || {}).length, clear: () => (SITE.hero = {}) },
-    { key: "aboutUs", label: "About media", count: () => Object.keys(SITE.aboutUs || {}).length, clear: () => (SITE.aboutUs = {}) },
+    {
+      key: "deals",
+      label: "Deals",
+      count: () => (SITE.deals || []).length,
+      clear: () => (SITE.deals = []),
+    },
+    {
+      key: "destinations",
+      label: "Destinations",
+      count: () => (SITE.destinations || []).length,
+      clear: () => (SITE.destinations = []),
+    },
+    {
+      key: "reviews",
+      label: "Reviews",
+      count: () => ((SITE.testimonials || {}).reviews || []).length,
+      clear: () => {
+        SITE.testimonials = SITE.testimonials || {};
+        SITE.testimonials.reviews = [];
+      },
+    },
+    {
+      key: "offerSection",
+      label: "Offer media",
+      count: () => Object.keys(SITE.offerSection || {}).length,
+      clear: () => (SITE.offerSection = {}),
+    },
+    {
+      key: "hero",
+      label: "Hero media",
+      count: () => Object.keys(SITE.hero || {}).length,
+      clear: () => (SITE.hero = {}),
+    },
+    {
+      key: "aboutUs",
+      label: "About media",
+      count: () => Object.keys(SITE.aboutUs || {}).length,
+      clear: () => (SITE.aboutUs = {}),
+    },
   ];
 
   function paintStorageList() {
@@ -784,6 +760,7 @@
       }[inputId] || inputId
     );
   }
+
   function renderUploadPreview(key) {
     const box = $(key + "-preview");
     if (!box) return;
@@ -812,7 +789,7 @@
   async function handleUploadPick(key, files) {
     if (!files || !files.length) return;
     const arr = Array.from(files);
-    note("Preparing " + arr.length + " file(s)…");
+    note("Preparing " + arr.length + " file(s)...");
     pendingUploads[key] = pendingUploads[key] || [];
     for (const f of arr) {
       try {
@@ -830,7 +807,10 @@
           pendingUploads[key].push(out);
         }
       } catch (err) {
-        note("Upload failed: " + (err && err.message ? err.message : err));
+        note(
+          "Upload failed: " + (err && err.message ? err.message : err),
+          true,
+        );
       }
     }
     renderUploadPreview(key);
@@ -853,7 +833,10 @@
         );
         urls.push(url);
       } catch (err) {
-        note("Upload failed: " + (err && err.message ? err.message : err));
+        note(
+          "Upload failed: " + (err && err.message ? err.message : err),
+          true,
+        );
       }
     }
     return urls;
@@ -863,13 +846,16 @@
     const el = $(id);
     if (!el) return;
     const key = uploadKeyFor(id);
-    const cleanId = id.replace("-upload", "");
     el.addEventListener("change", (e) => {
-      if (cleanId === "offer-video") pendingUploads.offerVideo = [];
-      if (cleanId === "media-hero") pendingUploads.mediaHero = [];
-      if (cleanId === "media-about") pendingUploads.mediaAbout = [];
-      if (cleanId === "media-testi") pendingUploads.mediaTesti = [];
-      if (cleanId === "rev-avatar") pendingUploads.revAvatar = [];
+      if (
+        key === "offerVideo" ||
+        key === "mediaHero" ||
+        key === "mediaAbout" ||
+        key === "mediaTesti" ||
+        key === "revAvatar"
+      ) {
+        pendingUploads[key] = [];
+      }
       handleUploadPick(key, e.target.files);
     });
   }
@@ -886,9 +872,10 @@
       "rev-avatar-upload",
     ].forEach(bindUploadInput);
 
-    /* Destination */
     $("dest-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      if (btn) btn.disabled = true;
       try {
         const imgs = await uploadPending("dest");
         const existing = editingDestId
@@ -911,9 +898,7 @@
             ? imgs
             : existing && existing.images && existing.images.length
               ? existing.images
-              : [
-                  "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=900&q=80",
-                ],
+              : ["./images/hero.webp"],
         };
         if (editingDestId) {
           const i = SITE.destinations.findIndex(
@@ -925,13 +910,16 @@
         paintDests();
         await autoSave("Destination saved.");
       } catch (err) {
-        note("Save failed: " + (err && err.message ? err.message : err));
+        note("Save failed: " + (err && err.message ? err.message : err), true);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
-    /* Deal */
     $("deal-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      if (btn) btn.disabled = true;
       try {
         const urls = await uploadPending("deal");
         const existing = editingDealId
@@ -956,13 +944,16 @@
         paintDeals();
         await autoSave("Deal saved.");
       } catch (err) {
-        note("Save failed: " + (err && err.message ? err.message : err));
+        note("Save failed: " + (err && err.message ? err.message : err), true);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
-    /* Review */
     $("rev-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      if (btn) btn.disabled = true;
       try {
         const avatars = await uploadPending("revAvatar");
         const existing = editingRevId
@@ -996,22 +987,22 @@
         paintReviews();
         await autoSave("Review saved.");
       } catch (err) {
-        note("Save failed: " + (err && err.message ? err.message : err));
+        note("Save failed: " + (err && err.message ? err.message : err), true);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
-    /* Search links */
     $("search-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
         readSearchForm();
         await autoSave("Search links saved.");
       } catch (err) {
-        note("Save failed: " + (err && err.message ? err.message : err));
+        note("Save failed: " + (err && err.message ? err.message : err), true);
       }
     });
 
-    /* Offer + media */
     const offerForm = $("offer-form");
     if (offerForm)
       offerForm.addEventListener("submit", async (e) => {
@@ -1024,7 +1015,10 @@
           SITE.offerSection.enabled = !oen || oen.value !== "off";
           await autoSave("Offer saved.");
         } catch (err) {
-          note("Save failed: " + (err && err.message ? err.message : err));
+          note(
+            "Save failed: " + (err && err.message ? err.message : err),
+            true,
+          );
         }
       });
 
@@ -1041,9 +1035,24 @@
       });
 
     const mediaDeletes = {
-      "media-hero-delete": { key: "mediaHero", clear: () => (SITE.hero.backgroundImage = ""), label: "Hero photo deleted." },
-      "media-about-delete": { key: "mediaAbout", clear: () => (SITE.aboutUs.rightImage = ""), label: "About image deleted." },
-      "media-testi-delete": { key: "mediaTesti", clear: () => { if (SITE.testimonials.featuredVideo) SITE.testimonials.featuredVideo.image = ""; }, label: "Testimonial image deleted." },
+      "media-hero-delete": {
+        key: "mediaHero",
+        clear: () => (SITE.hero.backgroundImage = ""),
+        label: "Hero photo deleted.",
+      },
+      "media-about-delete": {
+        key: "mediaAbout",
+        clear: () => (SITE.aboutUs.rightImage = ""),
+        label: "About image deleted.",
+      },
+      "media-testi-delete": {
+        key: "mediaTesti",
+        clear: () => {
+          if (SITE.testimonials.featuredVideo)
+            SITE.testimonials.featuredVideo.image = "";
+        },
+        label: "Testimonial image deleted.",
+      },
     };
     Object.keys(mediaDeletes).forEach((id) => {
       const btn = $(id);
@@ -1052,8 +1061,7 @@
         const d = mediaDeletes[id];
         d.clear();
         pendingUploads[d.key] = [];
-        const inputId = id.replace("-delete", "-upload");
-        const input = $(inputId);
+        const input = $(id.replace("-delete", "-upload"));
         if (input) input.value = "";
         renderUploadPreview(d.key);
         await autoSave(d.label);
@@ -1078,11 +1086,13 @@
           }
           await autoSave("Media and offer saved.");
         } catch (err) {
-          note("Save failed: " + (err && err.message ? err.message : err));
+          note(
+            "Save failed: " + (err && err.message ? err.message : err),
+            true,
+          );
         }
       });
 
-    /* Social links */
     const socialForm = $("social-form");
     if (socialForm)
       socialForm.addEventListener("submit", async (e) => {
@@ -1099,6 +1109,7 @@
         if (bad) {
           note(
             "Social links must start with https:// (example: https://instagram.com/yourname).",
+            true,
           );
           return;
         }
@@ -1109,11 +1120,11 @@
           note(
             "Could not save social links: " +
               (ex && ex.message ? ex.message : ex),
+            true,
           );
         }
       });
 
-    /* Branding */
     $("brand-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1122,11 +1133,10 @@
         SITE.footer.copyright = $("brand-copy").value;
         await autoSave("Branding saved.");
       } catch (err) {
-        note("Save failed: " + (err && err.message ? err.message : err));
+        note("Save failed: " + (err && err.message ? err.message : err), true);
       }
     });
 
-    /* Notifications: sender + client email list */
     const notifForm = $("notif-form");
     if (notifForm)
       notifForm.addEventListener("submit", async (e) => {
@@ -1134,11 +1144,11 @@
         const sender = $("notif-sender").value.trim();
         const clientEmail = $("notif-client-email").value.trim();
         if (sender && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sender)) {
-          note("Please enter a valid sender email.");
+          note("Please enter a valid sender email.", true);
           return;
         }
         if (clientEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clientEmail)) {
-          note("Please enter a valid client email.");
+          note("Please enter a valid client email.", true);
           return;
         }
         try {
@@ -1147,17 +1157,21 @@
           await paintEmails();
           note("Email settings saved.");
         } catch (err) {
-          note("Save failed: " + (err && err.message ? err.message : err));
+          note(
+            "Save failed: " + (err && err.message ? err.message : err),
+            true,
+          );
         }
       });
 
-    /* Storage: delete the selected record */
     const storageDel = $("storage-delete-selected");
     if (storageDel)
       storageDel.addEventListener("click", async () => {
-        const picked = document.querySelector("input[name='storage-record']:checked");
+        const picked = document.querySelector(
+          "input[name='storage-record']:checked",
+        );
         if (!picked) {
-          note("Select a record to delete first.");
+          note("Select a record to delete first.", true);
           return;
         }
         const rec = STORAGE_RECORDS.find((r) => r.key === picked.value);
@@ -1168,11 +1182,13 @@
           paintAll();
           await autoSave(rec.label + " record deleted.");
         } catch (err) {
-          note("Delete failed: " + (err && err.message ? err.message : err));
+          note(
+            "Delete failed: " + (err && err.message ? err.message : err),
+            true,
+          );
         }
       });
 
-    /* Export */
     $("export-btn").addEventListener("click", () => {
       try {
         const blob = new Blob([JSON.stringify(SITE, null, 2)], {
@@ -1185,11 +1201,13 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch (err) {
-        note("Export failed: " + (err && err.message ? err.message : err));
+        note(
+          "Export failed: " + (err && err.message ? err.message : err),
+          true,
+        );
       }
     });
 
-    /* Wipe local test traffic */
     $("wipe-btn").addEventListener("click", () => {
       if (!confirm("Delete locally stored test traffic on this browser?"))
         return;
@@ -1204,7 +1222,7 @@
     });
   }
 
-  /* ---------- Email list: Send (mailto) + Delete ---------- */
+  /* ---------- Emails ---------- */
   async function paintEmails() {
     const box = $("email-list");
     if (!box) return;
@@ -1247,13 +1265,16 @@
           await paintEmails();
           note("Client email deleted.");
         } catch (err) {
-          note("Delete failed: " + (err && err.message ? err.message : err));
+          note(
+            "Delete failed: " + (err && err.message ? err.message : err),
+            true,
+          );
         }
       }),
     );
   }
 
-  /* ---------- Contact messages: received from the Contact page ---------- */
+  /* ---------- Contact messages ---------- */
   async function paintContactMessages() {
     const box = $("contact-list");
     if (!box) return;
@@ -1298,7 +1319,10 @@
           await paintContactMessages();
           note("Contact message deleted.");
         } catch (err) {
-          note("Delete failed: " + (err && err.message ? err.message : err));
+          note(
+            "Delete failed: " + (err && err.message ? err.message : err),
+            true,
+          );
           b.disabled = false;
         }
       }),
@@ -1347,6 +1371,7 @@
           note(
             "Could not delete subscriber: " +
               (err && err.message ? err.message : err),
+            true,
           );
         } finally {
           b.disabled = false;
@@ -1410,7 +1435,10 @@
           await paintNotifications();
           note("Notification deleted.");
         } catch (err) {
-          note("Delete failed: " + (err && err.message ? err.message : err));
+          note(
+            "Delete failed: " + (err && err.message ? err.message : err),
+            true,
+          );
         } finally {
           b.disabled = false;
         }
@@ -1430,6 +1458,7 @@
     set("set-flight", (v) => (SITE.settings.affiliateFlight = v.trim()));
     set("set-hotels", (v) => (SITE.settings.affiliateHotels = v.trim()));
   }
+
   function readOfferMedia() {
     readSearchForm();
     const set = (id, fn) => {
@@ -1481,13 +1510,30 @@
       });
   }
 
-  /* ---------- Boot: exactly once ---------- */
+  /* ---------- Range buttons on the traffic panel ---------- */
+  function bindRanges() {
+    const wrap = document.querySelector(".range-btns");
+    if (!wrap || wrap.__gtBound) return;
+    wrap.__gtBound = true;
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest ? e.target.closest("[data-range]") : null;
+      if (!btn) return;
+      dashboardRange = btn.getAttribute("data-range") || "today";
+      wrap
+        .querySelectorAll("[data-range]")
+        .forEach((b) => b.classList.toggle("active", b === btn));
+      if (lastStats) paintTrafficChart(lastStats);
+    });
+  }
+
+  /* ---------- Boot: exactly once, no reloads ---------- */
   async function boot() {
     document.body.classList.add("admin-mode");
     bindLogout();
     bindNav();
     bindForms();
     bindDrawer();
+    bindRanges();
     const refresh = $("refresh-btn");
     if (refresh) refresh.addEventListener("click", refreshInPlace);
     const saveAll = $("save-all-btn");
