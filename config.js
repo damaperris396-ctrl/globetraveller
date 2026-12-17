@@ -1,13 +1,14 @@
 /* ==========================================================================
    Globe Traveller - public client configuration
    --------------------------------------------------------------------------
-   Only non-secret, browser-safe settings live here. Content, analytics,
-   subscribers, contact messages and uploaded media are stored in Firebase
-   (Firestore + Storage) when a Firebase project is configured below, and
-   mirror to localStorage automatically so the site works offline too.
+   Only non-secret, browser-safe settings live here. Site content is published
+   to GitHub (data/site.json + images/*.webp) by the Cloudflare Worker, and the
+   contact form posts to the same Worker. No token, key or password is ever
+   stored in this file, in localStorage or in sessionStorage.
 
-   GitHub Pages is a static host: there is no server here and no secret of
-   any kind is stored in this file or anywhere else in the frontend.
+   Set your deployed Worker URL below (or paste it in Admin > Site & Storage).
+   The Worker keeps GITHUB_TOKEN, GITHUB_OWNER, GITHUB_REPO, GITHUB_BRANCH and
+   ADMIN_KEY strictly in Cloudflare Variables and Secrets.
    ========================================================================== */
 window.GT_CONFIG = {
   brand: {
@@ -15,23 +16,12 @@ window.GT_CONFIG = {
     copyright: "© 2026 Globe Traveller. All rights reserved.",
   },
 
-  /* ------------------------------------------------------------------
-     Firebase (optional but recommended - shared data for every visitor).
-     Project settings -> Your apps -> Web app -> copy the 6 config values
-     into the object below. Leave apiKey empty to run purely on the bundled
-     data.json + localStorage fallback (everything still works, offline).
-     ------------------------------------------------------------------ */
-  firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: "",
-  },
+  /* Cloudflare Worker base URL, e.g. https://globetraveller-publisher.workers.dev
+     Leave empty until the Worker is deployed, or set it in the Admin Panel. */
+  workerUrl: "",
 
-  /* Firebase Storage folder for Admin uploads */
-  storageFolder: "uploads",
+  /* Shared site data file published to GitHub (relative HTTPS-safe path) */
+  siteDataPath: "./data/site.json",
 
   /* Affiliate search defaults; editable from the Admin Panel */
   affiliateDefaults: {
@@ -40,9 +30,11 @@ window.GT_CONFIG = {
     hotels: "https://www.booking.com/searchresults.html?ss={q}&aid=YOUR_AID",
   },
 
-  /* Local fallback keys (used when Firestore is unreachable or unconfigured) */
+  /* Local fallback / cache keys (browser only) */
   localKeys: {
     siteData: "gt_site_data_v1",
+    siteCache: "gt_site_cache_v1",
+    workerUrl: "gt_worker_url_v1",
     visits: "gt_site_visits_v1",
     subscribers: "gt_subscribers_v1",
     notifications: "gt_notifications_v1",

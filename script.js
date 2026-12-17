@@ -1,9 +1,10 @@
 /* ==========================================================================
    Globe Traveller - Front-end (content + affiliate bridge + analytics)
-   - Content loads from Firebase (via store.js) with data.json + localStorage
-     fallback, so hero copy and every heading paint even when offline.
+   - Content loads from the GitHub published data/site.json (via store.js),
+     with a pre-paint local cache and data.json fallback so hero copy and
+     every heading paint instantly, even offline.
    - Hero search redirects to admin-configured affiliate URLs.
-   - Logs pageviews, Book Now clicks and live heartbeats via GT_DATA.
+   - Logs pageviews, Book Now clicks and live heartbeats locally.
    - Minimal JS: one delegated click listener for dynamic cards, native CSS
      transitions, no third-party SDK at boot.
    ========================================================================== */
@@ -57,18 +58,23 @@
       setupFooterSection(SITE.footer);
     }
 
-    /* Paint from the bundled seed first so the hero copy and controls appear
-       immediately on slow connections. Firestore content is then applied in
-       place if it differs. */
+    /* Zero old-photo flash: paint the cached site snapshot FIRST (repeat
+       visits match the latest saved media before any network wait), then
+       fetch the fresh data/site.json and repaint only if it differs. */
+    const cached = window.GT && window.GT.getCachedSite ? window.GT.getCachedSite() : null;
+    if (cached && typeof cached === "object") {
+      paintSections(cached);
+    }
+
     let seed = null;
     try {
       const r = await fetch("data.json", { cache: "no-store" });
       if (r.ok) seed = await r.json();
     } catch {}
-    paintSections(seed || {});
+    if (!cached) paintSections(seed || {});
     if (document.querySelector("#hero-badge .badge-text"))
       document.querySelector("#hero-badge .badge-text").textContent =
-        (seed && seed.hero && seed.hero.badgeText) ||
+        ((cached || seed) && (cached || seed).hero && (cached || seed).hero.badgeText) ||
         "Top destinations worldwide";
     initTracker();
 
@@ -80,7 +86,7 @@
       if (
         res &&
         res.data &&
-        JSON.stringify(res.data) !== JSON.stringify(seed)
+        JSON.stringify(res.data) !== JSON.stringify(cached || seed)
       ) {
         paintSections(res.data);
       }

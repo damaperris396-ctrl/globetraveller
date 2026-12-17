@@ -739,6 +739,25 @@
           <div class="panel">
             <h3>Storage status</h3>
             <p class="muted" id="storage-status">Checking…</p>
+            <form id="worker-form" class="form-grid">
+              <label class="span2"
+                >Cloudflare Worker URL
+                <input
+                  id="worker-url"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="off"
+                  placeholder="https://globetraveller-publisher.workers.dev"
+                /><small
+                  >Paste the deployed Worker URL. Publishing writes data/site.json
+                  and images/*.webp straight to GitHub, so every phone and laptop
+                  sees the same photos.</small
+                ></label
+              >
+              <div class="span2 form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+              </div>
+            </form>
             <div class="form-actions">
               <button type="button" class="btn-ghost" id="export-btn">
                 Export data (JSON)
@@ -769,6 +788,7 @@
     <script defer src="config.js"></script>
     <script defer src="api.js"></script>
     <script defer src="store.js"></script>
+    <script defer src="publish.js"></script>
     <script defer src="admin.js"></script>
   </body>
 </html>

@@ -1,22 +1,22 @@
 /* ==========================================================================
    Globe Traveller - client data layer (api.js)
    --------------------------------------------------------------------------
-   One place that talks to Firebase (Firestore + Firebase Storage) when a
-   project is configured in config.js, and to localStorage otherwise. Every
-   call falls back cleanly on ANY failure (no Firebase configured, offline,
-   rules missing, slow network) so the site and Admin Panel never get stuck
-   on "Loading..." and never show an API error.
+   Shared data comes from data/site.json, a file published straight to GitHub
+   by the Cloudflare Worker (worker.js). Images are published to images/*.webp
+   and the contact form posts to the same Worker (Cloudflare KV).
 
-   There are no serverless functions and no API routes: this site is a static
-   build hosted on GitHub Pages.
+   Everything degrades cleanly to localStorage when the Worker is not
+   configured or the network is offline, so the site and Admin Panel never get
+   stuck. No Firebase SDK, no secrets in the frontend.
    ========================================================================== */
 (function () {
   "use strict";
 
-  /* ---------- Local storage mirror (works offline, survives every path) ---------- */
   const LSK = () =>
     (window.GT_CONFIG && window.GT_CONFIG.localKeys) || {
       siteData: "gt_site_data_v1",
+      siteCache: "gt_site_cache_v1",
+      workerUrl: "gt_worker_url_v1",
       visits: "gt_site_visits_v1",
       subscribers: "gt_subscribers_v1",
       notifications: "gt_notifications_v1",
@@ -47,164 +47,168 @@
     },
   };
 
-  /* ---------- Firebase lazy loader ------------------------------------------------
-     The official SDK is loaded on first use (not at page start) so a Firebase
-     outage can never block the page, and the first paint never waits on it.
-     Returns null when no project is configured. */
-  let fbPromise = null;
-  function firebaseConfig() {
-    const c = (window.GT_CONFIG && window.GT_CONFIG.firebase) || {};
-    return c && c.apiKey && c.projectId ? c : null;
-  }
-  /* Wait at most `ms` for a promise, resolving to `null` if it is slow. */
-  function settle(promise, ms) {
-    return Promise.race([
-      Promise.resolve(promise).catch(() => null),
-      new Promise((resolve) => setTimeout(() => resolve(null), ms || 6000)),
-    ]);
-  }
-  function loadFirebase() {
-    if (fbPromise) return fbPromise;
-    const cfg = firebaseConfig();
-    if (!cfg) {
-      fbPromise = Promise.resolve(null);
-      return fbPromise;
+  /* ---------- Worker base URL + admin key (never hardcoded) ---------- */
+  function workerUrl() {
+    const stored = local.read(LSK().workerUrl, "");
+    const cfg = (window.GT_CONFIG && window.GT_CONFIG.workerUrl) || "";
+    let url = String(stored || cfg || "").trim();
+    if (!url) return "";
+    if (!/^https:\/\//i.test(url)) {
+      if (/^http:\/\//i.test(url)) url = "https://" + url.slice(7);
+      else url = "https://" + url.replace(/^\/+/, "");
     }
-    const base = "https://www.gstatic.com/firebasejs/11.10.0/";
-    const boot = Promise.all([
-      import(base + "firebase-app.js"),
-      import(base + "firebase-firestore.js"),
-      import(base + "firebase-storage.js"),
-    ])
-      .then((mods) => {
-        const app = mods[0].initializeApp(cfg);
-        return {
-          fs: mods[1],
-          st: mods[2],
-          db: mods[1].getFirestore(app),
-          storage: mods[2].getStorage(app),
-        };
-      })
-      .catch((err) => {
-        console.warn("Firebase unavailable, using local storage:", err);
-        return null;
-      });
-    /* Give the SDK a short window. If the network blocks it, every call falls
-       back to localStorage immediately and the page never hangs. */
-    fbPromise = settle(boot, 6000);
-    return fbPromise;
+    return url.replace(/\/+$/, "");
   }
+  function setWorkerUrl(url) {
+    const clean = String(url || "").trim();
+    if (clean) local.write(LSK().workerUrl, clean);
+    else local.remove(LSK().workerUrl);
+    return workerUrl();
+  }
+  function hasWorker() {
+    return !!workerUrl();
+  }
+
+  /* Publish key lives only in sessionStorage for this browser tab. */
+  function publishKey() {
+    try {
+      return sessionStorage.getItem("gt_publish_key") || "";
+    } catch {
+      return "";
+    }
+  }
+  function clearPublishKey() {
+    try {
+      sessionStorage.removeItem("gt_publish_key");
+    } catch {}
+  }
+
   let onlineFlag = false;
   function isOnline() {
     return onlineFlag;
   }
 
-  /* Doc ids are normalised so every collection uses predictable key names. */
-  function docId(raw) {
+  /* ---------- Worker fetch helper ---------- */
+  async function workerFetch(path, options) {
+    const base = workerUrl();
+    if (!base) throw new Error("Worker URL is not configured.");
+    const opts = Object.assign({}, options || {});
+    opts.headers = Object.assign({}, opts.headers || {});
+    const res = await fetch(base + path, opts);
+    if (res.status === 401) {
+      clearPublishKey();
+      const err = new Error("Unauthorized. Enter the Admin publish key again.");
+      err.code = "UNAUTHORIZED";
+      throw err;
+    }
+    return res;
+  }
+
+  /* ---------- Publish a file to GitHub via the Worker ---------- */
+  /* path: "data/site.json" or "images/name.webp"
+     content: plain string (site.json) or base64 string (image bytes) */
+  async function publishFile(path, content, encoding) {
+    if (!workerUrl()) throw new Error("Worker URL is not configured.");
+    if (!publishKey()) {
+      const err = new Error("Admin publish key is required.");
+      err.code = "UNAUTHORIZED";
+      throw err;
+    }
+    const res = await workerFetch("/publish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Key": publishKey(),
+      },
+      body: JSON.stringify({
+        path,
+        content,
+        encoding: encoding || "base64",
+      }),
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {}
+    if (!res.ok || !data || !data.ok) {
+      throw new Error(
+        (data && data.error) || "Publish failed (" + res.status + ").",
+      );
+    }
+    onlineFlag = true;
+    return data;
+  }
+
+  function dataUrlToBase64(dataUrl) {
+    const s = String(dataUrl || "");
+    const i = s.indexOf("base64,");
+    return i === -1 ? "" : s.slice(i + 7);
+  }
+
+  /* ---------- Site content: data/site.json (GitHub) + cache ---------- */
+  function siteDataPath() {
     return (
-      String(raw == null ? "" : raw)
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, "_")
-        .replace(/^_+|_+$/g, "")
-        .slice(0, 120) || "item"
+      (window.GT_CONFIG && window.GT_CONFIG.siteDataPath) || "./data/site.json"
     );
   }
-  const emailDoc = (e) =>
-    docId(
-      String(e || "")
-        .trim()
-        .toLowerCase(),
-    );
 
-  /* Firestore helpers that never throw: return data or the fallback. */
-  async function fsGet(fb, path, fallback) {
-    if (!fb) return fallback;
-    try {
-      const ref =
-        path.length === 1
-          ? fb.fs.doc(fb.db, path[0])
-          : fb.fs.doc(fb.db, path[0] + "/" + path.slice(1).join("/"));
-      const snap = await fb.fs.getDoc(ref);
-      if (snap.exists()) {
-        onlineFlag = true;
-        return snap.data();
-      }
-    } catch (err) {
-      console.warn("Firestore read failed:", err);
-    }
-    return fallback;
+  /* Synchronous cached snapshot for pre-paint media match on repeat visits. */
+  function getCachedSiteSync() {
+    return local.read(LSK().siteCache, null) || local.read(LSK().siteData, null);
   }
-  async function fsSet(fb, path, data) {
-    if (!fb) return false;
-    try {
-      const ref =
-        path.length === 1
-          ? fb.fs.doc(fb.db, path[0])
-          : fb.fs.doc(fb.db, path[0] + "/" + path.slice(1).join("/"));
-      await fb.fs.setDoc(ref, data);
-      onlineFlag = true;
-      return true;
-    } catch (err) {
-      console.warn("Firestore write failed:", err);
-      return false;
-    }
-  }
-  async function fsCollection(fb, name, fallback) {
-    if (!fb) return fallback;
-    try {
-      const snap = await fb.fs.getDocs(fb.fs.collection(fb.db, name));
-      onlineFlag = true;
-      const out = [];
-      snap.forEach((d) => out.push(Object.assign({ _id: d.id }, d.data())));
-      return out;
-    } catch (err) {
-      console.warn("Firestore collection failed:", err);
-      return fallback;
-    }
-  }
-  async function fsDel(fb, path) {
-    if (!fb) return false;
-    try {
-      const ref =
-        path.length === 1
-          ? fb.fs.doc(fb.db, path[0])
-          : fb.fs.doc(fb.db, path[0] + "/" + path.slice(1).join("/"));
-      await fb.fs.deleteDoc(ref);
-      onlineFlag = true;
-      return true;
-    } catch (err) {
-      console.warn("Firestore delete failed:", err);
-      return false;
-    }
+  function writeSiteCache(site) {
+    if (!site || typeof site !== "object") return;
+    local.write(LSK().siteCache, site);
+    local.write(LSK().siteData, site);
   }
 
-  /* ---------- Site content (one Firestore document: site/live) ---------- */
   async function getSite() {
-    const fb = await loadFirebase();
-    const remote = await fsGet(fb, ["site", "live"], null);
-    if (remote && remote.data) return remote.data;
-    const cached = local.read(LSK().siteData, null);
+    /* 1) Shared file published to GitHub. Cache-bust so phones see new media. */
+    try {
+      const path = siteDataPath();
+      const sep = path.indexOf("?") === -1 ? "?" : "&";
+      const res = await fetch(path + sep + "v=" + Date.now(), {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          writeSiteCache(data);
+          onlineFlag = true;
+          return data;
+        }
+      }
+    } catch {}
+    /* 2) Local cache (offline or first run before publish). */
+    const cached = local.read(LSK().siteCache, null);
     if (cached) return cached;
-    /* last resort: the bundled seed so the page paints even on first run */
+    /* 3) Bundled seed so the page always paints. */
     try {
       const r = await fetch("data.json", { cache: "no-store" });
       if (r.ok) return await r.json();
     } catch {}
     return null;
   }
+
   async function saveSite(site) {
-    local.write(LSK().siteData, site);
-    const fb = await loadFirebase();
-    const ok = await fsSet(fb, ["site", "live"], {
-      data: site,
-      updatedAt: Date.now(),
-    });
-    if (ok) local.write(LSK().siteData, site);
-    return { ok: true, remote: ok };
+    writeSiteCache(site);
+    if (!workerUrl()) return { ok: true, remote: false };
+    try {
+      const res = await publishFile(
+        "data/site.json",
+        JSON.stringify(site),
+        "plain",
+      );
+      onlineFlag = true;
+      return { ok: true, remote: true, url: res.url };
+    } catch (err) {
+      if (err && err.code === "UNAUTHORIZED") throw err;
+      console.warn("Publish to GitHub failed:", err);
+      return { ok: true, remote: false, error: err && err.message };
+    }
   }
 
-  /* ---------- Analytics (one Firestore doc per visit event) ---------- */
+  /* ---------- Analytics (local browser only) ---------- */
   async function trackEvent(evt) {
     let tz = "";
     try {
@@ -225,17 +229,6 @@
     const arr = local.read(LSK().visits, []);
     arr.push(rec);
     local.write(LSK().visits, arr.slice(-500));
-    /* best-effort remote log; never blocks or throws */
-    const fb = await loadFirebase();
-    if (fb) {
-      try {
-        const ref = fb.fs.doc(fb.fs.collection(fb.db, "visits"));
-        await fb.fs.setDoc(ref, rec);
-        onlineFlag = true;
-      } catch (err) {
-        console.warn("Visit log failed:", err);
-      }
-    }
     return { ok: true };
   }
 
@@ -288,20 +281,12 @@
   }
 
   async function getStats() {
-    const fb = await loadFirebase();
-    const remoteVisits = fb ? await fsCollection(fb, "visits", null) : null;
     const allSubs = await getSubscribers();
-    if (remoteVisits && remoteVisits.length) {
-      const visits = remoteVisits
-        .filter((v) => v && typeof v.ts === "number")
-        .sort((a, b) => a.ts - b.ts);
-      if (visits.length) return computeStats(visits, allSubs);
-    }
     const localVisits = local.read(LSK().visits, []);
     return computeStats(Array.isArray(localVisits) ? localVisits : [], allSubs);
   }
 
-  /* ---------- Subscribers / visitors who created an account ---------- */
+  /* ---------- Subscribers (local browser only) ---------- */
   async function hashPassword(password, salt) {
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -320,33 +305,17 @@
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
   }
-
   async function getSubscribers() {
-    const fb = await loadFirebase();
-    const remote = fb ? await fsCollection(fb, "subscribers", null) : null;
-    if (remote && remote.length) {
-      remote.forEach((s) => {
-        delete s.passwordHash;
-        delete s.salt;
-      });
-      return remote;
-    }
     return local.read(LSK().subscribers, []) || [];
   }
-
   async function findSubscriber(email) {
     const clean = String(email || "")
       .trim()
       .toLowerCase();
     if (!clean) return null;
-    const fb = await loadFirebase();
-    const remote = await fsGet(fb, ["subscribers", emailDoc(clean)], null);
-    if (remote && remote.email) return remote;
     const list = local.read(LSK().subscribers, []) || [];
     return list.find((s) => s.email === clean) || null;
   }
-
-  /* Create or refresh an account. Keeps the password as a salted hash only. */
   async function signupSubscriber(email, name, password) {
     const clean = String(email || "")
       .trim()
@@ -375,12 +344,8 @@
         .filter((s) => s.email !== clean)
         .concat([rec]),
     );
-    const fb = await loadFirebase();
-    await fsSet(fb, ["subscribers", emailDoc(clean)], rec);
     return rec;
   }
-
-  /* Check email + password against the salted hash. Returns the record or null. */
   async function verifySubscriber(email, password) {
     try {
       const clean = String(email || "")
@@ -394,24 +359,16 @@
       return null;
     }
   }
-
   async function logoutSubscriber(email) {
     const clean = String(email || "")
       .trim()
       .toLowerCase();
-    const rec = await findSubscriber(clean);
-    if (rec) {
-      rec.active = false;
-      rec.lastLogout = Date.now();
-      local.write(
-        LSK().subscribers,
-        (local.read(LSK().subscribers, []) || []).map((s) =>
-          s.email === clean ? Object.assign({}, s, rec) : s,
-        ),
-      );
-      const fb = await loadFirebase();
-      await fsSet(fb, ["subscribers", emailDoc(clean)], rec);
-    }
+    const list = local.read(LSK().subscribers, []) || [];
+    const next = list.map((s) => {
+      if (s.email !== clean) return s;
+      return Object.assign({}, s, { active: false, lastLogout: Date.now() });
+    });
+    local.write(LSK().subscribers, next);
     return { ok: true };
   }
   async function deleteSubscriber(email) {
@@ -424,16 +381,11 @@
         (s) => s.email !== clean,
       ),
     );
-    const fb = await loadFirebase();
-    await fsDel(fb, ["subscribers", emailDoc(clean)]);
     return { ok: true };
   }
 
-  /* ---------- Notifications / activity log ---------- */
+  /* ---------- Notifications (local browser only) ---------- */
   async function getNotifications() {
-    const fb = await loadFirebase();
-    const remote = fb ? await fsCollection(fb, "notifications", null) : null;
-    if (remote && remote.length) return remote.sort((a, b) => b.ts - a.ts);
     const list = local.read(LSK().notifications, []) || [];
     return list.slice().reverse();
   }
@@ -448,22 +400,17 @@
     const list = local.read(LSK().notifications, []) || [];
     list.push(rec);
     local.write(LSK().notifications, list.slice(-200));
-    const fb = await loadFirebase();
-    await fsSet(fb, ["notifications", docId(rec.id)], rec);
     return { ok: true };
   }
   async function deleteNotification(id) {
-    const key = docId(id);
     local.write(
       LSK().notifications,
       (local.read(LSK().notifications, []) || []).filter((n) => n.id !== id),
     );
-    const fb = await loadFirebase();
-    await fsDel(fb, ["notifications", key]);
     return { ok: true };
   }
 
-  /* ---------- Contact messages (Contact page -> Admin Notifications) ---------- */
+  /* ---------- Contact messages: Worker + Cloudflare KV ---------- */
   async function submitContact(entry) {
     const rec = {
       id: "c" + Date.now() + Math.random().toString(36).slice(2, 6),
@@ -476,31 +423,74 @@
     const list = local.read(LSK().contact, []) || [];
     list.push(rec);
     local.write(LSK().contact, list.slice(-500));
-    const fb = await loadFirebase();
-    await fsSet(fb, ["contact", docId(rec.id)], rec);
+
+    if (workerUrl()) {
+      try {
+        const res = await workerFetch("/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: rec.name,
+            email: rec.email,
+            subject: rec.subject,
+            message: rec.message,
+          }),
+        });
+        if (res.ok) onlineFlag = true;
+      } catch (err) {
+        console.warn("Contact message saved locally only:", err);
+      }
+    }
     return rec;
   }
+
   async function getContactMessages() {
-    const fb = await loadFirebase();
-    const remote = fb ? await fsCollection(fb, "contact", null) : null;
-    if (remote && remote.length) return remote.sort((a, b) => b.ts - a.ts);
+    if (workerUrl() && publishKey()) {
+      try {
+        const res = await workerFetch("/contacts", {
+          method: "GET",
+          headers: { "X-Admin-Key": publishKey() },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.contacts)) {
+            onlineFlag = true;
+            return data.contacts.slice().sort((a, b) => b.ts - a.ts);
+          }
+        }
+      } catch (err) {
+        console.warn("Could not read Worker contacts:", err);
+      }
+    }
     const list = local.read(LSK().contact, []) || [];
     return list.slice().reverse();
   }
+
   async function deleteContactMessage(id) {
     local.write(
       LSK().contact,
       (local.read(LSK().contact, []) || []).filter((m) => m.id !== id),
     );
-    const fb = await loadFirebase();
-    await fsDel(fb, ["contact", docId(id)]);
+    if (workerUrl() && publishKey()) {
+      try {
+        const res = await workerFetch(
+          "/contacts?id=" + encodeURIComponent(String(id)),
+          {
+            method: "DELETE",
+            headers: { "X-Admin-Key": publishKey() },
+          },
+        );
+        if (res.ok) onlineFlag = true;
+      } catch (err) {
+        console.warn("Could not delete Worker contact:", err);
+      }
+    }
     return { ok: true };
   }
 
-  /* ---------- Social links (footer icon hrefs, set in the Admin Panel) ---------- */
-  /* Clean a pasted social URL: require https://, drop tracking query params
-     and any trailing slash noise. Returns "" for empty input. */
-  const TRACKING_PARAMS = /^(utm_|fbclid$|gclid$|igshid$|mc_cid$|mc_eid$|ref$|ref_src$|ref_url$|_ga$|_gl$|yclid$|msclkid$|_t$|_r$|_d$|is_from_webapp$|sender_device$|xtref$)/i;
+  /* ---------- Social links ---------- */
+  const TRACKING_PARAMS =
+    /^(utm_|fbclid$|gclid$|igshid$|mc_cid$|mc_eid$|ref$|ref_src$|ref_url$|_ga$|_gl$|yclid$|msclkid$|_t$|_r$|_d$|is_from_webapp$|sender_device$|xtref$)/i;
   function cleanSocialUrl(raw) {
     let url = String(raw == null ? "" : raw).trim();
     if (!url) return "";
@@ -528,9 +518,8 @@
     return out;
   }
   async function getSocialLinks() {
-    const fb = await loadFirebase();
-    const remote = await fsGet(fb, ["site", "social"], null);
-    if (remote && remote.links) return remote.links;
+    const cached = getCachedSiteSync();
+    if (cached && cached.social) return cached.social;
     return local.read(LSK().social, {}) || {};
   }
   async function saveSocialLinks(links) {
@@ -540,20 +529,22 @@
       if (cleaned) next[k] = cleaned;
     });
     local.write(LSK().social, next);
-    const fb = await loadFirebase();
-    const saved = await fsSet(fb, ["site", "social"], {
-      links: next,
-      updatedAt: Date.now(),
-    });
-    return { ok: true, links: next, remote: saved };
+    const cached = getCachedSiteSync();
+    if (cached && typeof cached === "object") {
+      cached.social = next;
+      writeSiteCache(cached);
+    }
+    return { ok: true, links: next, remote: false };
   }
 
-  /* ---------- Sender / client emails (addresses only; no secrets) ---------- */
+  /* ---------- Sender / client emails ---------- */
   async function getEmails() {
-    const fb = await loadFirebase();
-    const remote = await fsGet(fb, ["site", "emails"], null);
-    if (remote && (remote.sender || remote.clients)) {
-      return { sender: remote.sender || "", clients: remote.clients || [] };
+    const cached = getCachedSiteSync();
+    if (cached && cached.emails) {
+      return {
+        sender: cached.emails.sender || "",
+        clients: cached.emails.clients || [],
+      };
     }
     return (
       local.read(LSK().emails, { sender: "", clients: [] }) || {
@@ -577,8 +568,11 @@
         (c) => c !== String(patch.removeClient).trim().toLowerCase(),
       );
     local.write(LSK().emails, next);
-    const fb = await loadFirebase();
-    await fsSet(fb, ["site", "emails"], next);
+    const cached = getCachedSiteSync();
+    if (cached && typeof cached === "object") {
+      cached.emails = next;
+      writeSiteCache(cached);
+    }
     return { ok: true, sender: next.sender, clients: next.clients };
   }
   async function deleteEmail(email) {
@@ -590,59 +584,44 @@
       ),
     };
     local.write(LSK().emails, next);
-    const fb = await loadFirebase();
-    await fsSet(fb, ["site", "emails"], next);
+    const cached = getCachedSiteSync();
+    if (cached && typeof cached === "object") {
+      cached.emails = next;
+      writeSiteCache(cached);
+    }
     return { ok: true, sender: next.sender, clients: next.clients };
   }
 
-  /* ---------- Uploads: Firebase Storage with a data-URL local fallback ----
-     Images are already resized to WebP by admin.js before they get here. */
-  async function uploadFile(file, dataUrl) {
-    const fb = await loadFirebase();
-    if (fb && file) {
-      try {
-        const folder = (
-          (window.GT_CONFIG && window.GT_CONFIG.storageFolder) ||
-          "uploads"
-        ).replace(/^\/+|\/+$/g, "");
-        const cleanName = String(file.name || "upload").replace(
-          /[^\w.\-]+/g,
-          "_",
-        );
-        const key = folder + "/" + Date.now() + "-" + cleanName;
-        const ref = fb.st.ref(fb.storage, key);
-        await fb.st.uploadBytes(ref, file, {
-          contentType: file.type || "application/octet-stream",
-        });
-        const url = await fb.st.getDownloadURL(ref);
-        onlineFlag = true;
-        return url;
-      } catch (err) {
-        console.warn(
-          "Firebase Storage upload failed; using local data URL:",
-          err,
+  /* ---------- Uploads: publish WebP to GitHub images/ via the Worker ------
+     `file` is the compressed WebP File, `dataUrl` its base64 data URL,
+     `targetPath` e.g. "images/hero.webp". Falls back to the data URL when the
+     Worker is not configured so the Admin Panel still works offline. */
+  const IMAGE_PATH_RE = /^images\/[a-z0-9-]+\.webp$/;
+
+  async function uploadFile(file, dataUrl, targetPath) {
+    const path = String(targetPath || "").replace(/^\/+/, "").trim();
+    if (workerUrl() && publishKey() && IMAGE_PATH_RE.test(path)) {
+      const base64 = dataUrlToBase64(dataUrl);
+      if (!base64) throw new Error("Could not encode the image.");
+      if (base64.length > 450000) {
+        throw new Error(
+          "Image is too large to publish. Use a smaller photo (under 330 KB after compression).",
         );
       }
+      const out = await publishFile(path, base64, "base64");
+      onlineFlag = true;
+      return out.url || "https://globetraveller.co.ke/" + path + "?v=" + Date.now();
     }
     return dataUrl || "";
   }
-  /* Delete a previously uploaded Storage object (best effort; needs https URL). */
-  async function deleteUpload(url) {
-    if (!url || !/^https?:\/\//i.test(url)) return false;
-    const fb = await loadFirebase();
-    if (!fb) return false;
-    try {
-      const ref = fb.st.ref(fb.storage, url);
-      await fb.st.deleteObject(ref);
-      onlineFlag = true;
-      return true;
-    } catch (err) {
-      console.warn("Storage delete failed:", err);
-      return false;
-    }
+
+  /* Publishing replaces the real file in place, so there is no remote object
+     to delete. Kept as a harmless no-op for callers. */
+  async function deleteUpload() {
+    return true;
   }
 
-  /* ---------- Country lookup (timezone + locale; no external IP API) ---- */
+  /* ---------- Country lookup (timezone + locale) ---------- */
   const TZ_COUNTRY = {
     "Asia/Kolkata": "India",
     "Asia/Calcutta": "India",
@@ -703,6 +682,13 @@
   window.GT_API = {
     getSite,
     saveSite,
+    getCachedSiteSync,
+    publishFile,
+    workerUrl,
+    setWorkerUrl,
+    hasWorker,
+    publishKey,
+    clearPublishKey,
     trackEvent,
     getStats,
     getSubscribers,

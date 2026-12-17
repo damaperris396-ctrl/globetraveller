@@ -1,9 +1,10 @@
 /* ==========================================================================
    Globe Traveller - data facade (store.js)
    --------------------------------------------------------------------------
-   Thin adapter between the pages and api.js. Every piece of data comes from
-   Firebase (Firestore + Storage) when configured, with an automatic
-   localStorage fallback, so the same code path works online and offline.
+   Thin adapter between the pages and api.js. Shared content is the GitHub
+   published data/site.json (written by the Cloudflare Worker), with a local
+   cache + bundled data.json fallback so the site paints instantly and works
+   offline. No Firebase SDK.
    ========================================================================== */
 (function () {
   "use strict";
@@ -22,9 +23,17 @@
     return { data: null };
   }
 
+  function getCachedSite() {
+    try {
+      return API() && API().getCachedSiteSync ? API().getCachedSiteSync() : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function saveSiteData(data) {
     const res = await API().saveSite(data);
-    return res && res.remote ? "firebase" : "local";
+    return res && res.remote ? "github" : "local";
   }
 
   /* ---------- Analytics ---------- */
@@ -180,9 +189,10 @@
 
   window.GT = {
     get provider() {
-      return API().isOnline() ? "firebase" : "local";
+      return API().isOnline() ? "github" : "local";
     },
     loadSiteData,
+    getCachedSite,
     saveSiteData,
     logVisit,
     getVisits,

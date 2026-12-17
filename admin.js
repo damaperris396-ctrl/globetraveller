@@ -2,10 +2,11 @@
    Globe Traveller - Admin Panel
    --------------------------------------------------------------------------
    - Never reloads the page or resets the active tab. Content is read/written
-     through store.js -> api.js (Firestore + Storage, localStorage fallback).
+     through store.js -> api.js: data/site.json published to GitHub by the
+     Cloudflare Worker (worker.js), with a local cache fallback.
    - Exclusive single-section switching tracked in memory (activeTab).
-   - Images are resized and encoded to WebP in the browser before upload;
-     videos are uploaded as-is to Firebase Storage (data-URL fallback offline).
+   - Images are compressed to WebP in the browser and published to
+     images/<name>.webp via POST /publish (publish.js).
    - Every save button is labelled exactly: Save.
    ========================================================================== */
 (function () {
@@ -286,6 +287,18 @@
   }
 
   /* ---------- Load / Save ---------- */
+  function paintProvider() {
+    const provider = $("provider-pill");
+    if (provider)
+      provider.textContent = window.GT_API.hasWorker() ? "github" : "local";
+    const status = $("storage-status");
+    if (status) {
+      status.textContent = window.GT_API.hasWorker()
+        ? "Publishing target: GitHub via Cloudflare Worker (data/site.json and images/). Changes appear on every device and phone."
+        : "Worker URL is not set yet. Changes stay in this browser only. Paste your Worker URL below to publish to GitHub.";
+    }
+  }
+
   async function loadAll() {
     note("Loading...");
     try {
@@ -296,44 +309,70 @@
       if (site) SITE = site;
       ensureShape();
       paintAll();
-      const provider = $("provider-pill");
-      if (provider)
-        provider.textContent = window.GT_API.isOnline() ? "firebase" : "local";
-      const status = $("storage-status");
-      if (status)
-        status.textContent = window.GT_API.isOnline()
-          ? "Active storage: Firebase (shared for every visitor)."
-          : "Firebase unavailable - saving to this browser only.";
+      paintProvider();
       note("Loaded. Edit anything, then press Save.");
     } catch (err) {
       ensureShape();
       paintAll();
+      paintProvider();
       note("Loaded from local data.");
     }
     paintSiteCounts();
   }
 
   async function publish() {
+    ensureShape();
+    readSearchForm();
+    readOfferMedia();
     try {
-      readSearchForm();
-      readOfferMedia();
-      ensureShape();
-      const res = await withTimeout(window.GT_API.saveSite(SITE), 8000, null);
-      if (res && res.remote) note("Saved.");
-      else note("Saved on this browser (Firebase unavailable).");
+      if (!window.GT_API.hasWorker()) {
+        window.GT_API.saveSite(SITE);
+        note("Saved in this browser. Set the Worker URL to publish to GitHub.");
+        paintSiteCounts();
+        return;
+      }
+      const key = window.GTPublish.ensureKey();
+      if (!key) {
+        note("Publish cancelled. Enter the Admin publish key to publish.", true);
+        return;
+      }
+      note("Publishing to GitHub...");
+      await window.GTPublish.publishSite(SITE);
+      window.GT_API.saveSite(SITE);
+      note("Saved and published to GitHub. Live on every device within a minute.");
+      paintProvider();
       paintSiteCounts();
     } catch (err) {
-      note("Save failed: " + (err && err.message ? err.message : err), true);
+      note(
+        "Publish failed: " + (err && err.message ? err.message : err),
+        true,
+      );
     }
   }
 
   async function autoSave(msg) {
     ensureShape();
     try {
-      const res = await withTimeout(window.GT_API.saveSite(SITE), 8000, null);
-      note(msg + (res && res.remote ? " Saved." : " Saved on this browser."));
-    } catch {
-      note(msg + " Saved locally.");
+      if (!window.GT_API.hasWorker()) {
+        window.GT_API.saveSite(SITE);
+        note(msg + " Saved in this browser only (Worker URL not set).");
+        paintSiteCounts();
+        return;
+      }
+      const key = window.GTPublish.ensureKey();
+      if (!key) {
+        note(msg + " Not published: publish key is required.", true);
+        paintSiteCounts();
+        return;
+      }
+      await window.GTPublish.publishSite(SITE);
+      window.GT_API.saveSite(SITE);
+      note(msg + " Published to GitHub.");
+    } catch (err) {
+      note(
+        msg + " Not published: " + (err && err.message ? err.message : err),
+        true,
+      );
     }
     paintSiteCounts();
   }
@@ -623,6 +662,7 @@
     const fv = (SITE.testimonials || {}).featuredVideo || {};
     pendingUploads.mediaTesti = fv.image ? [{ url: fv.image }] : [];
     renderUploadPreview("media-testi");
+    set("worker-url", window.GT_API.workerUrl() || "");
     paintStorageList();
   }
 
@@ -684,58 +724,23 @@
     ).join("");
   }
 
-  /* ---------- Uploads: compress images to WebP in the browser ---------- */
-  const MAX_UPLOAD_WIDTH = 1600;
-  const WEBP_QUALITY = 0.8;
+  /* ---------- Uploads: compress to WebP via publish.js, then push to GitHub -----
+     Hero -> 1600px wide; Deals, Destinations, About, Testimonials, Reviews ->
+     1200px wide, all at quality 0.80. Files are published to images/<slug>.webp
+     through the Cloudflare Worker so every phone and laptop sees them. */
+  const PUB_KIND = {
+    mediaHero: "hero",
+    mediaAbout: "about",
+    mediaTesti: "testimonial",
+    revAvatar: "review",
+    dest: "destination",
+    deal: "deal",
+  };
 
-  function compressImageToWebp(file, maxWidth, quality) {
-    return new Promise((resolve, reject) => {
-      if (!file) return reject(new Error("No file selected."));
-      if (!/^image\//i.test(file.type || ""))
-        return reject(new Error("Please choose an image file."));
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const scale = Math.min(1, maxWidth / (img.naturalWidth || maxWidth));
-          const w = Math.max(
-            1,
-            Math.round((img.naturalWidth || maxWidth) * scale),
-          );
-          const h = Math.max(
-            1,
-            Math.round((img.naturalHeight || maxWidth) * scale),
-          );
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL("image/webp", quality);
-          canvas.toBlob(
-            (blob) => {
-              URL.revokeObjectURL(url);
-              if (!blob)
-                return reject(new Error("Could not encode the image as WebP."));
-              const baseName = (file.name || "image").replace(/\.[^.]+$/, "");
-              const webpFile = new File([blob], baseName + ".webp", {
-                type: "image/webp",
-              });
-              resolve({ file: webpFile, dataUrl, width: w, height: h });
-            },
-            "image/webp",
-            quality,
-          );
-        } catch (err) {
-          URL.revokeObjectURL(url);
-          reject(err);
-        }
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Could not read that image."));
-      };
-      img.src = url;
-    });
+  function publishMaxWidth(key) {
+    return window.GTPublish
+      ? window.GTPublish.maxWidthFor(PUB_KIND[key] || key)
+      : 1200;
   }
 
   function readFileAsDataUrl(file) {
@@ -800,8 +805,9 @@
   async function handleUploadPick(key, files) {
     if (!files || !files.length) return;
     const arr = Array.from(files);
-    note("Preparing " + arr.length + " file(s)...");
+    note("Compressing " + arr.length + " photo(s)...");
     pendingUploads[key] = pendingUploads[key] || [];
+    const maxW = publishMaxWidth(key);
     for (const f of arr) {
       try {
         if (/^video\//i.test(f.type || "")) {
@@ -810,10 +816,10 @@
             { dataUrl, name: f.name, file: f, video: true, isVideo: true },
           ];
         } else {
-          const out = await compressImageToWebp(
+          const out = await window.GTPublish.compressToWebp(
             f,
-            MAX_UPLOAD_WIDTH,
-            WEBP_QUALITY,
+            maxW,
+            0.8,
           );
           pendingUploads[key].push(out);
         }
@@ -825,14 +831,32 @@
       }
     }
     renderUploadPreview(key);
-    note("Ready to upload when you press Save.");
+    note("Ready to publish when you press Save.");
+  }
+
+  /* A stable, lowercase target filename per upload kind so the real GitHub
+     file is overwritten in place (no old-photo flash). */
+  function targetImageName(key, index) {
+    const base = {
+      mediaHero: "hero",
+      mediaAbout: "about-us",
+      mediaTesti: "testimonial-1",
+      revAvatar: "review-avatar",
+      dest: "destination",
+      deal: "deal-banner",
+    }[key];
+    if (!base) return "image";
+    return index === 0 ? base : base + "-" + (index + 1);
   }
 
   async function uploadPending(key) {
     const list = pendingUploads[key] || [];
     if (!list.length) return [];
     const urls = [];
+    let index = 0;
     for (const item of list) {
+      const target = targetImageName(key, index);
+      index++;
       if (item.url) {
         urls.push(item.url);
         continue;
@@ -841,6 +865,7 @@
         const url = await window.GT_API.uploadFile(
           item.file || item,
           item.dataUrl,
+          "images/" + target + ".webp",
         );
         urls.push(url);
       } catch (err) {
@@ -1151,11 +1176,13 @@
             if (el) el.value = links[k] || "";
           });
           const saved = (res && res.links) || links;
+          ensureShape();
+          SITE.social = saved;
           if (window.GT && window.GT.applyFooterSocialLinks)
             window.GT.applyFooterSocialLinks(saved);
           if (window.GT && window.GT.syncBrandSameAs)
             window.GT.syncBrandSameAs(saved);
-          note("Social links saved. Footer icons and schema sameAs updated.");
+          await autoSave("Social links saved.");
         } catch (ex) {
           note(
             "Could not save social links: " +
@@ -1176,6 +1203,21 @@
         note("Save failed: " + (err && err.message ? err.message : err), true);
       }
     });
+
+    const workerForm = $("worker-form");
+    if (workerForm)
+      workerForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const raw = $("worker-url").value.trim();
+        if (raw && !/^https:\/\//i.test(raw)) {
+          note("Worker URL must start with https://", true);
+          return;
+        }
+        const url = window.GT_API.setWorkerUrl(raw);
+        $("worker-url").value = url;
+        paintProvider();
+        note(url ? "Worker URL saved." : "Worker URL cleared.");
+      });
 
     const notifForm = $("notif-form");
     if (notifForm)

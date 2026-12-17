@@ -92,10 +92,12 @@
       </p>
       <h2>3. Data storage</h2>
       <p>
-        Site content, contact messages and anonymous visit logs are stored in
-        Firebase (Google Cloud Firestore and Firebase Storage), with a
-        localStorage fallback in your browser if you are offline. We retain
-        anonymous analytics for up to 24 months.
+        Published site content (photos, deals, destinations and reviews) is
+        stored in the public GitHub repository that powers this site. Contact
+        messages are stored in our Cloudflare Worker key-value store, with a
+        localStorage fallback in your browser if you are offline. Anonymous
+        analytics stay in your browser only. We retain anonymous analytics for
+        up to 24 months.
       </p>
       <h2>4. Your rights</h2>
       <p>
