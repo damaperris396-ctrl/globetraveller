@@ -14,6 +14,11 @@
   let SITE = null;
   let allDestinationData = [];
   let carouselTimers = [];
+  /* Footer social state: declared up here (with the other module state) so
+     boot() -> paintSections() -> setupFooterSection() -> applySocialLinks()
+     can never read fetchedSocial before it is initialized. */
+  let socialsFetched = false;
+  let fetchedSocial = null;
   let heroState = {
     tab: "holiday",
     checkin: null,
@@ -1390,7 +1395,20 @@
     }
     if (timeline) timeline.style.display = "";
     const videoEl = document.getElementById("offer-video");
-    if (videoEl && offerData.videoUrl) videoEl.src = offerData.videoUrl;
+    if (videoEl) {
+      if (offerData.videoUrl) {
+        if (videoEl.getAttribute("src") !== offerData.videoUrl)
+          videoEl.src = offerData.videoUrl;
+        videoEl.style.display = "";
+      } else {
+        /* Deleted or unset offer video: drop the src so there is no broken
+           video tag; the poster image keeps the banner looking complete. */
+        videoEl.removeAttribute("src");
+        try {
+          videoEl.load();
+        } catch {}
+      }
+    }
     setText("offer-sublabel", offerData.subtitle);
     setText("offer-main-title", offerData.title);
     const discEl = document.getElementById("offer-discount-val");
@@ -1506,8 +1524,6 @@
   }
 
   /* ---------------- Footer + social links ---------------- */
-  let socialsFetched = false;
-  let fetchedSocial = null;
 
   function setupFooterSection(footerData) {
     if (footerData) {

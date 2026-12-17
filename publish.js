@@ -18,7 +18,6 @@
 
   const KEY_STORAGE = "gt_publish_key";
   const SITE_PATH = "data/site.json";
-  const HERO_MAX_WIDTH = 1600;
   const IMAGE_MAX_WIDTH = 1200;
   const WEBP_QUALITY = 0.8;
 
@@ -97,11 +96,30 @@
         return reject(new Error("Please choose an image file."));
       const url = URL.createObjectURL(file);
       const img = new Image();
+      let settled = false;
+      let guard = null;
+      const finish = (fn) => {
+        if (settled) return;
+        settled = true;
+        if (guard) clearTimeout(guard);
+        fn();
+      };
+      /* Never let a stuck decode stall the Admin Panel: fail after 15s. */
+      guard = setTimeout(() => {
+        finish(() => {
+          URL.revokeObjectURL(url);
+          reject(new Error("The image took too long to load. Try a smaller file."));
+        });
+      }, 15000);
       img.onload = () => {
+        if (settled) return;
         try {
           const limit = maxWidth || IMAGE_MAX_WIDTH;
           const scale = Math.min(1, limit / (img.naturalWidth || limit));
-          const w = Math.max(1, Math.round((img.naturalWidth || limit) * scale));
+          const w = Math.max(
+            1,
+            Math.round((img.naturalWidth || limit) * scale),
+          );
           const h = Math.max(
             1,
             Math.round((img.naturalHeight || limit) * scale),
@@ -113,33 +131,46 @@
           ctx.drawImage(img, 0, 0, w, h);
           const q = typeof quality === "number" ? quality : WEBP_QUALITY;
           const dataUrl = canvas.toDataURL("image/webp", q);
-          canvas.toBlob(
-            (blob) => {
-              URL.revokeObjectURL(url);
-              if (!blob)
-                return reject(new Error("Could not encode the image as WebP."));
-              const baseName = (file.name || "image").replace(/\.[^.]+$/, "");
-              const safe = (
-                baseName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "image"
-              ).replace(/^-+|-+$/g, "");
-              const webpFile = new File([blob], safe + ".webp", {
-                type: "image/webp",
-              });
-              resolve({ file: webpFile, dataUrl, width: w, height: h, slug: safe });
-            },
-            "image/webp",
-            q,
-          );
+          const finishWith = (blob) => {
+            URL.revokeObjectURL(url);
+            if (!blob) {
+              finish(() => reject(new Error("Could not encode the image as WebP.")));
+              return;
+            }
+            const baseName = (file.name || "image").replace(/\.[^.]+$/, "");
+            const safe = (
+              baseName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "image"
+            ).replace(/^-+|-+$/g, "");
+            const webpFile = new File([blob], safe + ".webp", {
+              type: "image/webp",
+            });
+            finish(() =>
+              resolve({ file: webpFile, dataUrl, width: w, height: h, slug: safe }),
+            );
+          };
+          try {
+            canvas.toBlob(finishWith, "image/webp", q);
+          } catch {
+            finishWith(null);
+          }
         } catch (err) {
-          URL.revokeObjectURL(url);
-          reject(err);
+          finish(() => {
+            URL.revokeObjectURL(url);
+            reject(err);
+          });
         }
       };
       img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Could not read that image."));
+        finish(() => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Could not read that image."));
+        });
       };
       img.src = url;
+      /* Some mobile browsers need an explicit decode for blob-URL images. */
+      if (typeof img.decode === "function") {
+        img.decode().then(() => { if (!settled && img.naturalWidth) img.onload(); }).catch(() => {});
+      }
     });
   }
 
@@ -170,9 +201,16 @@
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || !data.ok) {
-      throw new Error((data && data.error) || "Publish failed.");
+      throw new Error(
+        "Publish failed (HTTP " +
+          res.status +
+          "): " +
+          ((data && data.error) || res.statusText || "unknown error"),
+      );
     }
-    return data.url || "https://globetraveller.co.ke/" + path + "?v=" + Date.now();
+    return (
+      data.url || "https://globetraveller.co.ke/" + path + "?v=" + Date.now()
+    );
   }
 
   /* Publish the shared data/site.json to GitHub via POST /publish. */
@@ -188,7 +226,12 @@
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || !data.ok) {
-      throw new Error((data && data.error) || "Publish failed.");
+      throw new Error(
+        "Publish failed (HTTP " +
+          res.status +
+          "): " +
+          ((data && data.error) || res.statusText || "unknown error"),
+      );
     }
     return data;
   }

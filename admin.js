@@ -369,6 +369,8 @@
       window.GT_API.saveSite(SITE);
       note(msg + " Published to GitHub.");
     } catch (err) {
+      /* Do not keep a laptop-only copy that pretends it published: refresh the
+         local cache from the live source on the next load. */
       note(
         msg + " Not published: " + (err && err.message ? err.message : err),
         true,
@@ -794,12 +796,24 @@
             return (
               "<img src='" +
               esc(u.url || u.dataUrl || "") +
-              "' alt='Uploaded preview' loading='lazy' decoding='async'>"
+              "' alt='Uploaded preview' loading='eager' decoding='async'>"
             );
           })
           .join("")
       : "";
     box.hidden = !list.length;
+  }
+
+  /* Revoke any object URLs held for a preview key so no stale blob leaks. */
+  function revokePreviewUrls(key) {
+    const list = pendingUploads[key] || [];
+    list.forEach((u) => {
+      if (u && u.previewUrl && /^blob:/i.test(u.previewUrl)) {
+        try {
+          URL.revokeObjectURL(u.previewUrl);
+        } catch {}
+      }
+    });
   }
 
   async function handleUploadPick(key, files) {
@@ -1043,10 +1057,16 @@
     if (offerForm)
       offerForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const btn = offerForm.querySelector("button[type=submit]");
+        if (btn) btn.disabled = true;
         try {
           readOfferMedia();
           const urls = await uploadPending("offerVideo");
-          if (urls.length) SITE.offerSection.videoUrl = urls[0];
+          if (urls.length) {
+            SITE.offerSection.videoUrl = urls[0];
+            pendingUploads.offerVideo = [{ url: urls[0], isVideo: true }];
+            renderUploadPreview("offer");
+          }
           const oen = $("offer-enabled");
           SITE.offerSection.enabled = !oen || oen.value !== "off";
           await autoSave("Offer saved.");
@@ -1055,34 +1075,64 @@
             "Save failed: " + (err && err.message ? err.message : err),
             true,
           );
+        } finally {
+          if (btn) btn.disabled = false;
         }
       });
+
+    /* Clear one media slot completely: state field, pending upload, file input,
+       preview URLs and preview box. Safe to call before a fresh pick. */
+    function clearMediaSlot(key, inputId, previewKey) {
+      revokePreviewUrls(key);
+      pendingUploads[key] = [];
+      const input = $(inputId);
+      if (input) input.value = "";
+      renderUploadPreview(previewKey || key);
+    }
 
     const offerDel = $("offer-video-delete");
     if (offerDel)
       offerDel.addEventListener("click", async () => {
-        SITE.offerSection = SITE.offerSection || {};
-        SITE.offerSection.videoUrl = "";
-        pendingUploads.offerVideo = [];
-        const input = $("offer-video-upload");
-        if (input) input.value = "";
-        renderUploadPreview("offer");
-        await autoSave("Offer video deleted.");
+        const saveBtn = offerForm
+          ? offerForm.querySelector("button[type=submit]")
+          : $("save-all-btn");
+        offerDel.disabled = true;
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          SITE.offerSection = SITE.offerSection || {};
+          SITE.offerSection.videoUrl = "";
+          clearMediaSlot("offerVideo", "offer-video-upload", "offer");
+          await autoSave("Offer video deleted.");
+        } catch (err) {
+          note(
+            "Delete failed: " + (err && err.message ? err.message : err),
+            true,
+          );
+        } finally {
+          offerDel.disabled = false;
+          if (saveBtn) saveBtn.disabled = false;
+        }
       });
 
     const mediaDeletes = {
       "media-hero-delete": {
         key: "mediaHero",
+        previewKey: "mediaHero",
+        inputId: "media-hero-upload",
         clear: () => (SITE.hero.backgroundImage = ""),
         label: "Hero photo deleted.",
       },
       "media-about-delete": {
         key: "mediaAbout",
+        previewKey: "mediaAbout",
+        inputId: "media-about-upload",
         clear: () => (SITE.aboutUs.rightImage = ""),
         label: "About image deleted.",
       },
       "media-testi-delete": {
         key: "mediaTesti",
+        previewKey: "mediaTesti",
+        inputId: "media-testi-upload",
         clear: () => {
           if (SITE.testimonials.featuredVideo)
             SITE.testimonials.featuredVideo.image = "";
@@ -1095,12 +1145,24 @@
       if (!btn) return;
       btn.addEventListener("click", async () => {
         const d = mediaDeletes[id];
-        d.clear();
-        pendingUploads[d.key] = [];
-        const input = $(id.replace("-delete", "-upload"));
-        if (input) input.value = "";
-        renderUploadPreview(d.key);
-        await autoSave(d.label);
+        const saveBtn = mediaForm
+          ? mediaForm.querySelector("button[type=submit]")
+          : $("save-all-btn");
+        btn.disabled = true;
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          d.clear();
+          clearMediaSlot(d.key, d.inputId, d.previewKey);
+          await autoSave(d.label);
+        } catch (err) {
+          note(
+            "Delete failed: " + (err && err.message ? err.message : err),
+            true,
+          );
+        } finally {
+          btn.disabled = false;
+          if (saveBtn) saveBtn.disabled = false;
+        }
       });
     });
 

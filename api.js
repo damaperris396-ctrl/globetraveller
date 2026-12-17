@@ -154,7 +154,9 @@
 
   /* Synchronous cached snapshot for pre-paint media match on repeat visits. */
   function getCachedSiteSync() {
-    return local.read(LSK().siteCache, null) || local.read(LSK().siteData, null);
+    return (
+      local.read(LSK().siteCache, null) || local.read(LSK().siteData, null)
+    );
   }
   function writeSiteCache(site) {
     if (!site || typeof site !== "object") return;
@@ -599,20 +601,34 @@
   const IMAGE_PATH_RE = /^images\/[a-z0-9-]+\.webp$/;
 
   async function uploadFile(file, dataUrl, targetPath) {
-    const path = String(targetPath || "").replace(/^\/+/, "").trim();
-    if (workerUrl() && publishKey() && IMAGE_PATH_RE.test(path)) {
-      const base64 = dataUrlToBase64(dataUrl);
-      if (!base64) throw new Error("Could not encode the image.");
-      if (base64.length > 450000) {
-        throw new Error(
-          "Image is too large to publish. Use a smaller photo (under 330 KB after compression).",
-        );
-      }
-      const out = await publishFile(path, base64, "base64");
-      onlineFlag = true;
-      return out.url || "https://globetraveller.co.ke/" + path + "?v=" + Date.now();
+    const path = String(targetPath || "")
+      .replace(/^\/+/, "")
+      .trim();
+    if (!IMAGE_PATH_RE.test(path)) {
+      throw new Error(
+        "Image target must be images/lowercase-name.webp (got: " + path + ").",
+      );
     }
-    return dataUrl || "";
+    if (!workerUrl()) {
+      throw new Error(
+        "Worker URL is not configured. Image was not published.",
+      );
+    }
+    if (!publishKey()) {
+      const err = new Error("Admin publish key is required.");
+      err.code = "UNAUTHORIZED";
+      throw err;
+    }
+    const base64 = dataUrlToBase64(dataUrl);
+    if (!base64) throw new Error("Could not encode the image.");
+    if (base64.length > 450000) {
+      throw new Error(
+        "Image is too large to publish. Use a smaller photo (under 330 KB after compression).",
+      );
+    }
+    const out = await publishFile(path, base64, "base64");
+    onlineFlag = true;
+    return out.url || "https://globetraveller.co.ke/" + path + "?v=" + Date.now();
   }
 
   /* Publishing replaces the real file in place, so there is no remote object
