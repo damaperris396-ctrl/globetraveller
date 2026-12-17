@@ -18,7 +18,7 @@ window.GT_CONFIG = {
 
   /* Cloudflare Worker base URL, e.g. https://globetraveller-publisher.workers.dev
      Leave empty until the Worker is deployed, or set it in the Admin Panel. */
-  workerUrl: "",
+  workerUrl: "https://gt-publish.damaperris396.workers.dev",
 
   /* Shared site data file published to GitHub (relative HTTPS-safe path) */
   siteDataPath: "./data/site.json",
