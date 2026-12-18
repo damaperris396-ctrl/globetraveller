@@ -174,21 +174,77 @@
     });
   }
 
-  function dataUrlToBase64(dataUrl) {
-    const s = String(dataUrl || "");
-    const i = s.indexOf("base64,");
-    return i === -1 ? "" : s.slice(i + 7);
+  /* ---------- Worker path + base64 normalization (prevents HTTP 400) ----------
+     The deployed Worker accepts only:
+       data/site.json
+       images/<lowercase-letters-digits-hyphens>.webp
+     Every upload path goes through normalizeWorkerPath right before the POST
+     body is built, and the final string is re-checked before fetch. */
+  const WORKER_SITE_PATH = "data/site.json";
+  const WORKER_IMAGE_PATH_RE = /^images\/[a-z0-9-]+\.webp$/;
+
+  function isValidWorkerPath(path) {
+    return (
+      typeof path === "string" &&
+      (path === WORKER_SITE_PATH || WORKER_IMAGE_PATH_RE.test(path))
+    );
   }
 
-  /* Publish a compressed WebP to images/<name>.webp via POST /publish. */
-  async function publishImage(compressed, targetName) {
-    const slug = String(targetName || compressed.slug || "image")
+  function normalizeWorkerPath(rawPath) {
+    let clean = String(rawPath == null ? "" : rawPath);
+    clean = clean.replace(/[?#][\s\S]*$/, "").trim();
+    clean = clean.replace(/\\/g, "/");
+    while (/^\.?\//.test(clean)) clean = clean.replace(/^\.?\/+/, "");
+    if (clean.toLowerCase() === WORKER_SITE_PATH) return WORKER_SITE_PATH;
+    clean = clean.replace(/^images\//i, "");
+    clean = clean.replace(/\.[^./]*$/, "");
+    const slug = clean
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
-    const path = "images/" + slug + ".webp";
-    const base64 = dataUrlToBase64(compressed.dataUrl);
-    if (!base64) throw new Error("Could not encode the image.");
+    return "images/" + (slug || "hero") + ".webp";
+  }
+
+  /* Strip any data:image/...;base64, prefix and all whitespace/newlines;
+     fail with a plain-language error before fetch when nothing is left. */
+  function cleanBase64(raw) {
+    let b = String(raw == null ? "" : raw).trim();
+    const marker = b.indexOf("base64,");
+    if (/^data:/i.test(b) && marker !== -1) b = b.slice(marker + 7);
+    b = b.replace(/\s+/g, "");
+    if (!b) {
+      throw new Error("The file data is empty. Choose the photo again and retry.");
+    }
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b)) {
+      throw new Error("The file data could not be read. Choose the photo again and retry.");
+    }
+    return b;
+  }
+
+  /* Base64-encode UTF-8 text (used for data/site.json) without breaking on
+     non-Latin characters such as the copyright sign. */
+  function utf8ToBase64(text) {
+    const bytes = new TextEncoder().encode(String(text == null ? "" : text));
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  /* Publish a compressed WebP to images/<slug>.webp via POST /publish. */
+  async function publishImage(compressed, targetName, ext) {
+    const extension = String(ext || (compressed && compressed.ext) || "webp").toLowerCase();
+    const rawTarget =
+      targetName ||
+      (compressed && (compressed.slug || (compressed.file && compressed.file.name))) ||
+      "image";
+    const path = normalizeWorkerPath("images/" + rawTarget + "." + extension);
+    if (!isValidWorkerPath(path)) {
+      throw new Error("Could not prepare a valid upload path. Check the file name and try again.");
+    }
+    const base64 = cleanBase64(compressed && compressed.dataUrl);
     if (base64.length > 450000) {
       throw new Error(
         "Image is too large to publish. Use a smaller photo (under about 330 KB after compression).",
@@ -197,7 +253,12 @@
     const res = await authedFetch("/publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path, content: base64, encoding: "base64" }),
+      body: JSON.stringify({
+        path,
+        contentBase64: base64,
+        content: base64,
+        encoding: "base64",
+      }),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || !data.ok) {
@@ -215,13 +276,19 @@
 
   /* Publish the shared data/site.json to GitHub via POST /publish. */
   async function publishSite(site) {
+    const path = normalizeWorkerPath(SITE_PATH);
+    if (!isValidWorkerPath(path)) {
+      throw new Error("Could not prepare the site data path. Try again.");
+    }
+    const base64 = cleanBase64(utf8ToBase64(JSON.stringify(site)));
     const res = await authedFetch("/publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        path: SITE_PATH,
-        content: JSON.stringify(site),
-        encoding: "plain",
+        path,
+        contentBase64: base64,
+        content: base64,
+        encoding: "base64",
       }),
     });
     const data = await res.json().catch(() => null);
@@ -244,6 +311,9 @@
     ensureKey,
     maxWidthFor,
     compressToWebp,
+    normalizeWorkerPath,
+    isValidWorkerPath,
+    cleanBase64,
     publishImage,
     publishSite,
     authedFetch,
