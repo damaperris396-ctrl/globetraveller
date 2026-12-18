@@ -2887,9 +2887,11 @@ h4 {
         font-size: 2.1rem;
     }
 
-    /* Hide desktop button on mobile header */
-    .deals-header .deals-cta-btn {
-        display: none;
+    /* Keep the single Deals See All button visible and tappable on phones */
+    .deals-header .deals-cta-btn:not([hidden]) {
+        display: inline-flex;
+        min-height: 44px;
+        pointer-events: auto;
     }
 
     /* Horizontal swipe Carousel Configurattion */
@@ -3789,8 +3791,14 @@ h4 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
+    pointer-events: auto;
     cursor: pointer;
     font-family: var(--font-body);
+}
+
+.deals-cta-btn[hidden] {
+    display: none !important;
 }
 
 .deals-cta-btn .deals-arrow {
@@ -5355,13 +5363,12 @@ html {
 }
 
 @media (max-width: 768px) {
+    /* Long repeating card lists: no backdrop blur (GPU friendly). */
     .deal-icon-circle,
     .deal-validity-pill,
     .deal-duration,
-    .save-btn,
     .stats-widget,
     .play-btn,
-    .booking-card,
     .offer-dot {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
@@ -5371,9 +5378,75 @@ html {
     .deal-duration {
         background: rgba(255, 255, 255, 0.2);
     }
-    .save-btn,
-    .play-btn,
-    .stats-widget {
+    .stats-widget,
+    .play-btn {
         background-color: rgba(255, 255, 255, 0.92);
+    }
+
+    /* ---------- Task 1: glossy glass "Find the best Places" card ----------
+       Same frosted finish as the laptop search card with a lightweight 12px
+       blur so the phone stays smooth. */
+    .booking-card {
+        background: rgba(255, 255, 255, 0.18);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+        border-radius: var(--radius-lg);
+    }
+    .form-tabs-wrapper {
+        background-color: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: var(--radius-md);
+    }
+    .tab-btn {
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.1);
+    }
+    .tab-btn.active {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.4);
+    }
+    .booking-card .input-wrapper {
+        background-color: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+        border-radius: var(--radius-md);
+    }
+    .booking-card .form-explore-btn,
+    .booking-card .apply-guests-btn {
+        border-radius: var(--radius-md);
+    }
+
+    /* ---------- Task 3: destination card heart parity with laptop ----------
+       Same circular dark glass button, top right corner inset, size,
+       shadow and saved red colour. */
+    .dest-card .save-btn {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        z-index: 5;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0;
+        border-radius: var(--radius-full);
+        background: rgba(0, 0, 0, 0.25);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        border: none;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dest-card .save-btn .material-symbols-rounded {
+        font-size: 1.3rem;
+    }
+    .dest-card .save-btn.saved {
+        color: #ff4b4b;
     }
 }
