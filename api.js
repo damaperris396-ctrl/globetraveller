@@ -114,6 +114,28 @@
       err.code = "UNAUTHORIZED";
       throw err;
     }
+    let normalizedPath = String(path == null ? "" : path)
+      .replace(/[?#][\s\S]*$/, "")
+      .trim()
+      .replace(/\\/g, "/");
+    while (/^\.?\//.test(normalizedPath)) {
+      normalizedPath = normalizedPath.replace(/^\.?\/+/, "");
+    }
+    if (normalizedPath.toLowerCase() === "data/site.json") {
+      normalizedPath = "data/site.json";
+    } else {
+      normalizedPath = normalizedPath.replace(/^images\//i, "");
+      normalizedPath = normalizedPath.replace(/\.[^./]*$/, "");
+      const slug = normalizedPath
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      normalizedPath = "images/" + (slug || "hero") + ".webp";
+    }
+    const cleanBase64 = String(content == null ? "" : content)
+      .trim()
+      .replace(/^data:[^,]*;base64,/i, "")
+      .replace(/\s+/g, "");
     const res = await workerFetch("/publish", {
       method: "POST",
       headers: {
@@ -121,9 +143,9 @@
         "X-Admin-Key": publishKey(),
       },
       body: JSON.stringify({
-        path,
-        content,
-        encoding: encoding || "base64",
+        path: normalizedPath,
+        contentBase64: cleanBase64,
+        message: "Publish " + normalizedPath + " from Admin Panel",
       }),
     });
     let data = null;
