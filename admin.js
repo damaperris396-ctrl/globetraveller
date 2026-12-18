@@ -868,6 +868,8 @@
     if (!list.length) return [];
     const urls = [];
     let index = 0;
+    let failed = 0;
+    let firstError = null;
     for (const item of list) {
       const target = targetImageName(key, index);
       index++;
@@ -883,11 +885,21 @@
         );
         urls.push(url);
       } catch (err) {
-        note(
-          "Upload failed: " + (err && err.message ? err.message : err),
-          true,
-        );
+        failed++;
+        if (!firstError) firstError = err;
       }
+    }
+    /* Never let a failed upload look like a successful publish: stop the form
+       save and show the real reason from the Worker. */
+    if (failed) {
+      const reason = firstError && firstError.message ? firstError.message : firstError;
+      note(
+        "Upload failed: " + reason,
+        true,
+      );
+      throw firstError instanceof Error
+        ? firstError
+        : new Error(String(reason || "Upload failed."));
     }
     return urls;
   }
@@ -1090,6 +1102,21 @@
       renderUploadPreview(previewKey || key);
     }
 
+    /* Ensure a cleared media slot keeps its key as an empty string (not
+       undefined) so JSON.stringify overwrites the old URL on GitHub. */
+    function keepEmpty(obj, key) {
+      if (!obj || typeof obj !== "object") return;
+      obj[key] = "";
+    }
+
+    /* Drop cached site snapshots so the next paint reads the fresh file. */
+    function dropSiteCache() {
+      try {
+        if (window.GT_API && window.GT_API.clearSiteCache)
+          window.GT_API.clearSiteCache();
+      } catch {}
+    }
+
     const offerDel = $("offer-video-delete");
     if (offerDel)
       offerDel.addEventListener("click", async () => {
@@ -1099,9 +1126,11 @@
         offerDel.disabled = true;
         if (saveBtn) saveBtn.disabled = true;
         try {
+          ensureShape();
           SITE.offerSection = SITE.offerSection || {};
-          SITE.offerSection.videoUrl = "";
+          keepEmpty(SITE.offerSection, "videoUrl");
           clearMediaSlot("offerVideo", "offer-video-upload", "offer");
+          dropSiteCache();
           await autoSave("Offer video deleted.");
         } catch (err) {
           note(
@@ -1119,14 +1148,20 @@
         key: "mediaHero",
         previewKey: "mediaHero",
         inputId: "media-hero-upload",
-        clear: () => (SITE.hero.backgroundImage = ""),
+        clear: () => {
+          ensureShape();
+          keepEmpty(SITE.hero, "backgroundImage");
+        },
         label: "Hero photo deleted.",
       },
       "media-about-delete": {
         key: "mediaAbout",
         previewKey: "mediaAbout",
         inputId: "media-about-upload",
-        clear: () => (SITE.aboutUs.rightImage = ""),
+        clear: () => {
+          ensureShape();
+          keepEmpty(SITE.aboutUs, "rightImage");
+        },
         label: "About image deleted.",
       },
       "media-testi-delete": {
@@ -1134,8 +1169,10 @@
         previewKey: "mediaTesti",
         inputId: "media-testi-upload",
         clear: () => {
-          if (SITE.testimonials.featuredVideo)
-            SITE.testimonials.featuredVideo.image = "";
+          ensureShape();
+          SITE.testimonials.featuredVideo =
+            SITE.testimonials.featuredVideo || {};
+          keepEmpty(SITE.testimonials.featuredVideo, "image");
         },
         label: "Testimonial image deleted.",
       },
@@ -1151,8 +1188,10 @@
         btn.disabled = true;
         if (saveBtn) saveBtn.disabled = true;
         try {
+          ensureShape();
           d.clear();
           clearMediaSlot(d.key, d.inputId, d.previewKey);
+          dropSiteCache();
           await autoSave(d.label);
         } catch (err) {
           note(

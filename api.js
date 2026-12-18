@@ -132,10 +132,26 @@
         .replace(/^-+|-+$/g, "");
       normalizedPath = "images/" + (slug || "hero") + ".webp";
     }
-    const cleanBase64 = String(content == null ? "" : content)
-      .trim()
-      .replace(/^data:[^,]*;base64,/i, "")
-      .replace(/\s+/g, "");
+    const isPlain = String(encoding || "base64").toLowerCase() === "plain";
+    let cleanBase64;
+    if (isPlain && normalizedPath === "data/site.json") {
+      /* data/site.json is sent as plain JSON text: base64-encode the UTF-8
+         bytes so the Worker can commit it unchanged. */
+      const bytes = new TextEncoder().encode(String(content == null ? "" : content));
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      cleanBase64 = btoa(bin);
+    } else {
+      cleanBase64 = String(content == null ? "" : content)
+        .trim()
+        .replace(/^data:[^,]*;base64,/i, "")
+        .replace(/\s+/g, "");
+    }
+    if (!cleanBase64) {
+      throw new Error("Nothing to publish: the file content is empty.");
+    }
     const res = await workerFetch("/publish", {
       method: "POST",
       headers: {
@@ -185,13 +201,18 @@
     local.write(LSK().siteCache, site);
     local.write(LSK().siteData, site);
   }
+  function clearSiteCache() {
+    local.remove(LSK().siteCache);
+    local.remove(LSK().siteData);
+  }
 
   async function getSite() {
-    /* 1) Shared file published to GitHub. Cache-bust so phones see new media. */
+    /* 1) Shared file published to GitHub. Cache-bust with ?t= so phones see
+       new uploads and deletions right after GitHub Pages publishes. */
     try {
       const path = siteDataPath();
       const sep = path.indexOf("?") === -1 ? "?" : "&";
-      const res = await fetch(path + sep + "v=" + Date.now(), {
+      const res = await fetch(path + sep + "t=" + Date.now(), {
         cache: "no-store",
       });
       if (res.ok) {
@@ -721,6 +742,8 @@
     getSite,
     saveSite,
     getCachedSiteSync,
+    writeSiteCache,
+    clearSiteCache,
     publishFile,
     workerUrl,
     setWorkerUrl,

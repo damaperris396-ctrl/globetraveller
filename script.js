@@ -154,6 +154,17 @@
     const wrapper = document.getElementById("hero-wrapper");
     if (!wrapper) return;
     const crawlImg = wrapper.querySelector(".hero-crawl-img");
+    /* Explicitly deleted hero photo (empty string in data/site.json):
+       remove the photo instead of falling back to a cached/default image. */
+    if (src === "") {
+      wrapper.style.backgroundImage = "none";
+      if (crawlImg) {
+        crawlImg.removeAttribute("src");
+        crawlImg.style.display = "none";
+      }
+      return;
+    }
+    if (crawlImg) crawlImg.style.display = "";
     const value = String(src || "").trim() || DEFAULT_HERO_SRC;
     const original = value;
     let heroImg = /\.(jpe?g|png)$/i.test(original)
@@ -1291,8 +1302,15 @@
     if (subtitleEl && aboutData.subtitle)
       subtitleEl.textContent = aboutData.subtitle;
     const mainImgEl = document.getElementById("about-main-img");
-    if (mainImgEl && aboutData.rightImage) {
-      mainImgEl.src = aboutData.rightImage;
+    if (mainImgEl) {
+      if (aboutData.rightImage === "") {
+        /* Deleted about image: hide instead of keeping a stale/default src. */
+        mainImgEl.removeAttribute("src");
+        mainImgEl.style.display = "none";
+      } else if (aboutData.rightImage) {
+        mainImgEl.style.display = "";
+        mainImgEl.src = aboutData.rightImage;
+      }
     }
     const cardStack = document.getElementById("about-cards-stack");
     if (!cardStack || !aboutData.cards) return;
@@ -1325,8 +1343,16 @@
       subtitleEl.textContent = testiData.subtitle;
     if (testiData.featuredVideo) {
       const bg = document.getElementById("testi-video-bg");
-      if (bg && testiData.featuredVideo.image)
-        bg.src = testiData.featuredVideo.image;
+      if (bg) {
+        if (testiData.featuredVideo.image === "") {
+          /* Deleted testimonial image: hide instead of keeping a stale src. */
+          bg.removeAttribute("src");
+          bg.style.display = "none";
+        } else if (testiData.featuredVideo.image) {
+          bg.style.display = "";
+          bg.src = testiData.featuredVideo.image;
+        }
+      }
       setText("video-quote-text", testiData.featuredVideo.quote);
       setText("video-author-name", testiData.featuredVideo.name);
       setText("video-author-role", testiData.featuredVideo.role);
@@ -1401,9 +1427,10 @@
           videoEl.src = offerData.videoUrl;
         videoEl.style.display = "";
       } else {
-        /* Deleted or unset offer video: drop the src so there is no broken
-           video tag; the poster image keeps the banner looking complete. */
+        /* Deleted or unset offer video (empty string): drop the src and hide
+           the video element so no stale/default media stays visible. */
         videoEl.removeAttribute("src");
+        videoEl.style.display = "none";
         try {
           videoEl.load();
         } catch {}

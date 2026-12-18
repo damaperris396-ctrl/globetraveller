@@ -197,7 +197,9 @@ async function handlePublish(request, env, origin) {
   const path = String((body && body.path) || "")
     .replace(/^\/+/, "")
     .trim();
-  const content = body && body.content;
+  const rawBase64 = String(
+    (body && (body.contentBase64 || body.content)) || "",
+  );
   const encoding = String((body && body.encoding) || "base64").toLowerCase();
 
   if (!validatePublishPath(path)) {
@@ -214,7 +216,8 @@ async function handlePublish(request, env, origin) {
       origin,
     );
   }
-  if (typeof content !== "string" || !content.length) {
+  const rawText = rawBase64.trim();
+  if (!rawText.length) {
     return json(
       {
         ok: false,
@@ -228,6 +231,7 @@ async function handlePublish(request, env, origin) {
 
   let base64;
   if (encoding === "plain" || encoding === "utf8") {
+    /* Only data/site.json may arrive as plain JSON text. */
     if (path !== SITE_PATH) {
       return json(
         {
@@ -239,16 +243,16 @@ async function handlePublish(request, env, origin) {
         origin,
       );
     }
-    if (content.length > MAX_BASE64_LENGTH) {
+    if (rawText.length > MAX_BASE64_LENGTH) {
       return json(
         { ok: false, field: "contentBase64", error: "Payload too large." },
         413,
         origin,
       );
     }
-    base64 = encodeUtf8Base64(content);
+    base64 = encodeUtf8Base64(rawText);
   } else if (encoding === "base64") {
-    const clean = sanitizeBase64(content);
+    const clean = sanitizeBase64(rawBase64);
     if (!clean.length) {
       return json(
         {
