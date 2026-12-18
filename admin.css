@@ -1309,3 +1309,36 @@ body.admin-mode.drawer-open {
     object-fit: cover;
     border: 1px solid rgba(17, 17, 17, 0.1);
 }
+
+/* ==========================================================================
+   Single-active-media slot lock: current thumbnail or compact muted video
+   with the Delete button beside it.
+   ========================================================================== */
+.slot-lock-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+}
+.slot-lock-wrap .slot-media-img {
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid rgba(17, 17, 17, 0.1);
+    background: #f8fafc;
+    display: block;
+}
+.slot-lock-wrap .slot-media-video {
+    width: 160px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid rgba(17, 17, 17, 0.1);
+    background: #0f172a;
+    display: block;
+}
+.slot-lock-wrap .slot-delete-btn {
+    white-space: nowrap;
+    padding: 8px 14px;
+}

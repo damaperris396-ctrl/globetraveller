@@ -650,20 +650,17 @@
     pendingUploads.offerVideo = o.videoUrl
       ? [{ url: o.videoUrl, isVideo: true }]
       : [];
-    renderUploadPreview("offer");
     pendingUploads.mediaHero =
       SITE.hero && SITE.hero.backgroundImage
         ? [{ url: SITE.hero.backgroundImage }]
         : [];
-    renderUploadPreview("media-hero");
     pendingUploads.mediaAbout =
       SITE.aboutUs && SITE.aboutUs.rightImage
         ? [{ url: SITE.aboutUs.rightImage }]
         : [];
-    renderUploadPreview("media-about");
     const fv = (SITE.testimonials || {}).featuredVideo || {};
     pendingUploads.mediaTesti = fv.image ? [{ url: fv.image }] : [];
-    renderUploadPreview("media-testi");
+    paintAllSlotLocks();
     set("worker-url", window.GT_API.workerUrl() || "");
     paintStorageList();
   }
@@ -780,6 +777,10 @@
   };
 
   function renderUploadPreview(key) {
+    if (SLOT_LOCK[key]) {
+      paintSlotLock(key);
+      return;
+    }
     const box = $(PREVIEW_IDS[key] || key + "-preview");
     if (!box) return;
     const list = pendingUploads[key] || [];
@@ -814,6 +815,145 @@
         } catch {}
       }
     });
+  }
+
+  /* ---------- Single-active-media slot lock (Hero, About, Testimonial, Offer) ----
+     One active photo or video per slot. When the slot holds a saved media URL,
+     its thumbnail (or compact muted video) is shown with a Delete button beside
+     it, the file input is disabled, and a short helper note explains that the
+     current media must be deleted first. */
+  const SLOT_LOCK = {
+    offerVideo: {
+      inputId: "offer-video-upload",
+      previewId: "offer-preview",
+      deleteId: "offer-video-delete",
+      noteId: "offer-video-note",
+      getValue: () => (SITE.offerSection || {}).videoUrl || "",
+    },
+    mediaHero: {
+      inputId: "media-hero-upload",
+      previewId: "media-hero-preview",
+      deleteId: "media-hero-delete",
+      noteId: "media-hero-note",
+      getValue: () => (SITE.hero || {}).backgroundImage || "",
+    },
+    mediaAbout: {
+      inputId: "media-about-upload",
+      previewId: "media-about-preview",
+      deleteId: "media-about-delete",
+      noteId: "media-about-note",
+      getValue: () => (SITE.aboutUs || {}).rightImage || "",
+    },
+    mediaTesti: {
+      inputId: "media-testi-upload",
+      previewId: "media-testi-preview",
+      deleteId: "media-testi-delete",
+      noteId: "media-testi-note",
+      getValue: () =>
+        ((SITE.testimonials || {}).featuredVideo || {}).image || "",
+    },
+  };
+
+  const SLOT_HELP_NOTE =
+    "Delete the current media first before uploading a new one.";
+  const SLOT_ORIGINAL_NOTES = {};
+
+  function slotHasMedia(key) {
+    const spec = SLOT_LOCK[key];
+    if (!spec) return false;
+    if (String(spec.getValue() || "").trim()) return true;
+    const pending = pendingUploads[key] || [];
+    return pending.some((u) => u && (u.url || u.dataUrl));
+  }
+
+  function paintSlotLock(key) {
+    const spec = SLOT_LOCK[key];
+    if (!spec) return;
+    const input = $(spec.inputId);
+    const preview = $(spec.previewId);
+    const noteEl = $(spec.noteId);
+    if (noteEl && !(key in SLOT_ORIGINAL_NOTES))
+      SLOT_ORIGINAL_NOTES[key] = noteEl.textContent;
+    const pending = pendingUploads[key] || [];
+    const savedUrl = String(spec.getValue() || "").trim();
+    const pendingUrl = pending.length
+      ? pending[0].url || pending[0].dataUrl || ""
+      : "";
+    const mediaUrl = pendingUrl || savedUrl;
+    const locked = !!mediaUrl;
+    if (input) input.disabled = locked;
+    if (noteEl)
+      noteEl.textContent = locked
+        ? SLOT_HELP_NOTE
+        : SLOT_ORIGINAL_NOTES[key] || "";
+    if (!preview) return;
+    if (!locked) {
+      preview.innerHTML = "";
+      preview.hidden = true;
+      return;
+    }
+    const delBtn = $(spec.deleteId);
+    const deleteLabel = delBtn ? delBtn.textContent.trim() : "Delete";
+    const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(mediaUrl);
+    const thumb = isVideo
+      ? "<video class='slot-media-video' src='" +
+        esc(mediaUrl) +
+        "' muted playsinline preload='metadata' width='160' height='90'></video>"
+      : "<img class='slot-media-img' src='" +
+        esc(mediaUrl) +
+        "' alt='Current media' loading='eager' decoding='async' width='120' height='90'>";
+    preview.innerHTML =
+      "<span class='slot-lock-wrap'>" +
+      thumb +
+      "<button type='button' class='btn-ghost danger slot-delete-btn' data-slot-delete='" +
+      esc(key) +
+      "'>" +
+      esc(deleteLabel || "Delete") +
+      "</button></span>";
+    preview.hidden = false;
+    const btn = preview.querySelector("[data-slot-delete]");
+    if (btn)
+      btn.addEventListener("click", () => {
+        const target = $(spec.deleteId);
+        if (target) target.click();
+      });
+  }
+
+  function paintAllSlotLocks() {
+    Object.keys(SLOT_LOCK).forEach(paintSlotLock);
+  }
+
+  function unlockSlotAfterDelete(key) {
+    const spec = SLOT_LOCK[key];
+    if (!spec) return;
+    const input = $(spec.inputId);
+    if (input) {
+      input.disabled = false;
+      input.value = "";
+    }
+    pendingUploads[key] = [];
+    const preview = $(spec.previewId);
+    if (preview) {
+      preview.innerHTML = "";
+      preview.hidden = true;
+    }
+    const noteEl = $(spec.noteId);
+    if (noteEl) noteEl.textContent = "";
+  }
+
+  function blockIfSlotLocked(key) {
+    if (!SLOT_LOCK[key]) return false;
+    if (!slotHasMedia(key)) return false;
+    const input = $(SLOT_LOCK[key].inputId);
+    if (input) {
+      input.value = "";
+      input.disabled = true;
+    }
+    note(
+      "This slot already has media. Click Delete beside the preview first, then choose a new file.",
+      true,
+    );
+    return true;
   }
 
   async function handleUploadPick(key, files) {
@@ -909,6 +1049,7 @@
     if (!el) return;
     const key = uploadKeyFor(id);
     el.addEventListener("change", (e) => {
+      if (blockIfSlotLocked(key)) return;
       if (
         key === "offerVideo" ||
         key === "mediaHero" ||
@@ -920,6 +1061,16 @@
       }
       handleUploadPick(key, e.target.files);
     });
+    if (SLOT_LOCK[key]) {
+      ["dragenter", "dragover", "drop"].forEach((evt) => {
+        el.addEventListener(evt, (e) => {
+          if (!slotHasMedia(key)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          blockIfSlotLocked(key);
+        });
+      });
+    }
   }
 
   /* ---------- Forms ---------- */
@@ -1082,6 +1233,7 @@
           const oen = $("offer-enabled");
           SITE.offerSection.enabled = !oen || oen.value !== "off";
           await autoSave("Offer saved.");
+          paintAllSlotLocks();
         } catch (err) {
           note(
             "Save failed: " + (err && err.message ? err.message : err),
@@ -1130,6 +1282,7 @@
           SITE.offerSection = SITE.offerSection || {};
           keepEmpty(SITE.offerSection, "videoUrl");
           clearMediaSlot("offerVideo", "offer-video-upload", "offer");
+          unlockSlotAfterDelete("offerVideo");
           dropSiteCache();
           await autoSave("Offer video deleted.");
         } catch (err) {
@@ -1191,6 +1344,7 @@
           ensureShape();
           d.clear();
           clearMediaSlot(d.key, d.inputId, d.previewKey);
+          unlockSlotAfterDelete(d.key);
           dropSiteCache();
           await autoSave(d.label);
         } catch (err) {
@@ -1236,6 +1390,7 @@
           renderUploadPreview("mediaHero");
           renderUploadPreview("mediaAbout");
           renderUploadPreview("mediaTesti");
+          paintAllSlotLocks();
         } catch (err) {
           note(
             "Save failed: " + (err && err.message ? err.message : err),

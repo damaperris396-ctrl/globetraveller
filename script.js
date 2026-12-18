@@ -1014,6 +1014,23 @@
         const dealAlt =
           (deal.tagline ? deal.tagline + " - " : "") +
           (deal.location ? "handpicked stay in " + deal.location : "handpicked travel deal");
+        /* Every deal gets a tappable Book Now button. Use the deal's own link
+           when present; otherwise fall back to the configured Holiday search
+           URL with the deal tagline/title encoded as the query. */
+        let bookHref = String(link || "").trim();
+        if (!bookHref) {
+          const ss = affiliateSettings();
+          const base = String(ss.holiday || ss.hotels || "").trim();
+          if (base) {
+            const q = encodeURIComponent(
+              String(deal.tagline || deal.title || "travel").trim() || "travel",
+            );
+            bookHref =
+              base.indexOf("{q}") !== -1
+                ? base.split("{q}").join(q)
+                : base + (base.indexOf("?") === -1 ? "?" : "&") + "ss=" + q;
+          }
+        }
         return (
           '<div class="deal-card' +
           (index >= VISIBLE ? " deal-extra" : "") +
@@ -1067,9 +1084,9 @@
                 : "") +
               "</div>"
             : "") +
-          (link
+          (bookHref
             ? '<a class="deal-book-btn shimmer-btn" href="' +
-              escapeAttr(link) +
+              escapeAttr(bookHref) +
               '" target="_blank" rel="sponsored noopener noreferrer" data-aff="deal:' +
               escapeAttr(deal.tagline || "deal") +
               '">Book Now</a>'
@@ -1515,8 +1532,11 @@
           newHeight = targetHeight - (targetHeight - startHeight) * p;
           newTop = targetTop + (startTop - targetTop) * p;
         }
-        banner.style.height = newHeight + "px";
-        section.style.top = newTop + "px";
+        /* Compositor-only: scale/translate instead of height/top so scrolling
+           never triggers layout on each frame. */
+        banner.style.transform = "scaleY(" + (newHeight / 720).toFixed(4) + ")";
+        section.style.transform =
+          "translate3d(0," + (newTop - startTop).toFixed(2) + "px,0)";
         let idx = 0;
         if (progress >= 0.2 && progress < 0.45) idx = 0;
         else if (progress >= 0.45 && progress < 0.7) idx = 1;

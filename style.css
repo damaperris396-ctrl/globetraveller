@@ -2503,7 +2503,7 @@ h4 {
     display: flex;
     align-items: flex-end;
     background-color: #111111;
-    will-change: height;
+    will-change: transform;
 }
 
 /* Background Video scaling Full Width */
@@ -3220,6 +3220,7 @@ h4 {
     align-items: center;
     justify-content: center;
     gap: 6px;
+    min-height: 44px;
     margin-top: 16px;
     padding: 11px 22px;
     border-radius: var(--radius-full);
@@ -3229,12 +3230,12 @@ h4 {
     font-size: 0.9rem;
     text-decoration: none;
     align-self: flex-start;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
 .deal-book-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+    opacity: 0.95;
 }
 
 .deals-grid-full {
@@ -5308,5 +5309,71 @@ html {
     .testi-video-card {
         aspect-ratio: 4 / 5;
         min-height: 0;
+    }
+}
+/* ==========================================================================
+   Phone hero photo (max-width: 768px)
+   Show the full Hero scene edge to edge instead of cropping the sides:
+   a landscape 16:9 media area fits the photo's width, the image keeps its
+   natural ratio (contain) and a deep backdrop tone fills any spare space.
+   ========================================================================== */
+@media (max-width: 768px) {
+    .hero-wrapper {
+        background-color: #0b1220;
+        background-size: 100% auto;
+        background-position: top center;
+        background-repeat: no-repeat;
+        background-attachment: scroll;
+    }
+
+    .hero-wrapper .hero-crawl-img,
+    .hero-crawl-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: auto;
+        bottom: auto;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+        object-position: top center;
+    }
+}
+
+/* ==========================================================================
+   Phone performance (max-width: 768px)
+   Keep backdrop-filter on the sticky/fixed navbar pill only. Repeating cards
+   use crisp translucent solid rgba backgrounds so phone GPUs stay smooth.
+   ========================================================================== */
+.deal-card,
+.dest-card,
+.review-card,
+.about-card,
+.testi-video-card {
+    contain: layout paint style;
+}
+
+@media (max-width: 768px) {
+    .deal-icon-circle,
+    .deal-validity-pill,
+    .deal-duration,
+    .save-btn,
+    .stats-widget,
+    .play-btn,
+    .booking-card,
+    .offer-dot {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .deal-icon-circle,
+    .deal-validity-pill,
+    .deal-duration {
+        background: rgba(255, 255, 255, 0.2);
+    }
+    .save-btn,
+    .play-btn,
+    .stats-widget {
+        background-color: rgba(255, 255, 255, 0.92);
     }
 }
