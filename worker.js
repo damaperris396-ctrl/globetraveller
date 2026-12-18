@@ -26,7 +26,7 @@ const ALLOWED_ORIGINS = [
 
 const MAX_BASE64_LENGTH = 450000;
 const SITE_PATH = "data/site.json";
-const IMAGE_PATH_RE = /^images\/[a-z0-9-]+\.webp$/;
+const IMAGE_PATH_RE = /^images\/[a-z0-9-]+\.(webp|mp4|webm)$/;
 
 function corsHeaders(origin) {
   const allow =
@@ -86,50 +86,43 @@ function githubHeaders(token) {
 /* ---------- GitHub Contents API ------------------------------------------ */
 
 /* Read the existing file sha on the configured branch (null when absent). */
-async function ghGetSha(cfg, path) {
-  const url =
-    "https://api.github.com/repos/" +
-    encodeURIComponent(cfg.owner) +
-    "/" +
-    encodeURIComponent(cfg.repo) +
-    "/contents/" +
-    path.split("/").map(encodeURIComponent).join("/") +
-    "?ref=" +
-    encodeURIComponent(cfg.branch);
+async function ghGetSha(env, path) {
+  const cfg = githubConfig(env);
+  const apiUrl = `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`;
+  const url = apiUrl + "?ref=" + encodeURIComponent(env.GITHUB_BRANCH || "main");
   const res = await fetch(url, { headers: githubHeaders(cfg.token) });
   if (res.status === 404) return { sha: null, exists: false };
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
-    throw new Error("GitHub read failed (" + res.status + "): " + txt.slice(0, 200));
+    throw new Error(
+      "GitHub read failed (" + res.status + "): " + txt.slice(0, 200),
+    );
   }
   const data = await res.json();
   return { sha: data.sha || null, exists: true };
 }
 
 /* Create or update a file. `base64Content` is the base64 file body. */
-async function ghPutFile(cfg, path, base64Content, message) {
-  const existing = await ghGetSha(cfg, path);
-  const url =
-    "https://api.github.com/repos/" +
-    encodeURIComponent(cfg.owner) +
-    "/" +
-    encodeURIComponent(cfg.repo) +
-    "/contents/" +
-    path.split("/").map(encodeURIComponent).join("/");
+async function ghPutFile(env, path, base64Content, message) {
+  const cfg = githubConfig(env);
+  const existing = await ghGetSha(env, path);
+  const apiUrl = `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`;
   const body = {
     message: message || "Publish " + path,
     content: base64Content,
     branch: cfg.branch,
   };
   if (existing.sha) body.sha = existing.sha;
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl, {
     method: "PUT",
     headers: githubHeaders(cfg.token),
     body: JSON.stringify(body),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
-    throw new Error("GitHub write failed (" + res.status + "): " + txt.slice(0, 300));
+    throw new Error(
+      "GitHub write failed (" + res.status + "): " + txt.slice(0, 300),
+    );
   }
   const data = await res.json();
   return {
@@ -141,7 +134,22 @@ async function ghPutFile(cfg, path, base64Content, message) {
 /* ---------- Path + payload validation ------------------------------------ */
 
 function validBase64(str) {
-  return typeof str === "string" && /^[A-Za-z0-9+/]+={0,2}$/.test(str.replace(/\s+/g, ""));
+  return (
+    typeof str === "string" &&
+    str.replace(/\s+/g, "").length > 0 &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(str.replace(/\s+/g, ""))
+  );
+}
+
+/* Accept both raw base64 and data:*;base64,... payloads, and drop any
+   whitespace/newlines before validation or decoding. */
+function sanitizeBase64(value) {
+  let s = String(value == null ? "" : value).trim();
+  const comma = s.indexOf("base64,");
+  if (comma !== -1 && /^data:[^,]*;base64,/i.test(s)) {
+    s = s.slice(comma + "base64,".length);
+  }
+  return s.replace(/\s+/g, "");
 }
 
 function decodeBase64ToBytes(b64) {
@@ -167,11 +175,15 @@ function validatePublishPath(path) {
 /* ---------- Handlers ---------------------------------------------------- */
 
 async function handlePublish(request, env, origin) {
-  if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized" }, 401, origin);
+  if (!isAdmin(request, env))
+    return json({ ok: false, error: "Unauthorized" }, 401, origin);
   const cfg = githubConfig(env);
   if (!cfg.owner || !cfg.repo || !cfg.token) {
     return json(
-      { ok: false, error: "GitHub publishing is not configured on the Worker." },
+      {
+        ok: false,
+        error: "GitHub publishing is not configured on the Worker.",
+      },
       500,
       origin,
     );
@@ -182,7 +194,9 @@ async function handlePublish(request, env, origin) {
   } catch {
     return json({ ok: false, error: "Invalid JSON body." }, 400, origin);
   }
-  const path = String((body && body.path) || "").replace(/^\/+/, "").trim();
+  const path = String((body && body.path) || "")
+    .replace(/^\/+/, "")
+    .trim();
   const content = body && body.content;
   const encoding = String((body && body.encoding) || "base64").toLowerCase();
 
@@ -190,73 +204,143 @@ async function handlePublish(request, env, origin) {
     return json(
       {
         ok: false,
+        field: "path",
         error:
-          "Path not allowed. Use data/site.json or images/lowercase-name.webp.",
+          "Invalid path: '" +
+          path +
+          "'. Use data/site.json or images/lowercase-name.webp, .mp4 or .webm.",
       },
       400,
       origin,
     );
   }
   if (typeof content !== "string" || !content.length) {
-    return json({ ok: false, error: "Missing content." }, 400, origin);
+    return json(
+      {
+        ok: false,
+        field: "contentBase64",
+        error: "Invalid contentBase64: content is missing or empty.",
+      },
+      400,
+      origin,
+    );
   }
 
   let base64;
   if (encoding === "plain" || encoding === "utf8") {
     if (path !== SITE_PATH) {
       return json(
-        { ok: false, error: "Only data/site.json may be sent as plain text." },
+        {
+          ok: false,
+          field: "encoding",
+          error: "Only data/site.json may be sent as plain text.",
+        },
         400,
         origin,
       );
     }
     if (content.length > MAX_BASE64_LENGTH) {
-      return json({ ok: false, error: "Payload too large." }, 413, origin);
+      return json(
+        { ok: false, field: "contentBase64", error: "Payload too large." },
+        413,
+        origin,
+      );
     }
     base64 = encodeUtf8Base64(content);
   } else if (encoding === "base64") {
-    if (content.length > MAX_BASE64_LENGTH) {
-      return json({ ok: false, error: "Payload too large." }, 413, origin);
+    const clean = sanitizeBase64(content);
+    if (!clean.length) {
+      return json(
+        {
+          ok: false,
+          field: "contentBase64",
+          error: "Invalid contentBase64: content is empty after stripping prefix.",
+        },
+        400,
+        origin,
+      );
     }
-    if (!validBase64(content)) {
-      return json({ ok: false, error: "Content is not valid base64." }, 400, origin);
+    if (clean.length > MAX_BASE64_LENGTH) {
+      return json(
+        { ok: false, field: "contentBase64", error: "Payload too large." },
+        413,
+        origin,
+      );
     }
-    base64 = content.replace(/\s+/g, "");
+    if (!validBase64(clean)) {
+      return json(
+        {
+          ok: false,
+          field: "contentBase64",
+          error: "Invalid contentBase64: content is not valid base64.",
+        },
+        400,
+        origin,
+      );
+    }
+    base64 = clean;
   } else {
-    return json({ ok: false, error: "Unknown encoding." }, 400, origin);
+    return json(
+      { ok: false, field: "encoding", error: "Unknown encoding." },
+      400,
+      origin,
+    );
   }
 
-  /* Validate that image bytes really are a WebP (RIFF....WEBP). */
-  if (path !== SITE_PATH) {
+  /* Validate that .webp bytes really are a WebP (RIFF....WEBP);
+     .mp4 / .webm are accepted as-is by the path regex above. */
+  if (path !== SITE_PATH && /\.webp$/i.test(path)) {
     try {
       const bytes = decodeBase64ToBytes(base64);
       const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-      const webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+      const webp = String.fromCharCode(
+        bytes[8],
+        bytes[9],
+        bytes[10],
+        bytes[11],
+      );
       if (riff !== "RIFF" || webp !== "WEBP") {
-        return json({ ok: false, error: "Image must be a WebP file." }, 400, origin);
+        return json(
+          { ok: false, field: "contentBase64", error: "Image must be a WebP file." },
+          400,
+          origin,
+        );
       }
     } catch {
-      return json({ ok: false, error: "Could not read image bytes." }, 400, origin);
+      return json(
+        { ok: false, field: "contentBase64", error: "Could not read image bytes." },
+        400,
+        origin,
+      );
     }
   }
 
   try {
-    const out = await ghPutFile(cfg, path, base64, "Publish " + path + " from Admin Panel");
-    const version = Date.now();
+    const out = await ghPutFile(
+      env,
+      path,
+      base64,
+      "Publish " + path + " from Admin Panel",
+    );
+    const publicUrl = `https://globetraveller.co.ke/${path}?v=${Date.now()}`;
     return json(
       {
         ok: true,
         path,
         sha: out.sha,
         commit: out.commit,
-        url: "https://globetraveller.co.ke/" + path + "?v=" + version,
+        url: publicUrl,
+        publicUrl,
       },
       200,
       origin,
     );
   } catch (err) {
     return json(
-      { ok: false, error: err && err.message ? err.message : "GitHub publish failed." },
+      {
+        ok: false,
+        error: err && err.message ? err.message : "GitHub publish failed.",
+      },
       502,
       origin,
     );
@@ -281,7 +365,10 @@ async function readContacts(env) {
 }
 
 async function writeContacts(env, list) {
-  await env.GT_KV.put(CONTACTS_KEY, JSON.stringify(list.slice(0, MAX_CONTACTS)));
+  await env.GT_KV.put(
+    CONTACTS_KEY,
+    JSON.stringify(list.slice(0, MAX_CONTACTS)),
+  );
 }
 
 function isEmail(v) {
@@ -290,7 +377,11 @@ function isEmail(v) {
 
 async function handleContact(request, env, origin) {
   if (!env.GT_KV) {
-    return json({ ok: false, error: "Contact storage is not configured." }, 503, origin);
+    return json(
+      { ok: false, error: "Contact storage is not configured." },
+      503,
+      origin,
+    );
   }
   let body;
   try {
@@ -298,15 +389,31 @@ async function handleContact(request, env, origin) {
   } catch {
     return json({ ok: false, error: "Invalid JSON body." }, 400, origin);
   }
-  const name = String((body && body.name) || "").trim().slice(0, 120);
-  const email = String((body && body.email) || "").trim().slice(0, 160);
-  const message = String((body && body.message) || "").trim().slice(0, 4000);
-  const subject = String((body && body.subject) || "").trim().slice(0, 160);
+  const name = String((body && body.name) || "")
+    .trim()
+    .slice(0, 120);
+  const email = String((body && body.email) || "")
+    .trim()
+    .slice(0, 160);
+  const message = String((body && body.message) || "")
+    .trim()
+    .slice(0, 4000);
+  const subject = String((body && body.subject) || "")
+    .trim()
+    .slice(0, 160);
   if (!name || !email || !message) {
-    return json({ ok: false, error: "Name, email and message are required." }, 400, origin);
+    return json(
+      { ok: false, error: "Name, email and message are required." },
+      400,
+      origin,
+    );
   }
   if (!isEmail(email)) {
-    return json({ ok: false, error: "Please enter a valid email address." }, 400, origin);
+    return json(
+      { ok: false, error: "Please enter a valid email address." },
+      400,
+      origin,
+    );
   }
   const rec = {
     id: "c" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
@@ -331,7 +438,8 @@ async function handleContact(request, env, origin) {
 }
 
 async function handleContacts(request, env, origin) {
-  if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized" }, 401, origin);
+  if (!isAdmin(request, env))
+    return json({ ok: false, error: "Unauthorized" }, 401, origin);
   if (!env.GT_KV) return json({ ok: true, contacts: [] }, 200, origin);
   const url = new URL(request.url);
   if (request.method === "GET") {
@@ -350,7 +458,11 @@ async function handleContacts(request, env, origin) {
       await writeContacts(env, next);
       return json({ ok: true, deleted: id }, 200, origin);
     } catch (err) {
-      return json({ ok: false, error: "Could not delete the message." }, 500, origin);
+      return json(
+        { ok: false, error: "Could not delete the message." },
+        500,
+        origin,
+      );
     }
   }
   return json({ ok: false, error: "Method not allowed." }, 405, origin);
@@ -376,19 +488,27 @@ export default {
         return await handlePublish(request, env, origin);
       }
       if (route === "/contact") {
-        if (request.method === "POST") return await handleContact(request, env, origin);
+        if (request.method === "POST")
+          return await handleContact(request, env, origin);
         return json({ ok: false, error: "Method not allowed." }, 405, origin);
       }
       if (route === "/contacts") {
         return await handleContacts(request, env, origin);
       }
       if (route === "/" || route === "/health") {
-        return json({ ok: true, service: "globe-traveller-publisher" }, 200, origin);
+        return json(
+          { ok: true, service: "globe-traveller-publisher" },
+          200,
+          origin,
+        );
       }
       return json({ ok: false, error: "Not found." }, 404, origin);
     } catch (err) {
       return json(
-        { ok: false, error: err && err.message ? err.message : "Worker error." },
+        {
+          ok: false,
+          error: err && err.message ? err.message : "Worker error.",
+        },
         500,
         origin,
       );
