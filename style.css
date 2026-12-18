@@ -811,7 +811,7 @@ h4 {
        the data store answers. script.js swaps it only if the admin changes it. */
     background-image: url("./images/hero.webp");
     background-size: cover;
-    background-position: center;
+    background-position: 50% 42%;
     background-repeat: no-repeat;
     background-attachment: fixed;
     display: flex;
@@ -819,7 +819,7 @@ h4 {
     justify-content: flex-end;
     transition: background-image 0.5s ease;
     z-index: 10;
-    overflow: visible !important;
+    overflow: hidden;
     -webkit-transition: background-image 0.5s ease;
     -moz-transition:background-image 0.5s ease ;
     -ms-transition:background-image 0.5s ease;
@@ -2887,12 +2887,7 @@ h4 {
         font-size: 2.1rem;
     }
 
-    /* Keep the single Deals See All button visible and tappable on phones */
-    .deals-header .deals-cta-btn:not([hidden]) {
-        display: inline-flex;
-        min-height: 44px;
-        pointer-events: auto;
-    }
+
 
     /* Horizontal swipe Carousel Configurattion */
     .deal-grid {
@@ -3790,15 +3785,15 @@ h4 {
 .deals-cta-btn {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 6px;
     min-height: 44px;
+    visibility: visible;
+    opacity: 1;
     pointer-events: auto;
+    white-space: nowrap;
     cursor: pointer;
     font-family: var(--font-body);
-}
-
-.deals-cta-btn[hidden] {
-    display: none !important;
 }
 
 .deals-cta-btn .deals-arrow {
@@ -5176,13 +5171,14 @@ html {
     height: 100%;
     max-width: none;
     object-fit: cover;
-    object-position: center;
+    object-position: 50% 42%;
+    display: block;
     z-index: 0;
     pointer-events: none;
 }
 .hero-wrapper > .main-content {
     position: relative;
-    z-index: 1;
+    z-index: 2;
 }
 .deal-crawl-img {
     position: absolute;
@@ -5328,24 +5324,30 @@ html {
 @media (max-width: 768px) {
     .hero-wrapper {
         background-color: #0b1220;
-        background-size: 100% auto;
-        background-position: top center;
+        background-size: cover;
+        background-position: 50% 42%;
         background-repeat: no-repeat;
         background-attachment: scroll;
+        overflow: hidden;
     }
 
     .hero-wrapper .hero-crawl-img,
-    .hero-crawl-img {
+    .hero-crawl-img,
+    .hero-wrapper video {
         position: absolute;
-        top: 0;
-        left: 0;
-        right: auto;
-        bottom: auto;
+        inset: 0;
         width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-        object-fit: contain;
-        object-position: top center;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 42%;
+        display: block;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .hero-wrapper > .main-content {
+        position: relative;
+        z-index: 2;
     }
 }
 

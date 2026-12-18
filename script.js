@@ -1095,30 +1095,38 @@
         );
       })
       .join("");
-    initDealsSeeAll(dealsData.length);
+    initDealsSeeAll();
   }
 
-  function initDealsSeeAll(total) {
+  function initDealsSeeAll() {
     const gridEl = document.getElementById("deals-grid");
-    if (!gridEl) return;
     const btn = document.getElementById("deals-see-all");
     const label = document.getElementById("deals-see-all-label");
-    if (!btn) return;
-    const hasExtra = total > 2;
-    btn.hidden = !hasExtra;
-    if (!hasExtra) return;
+    if (!gridEl || !btn) return;
+    btn.hidden = false;
     if (btn.__gtBound) return;
     btn.__gtBound = true;
-    btn.addEventListener("click", () => {
-      const expanded = gridEl.classList.toggle("deals-expanded");
-      if (label) label.textContent = expanded ? "Show Less" : "See All";
-      btn.setAttribute("aria-expanded", expanded ? "true" : "false");
-      if (!expanded) {
+    btn.addEventListener(
+      "click",
+      () => {
+        const extras = gridEl.querySelectorAll(".deal-extra");
+        const hasExtra = extras.length > 0;
+        const expanded = hasExtra && gridEl.classList.toggle("deals-expanded");
+        if (label) label.textContent = expanded ? "Show Less" : "See All";
+        btn.setAttribute("aria-expanded", expanded ? "true" : "false");
         const heading = document.getElementById("deals-heading");
-        if (heading)
-          heading.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    });
+        if (!hasExtra) {
+          if (heading)
+            heading.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (!expanded) {
+          if (heading)
+            heading.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (extras[0]) {
+          extras[0].scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      },
+      { passive: true },
+    );
   }
 
   /* ---------------- Destinations ---------------- */
