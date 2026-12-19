@@ -1103,6 +1103,7 @@
     const btn = document.getElementById("deals-see-all");
     const label = document.getElementById("deals-see-all-label");
     if (!gridEl || !btn) return;
+    /* The single See All button is always visible and always tappable. */
     btn.hidden = false;
     if (btn.__gtBound) return;
     btn.__gtBound = true;
@@ -1111,17 +1112,16 @@
       () => {
         const extras = gridEl.querySelectorAll(".deal-extra");
         const hasExtra = extras.length > 0;
-        const expanded = hasExtra && gridEl.classList.toggle("deals-expanded");
+        /* Toggle See All <-> Show Less on every tap, even when only 1 or 2
+           deals exist (then the grid expands in place with no extras). */
+        const expanded = gridEl.classList.toggle("deals-expanded");
         if (label) label.textContent = expanded ? "Show Less" : "See All";
         btn.setAttribute("aria-expanded", expanded ? "true" : "false");
         const heading = document.getElementById("deals-heading");
-        if (!hasExtra) {
+        if (!expanded) {
           if (heading)
             heading.scrollIntoView({ behavior: "smooth", block: "start" });
-        } else if (!expanded) {
-          if (heading)
-            heading.scrollIntoView({ behavior: "smooth", block: "start" });
-        } else if (extras[0]) {
+        } else if (hasExtra && extras[0]) {
           extras[0].scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       },
@@ -1288,6 +1288,15 @@
       },
       { passive: true },
     );
+    /* Tapping a dot jumps the carousel to that slide immediately. */
+    dots.forEach((dot, i) => {
+      dot.addEventListener("click", () => {
+        const w = carousel.offsetWidth || 1;
+        const target = Math.min(w * i, carousel.scrollWidth - w);
+        dots.forEach((d, j) => d.classList.toggle("active", j === i));
+        carousel.scrollTo({ left: target, behavior: "smooth" });
+      });
+    });
     const timer = setInterval(() => {
       const rect = carousel.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) return;

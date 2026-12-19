@@ -819,36 +819,32 @@
 
   /* ---------- Single-active-media slot lock (Hero, About, Testimonial, Offer) ----
      One active photo or video per slot. When the slot holds a saved media URL,
-     its thumbnail (or compact muted video) is shown with a Delete button beside
-     it, the file input is disabled, and a short helper note explains that the
-     current media must be deleted first. */
+     its thumbnail (or compact muted video) is shown with ONE Delete button
+     beside it. The file input stays clickable; picking or dropping a new file
+     while media exists opens a centered popup instead of queueing anything. */
   const SLOT_LOCK = {
     offerVideo: {
       inputId: "offer-video-upload",
       previewId: "offer-preview",
       deleteId: "offer-video-delete",
-      noteId: "offer-video-note",
       getValue: () => (SITE.offerSection || {}).videoUrl || "",
     },
     mediaHero: {
       inputId: "media-hero-upload",
       previewId: "media-hero-preview",
       deleteId: "media-hero-delete",
-      noteId: "media-hero-note",
       getValue: () => (SITE.hero || {}).backgroundImage || "",
     },
     mediaAbout: {
       inputId: "media-about-upload",
       previewId: "media-about-preview",
       deleteId: "media-about-delete",
-      noteId: "media-about-note",
       getValue: () => (SITE.aboutUs || {}).rightImage || "",
     },
     mediaTesti: {
       inputId: "media-testi-upload",
       previewId: "media-testi-preview",
       deleteId: "media-testi-delete",
-      noteId: "media-testi-note",
       getValue: () =>
         ((SITE.testimonials || {}).featuredVideo || {}).image || "",
     },
@@ -856,7 +852,56 @@
 
   const SLOT_HELP_NOTE =
     "Delete the current media first before uploading a new one.";
-  const SLOT_ORIGINAL_NOTES = {};
+
+  /* Centered popup (single OK button) shown when a slot already holds media. */
+  let slotPopupEl = null;
+  let slotPopupOk = null;
+  let slotPopupText = null;
+  let slotPopupTimer = null;
+  function buildSlotPopup() {
+    if (slotPopupEl) return;
+    slotPopupEl = document.createElement("div");
+    slotPopupEl.className = "gt-slot-popup-overlay";
+    slotPopupEl.setAttribute("role", "alertdialog");
+    slotPopupEl.setAttribute("aria-modal", "true");
+    slotPopupEl.setAttribute("aria-labelledby", "gt-slot-popup-text");
+    slotPopupEl.hidden = true;
+    slotPopupEl.innerHTML =
+      "<div class='gt-slot-popup'>" +
+      "<p class='gt-slot-popup-text' id='gt-slot-popup-text'></p>" +
+      "<button type='button' class='btn-primary gt-slot-popup-ok' id='gt-slot-popup-ok'>OK</button>" +
+      "</div>";
+    document.body.appendChild(slotPopupEl);
+    slotPopupText = $("gt-slot-popup-text");
+    slotPopupOk = $("gt-slot-popup-ok");
+    if (slotPopupOk) slotPopupOk.addEventListener("click", closeSlotPopup);
+    /* Only the OK button or the backdrop dismiss the popup: a click anywhere
+       else (for example the page or a slot input) must not close it. */
+    slotPopupEl.addEventListener("click", (e) => {
+      if (e.target === slotPopupEl) closeSlotPopup();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!slotPopupEl || slotPopupEl.hidden) return;
+      if (e.key === "Escape" || e.key === "Enter") closeSlotPopup();
+    });
+  }
+  function openSlotPopup(msg) {
+    buildSlotPopup();
+    if (slotPopupText) slotPopupText.textContent = msg || SLOT_HELP_NOTE;
+    slotPopupEl.hidden = false;
+    slotPopupEl.classList.add("is-open");
+    if (slotPopupOk) {
+      try {
+        slotPopupOk.focus();
+      } catch {}
+    }
+  }
+  function closeSlotPopup() {
+    if (slotPopupEl) {
+      slotPopupEl.classList.remove("is-open");
+      slotPopupEl.hidden = true;
+    }
+  }
 
   function slotHasMedia(key) {
     const spec = SLOT_LOCK[key];
@@ -866,14 +911,269 @@
     return pending.some((u) => u && (u.url || u.dataUrl));
   }
 
+  /* Clear one media slot completely: state field, pending upload, file input,
+     preview URLs and preview box. Safe to call before a fresh pick. */
+  function clearMediaSlot(key, inputId, previewKey) {
+    revokePreviewUrls(key);
+    pendingUploads[key] = [];
+    const input = $(inputId);
+    if (input) input.value = "";
+    renderUploadPreview(previewKey || key);
+  }
+
+  /* Ensure a cleared media slot keeps its key as an empty string (not
+     undefined) so JSON.stringify overwrites the old URL on GitHub. */
+  function keepEmpty(obj, key) {
+    if (!obj || typeof obj !== "object") return;
+    obj[key] = "";
+  }
+
+  /* Drop cached site snapshots so the next paint reads the fresh file. */
+  function dropSiteCache() {
+    try {
+      if (window.GT_API && window.GT_API.clearSiteCache)
+        window.GT_API.clearSiteCache();
+    } catch {}
+  }
+
+  /* Per-slot field clear config (kept in module scope so the slot Delete
+     handlers below can reach it). */
+  const mediaDeletes = {
+    "media-hero-delete": {
+      key: "mediaHero",
+      previewKey: "mediaHero",
+      inputId: "media-hero-upload",
+      clear: () => {
+        ensureShape();
+        keepEmpty(SITE.hero, "backgroundImage");
+      },
+      label: "Hero photo deleted.",
+    },
+    "media-about-delete": {
+      key: "mediaAbout",
+      previewKey: "mediaAbout",
+      inputId: "media-about-upload",
+      clear: () => {
+        ensureShape();
+        keepEmpty(SITE.aboutUs, "rightImage");
+      },
+      label: "About image deleted.",
+    },
+    "media-testi-delete": {
+      key: "mediaTesti",
+      previewKey: "mediaTesti",
+      inputId: "media-testi-upload",
+      clear: () => {
+        ensureShape();
+        SITE.testimonials.featuredVideo =
+          SITE.testimonials.featuredVideo || {};
+        keepEmpty(SITE.testimonials.featuredVideo, "image");
+      },
+      label: "Testimonial image deleted.",
+    },
+  };
+
+  /* Delete handler per slot key; registered by the slot Delete buttons and by
+     the bindings below. Every slot renders strictly ONE Delete button. */
+  const SLOT_DELETES = {
+    offerVideo: async () => {
+      const form = $("offer-form");
+      const saveBtn = form
+        ? form.querySelector("button[type=submit]")
+        : $("save-all-btn");
+      try {
+        ensureShape();
+        SITE.offerSection = SITE.offerSection || {};
+        keepEmpty(SITE.offerSection, "videoUrl");
+        clearMediaSlot("offerVideo", "offer-video-upload", "offer");
+        unlockSlotAfterDelete("offerVideo");
+        dropSiteCache();
+        await autoSave("Offer video deleted.");
+      } catch (err) {
+        note(
+          "Delete failed: " + (err && err.message ? err.message : err),
+          true,
+        );
+      } finally {
+        const del = $("offer-video-delete");
+        const input = $("offer-video-upload");
+        if (input) {
+          input.value = "";
+          input.disabled = false;
+        }
+        if (del) {
+          del.disabled = false;
+          del.hidden = !slotHasMedia("offerVideo");
+        }
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    },
+    mediaHero: async () => {
+      const d = mediaDeletes["media-hero-delete"];
+      const form = $("media-form");
+      const saveBtn = form
+        ? form.querySelector("button[type=submit]")
+        : $("save-all-btn");
+      try {
+        ensureShape();
+        d.clear();
+        clearMediaSlot(d.key, d.inputId, d.previewKey);
+        unlockSlotAfterDelete(d.key);
+        dropSiteCache();
+        await autoSave(d.label);
+      } catch (err) {
+        note(
+          "Delete failed: " + (err && err.message ? err.message : err),
+          true,
+        );
+      } finally {
+        const del = $("media-hero-delete");
+        const input = $("media-hero-upload");
+        if (input) {
+          input.value = "";
+          input.disabled = false;
+        }
+        if (del) {
+          del.disabled = false;
+          del.hidden = !slotHasMedia("mediaHero");
+        }
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    },
+    mediaAbout: async () => {
+      const d = mediaDeletes["media-about-delete"];
+      const form = $("media-form");
+      const saveBtn = form
+        ? form.querySelector("button[type=submit]")
+        : $("save-all-btn");
+      try {
+        ensureShape();
+        d.clear();
+        clearMediaSlot(d.key, d.inputId, d.previewKey);
+        unlockSlotAfterDelete(d.key);
+        dropSiteCache();
+        await autoSave(d.label);
+      } catch (err) {
+        note(
+          "Delete failed: " + (err && err.message ? err.message : err),
+          true,
+        );
+      } finally {
+        const del = $("media-about-delete");
+        const input = $("media-about-upload");
+        if (input) {
+          input.value = "";
+          input.disabled = false;
+        }
+        if (del) {
+          del.disabled = false;
+          del.hidden = !slotHasMedia("mediaAbout");
+        }
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    },
+    mediaTesti: async () => {
+      const d = mediaDeletes["media-testi-delete"];
+      const form = $("media-form");
+      const saveBtn = form
+        ? form.querySelector("button[type=submit]")
+        : $("save-all-btn");
+      try {
+        ensureShape();
+        d.clear();
+        clearMediaSlot(d.key, d.inputId, d.previewKey);
+        unlockSlotAfterDelete(d.key);
+        dropSiteCache();
+        await autoSave(d.label);
+      } catch (err) {
+        note(
+          "Delete failed: " + (err && err.message ? err.message : err),
+          true,
+        );
+      } finally {
+        const del = $("media-testi-delete");
+        const input = $("media-testi-upload");
+        if (input) {
+          input.value = "";
+          input.disabled = false;
+        }
+        if (del) {
+          del.disabled = false;
+          del.hidden = !slotHasMedia("mediaTesti");
+        }
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    },
+  };
+  /* Returns the ONE Delete button for a slot, creating it on demand when the
+     static button is not in the markup. Never creates a second button. */
+  function ensureSlotDeleteButton(spec) {
+    if (!spec || !spec.deleteId) return null;
+    let del = $(spec.deleteId);
+    if (del) return del;
+    const preview = $(spec.previewId);
+    if (!preview) return null;
+    del = document.createElement("button");
+    del.type = "button";
+    del.id = spec.deleteId;
+    del.className = "btn-ghost danger slot-delete-btn";
+    del.textContent = "Delete";
+    del.hidden = true;
+    preview.parentNode.insertBefore(del, preview.nextSibling);
+    return del;
+  }
+
+  let slotDeleteBound = false;
+  function bindSlotDeletes() {
+    if (slotDeleteBound) return;
+    slotDeleteBound = true;
+    Object.keys(SLOT_LOCK).forEach((key) => {
+      const spec = SLOT_LOCK[key];
+      const del = ensureSlotDeleteButton(spec);
+      if (!del) return;
+      del.addEventListener("click", () => {
+        const handler = SLOT_DELETES[key];
+        if (!handler) return;
+        const form = key === "offerVideo" ? $("offer-form") : $("media-form");
+        const saveBtn = form
+          ? form.querySelector("button[type=submit]")
+          : $("save-all-btn");
+        del.disabled = true;
+        if (saveBtn) saveBtn.disabled = true;
+        /* Run the full delete flow, then always unlock the slot and re-enable
+           Delete, file selection and Save (finally semantics) so a new file
+           can be picked right away without refreshing. */
+        const run = async () => {
+          try {
+            await handler();
+          } catch (e) {
+            note(
+              "Delete failed: " + (e && e.message ? e.message : e),
+              true,
+            );
+          } finally {
+            del.disabled = false;
+            const input = $(spec.inputId);
+            if (input) {
+              input.value = "";
+              input.disabled = false;
+            }
+            if (saveBtn) saveBtn.disabled = false;
+            unlockSlotAfterDelete(key);
+            del.disabled = false;
+          }
+        };
+        run();
+      });
+    });
+  }
+
   function paintSlotLock(key) {
     const spec = SLOT_LOCK[key];
     if (!spec) return;
     const input = $(spec.inputId);
     const preview = $(spec.previewId);
-    const noteEl = $(spec.noteId);
-    if (noteEl && !(key in SLOT_ORIGINAL_NOTES))
-      SLOT_ORIGINAL_NOTES[key] = noteEl.textContent;
+    const delBtn = ensureSlotDeleteButton(spec);
     const pending = pendingUploads[key] || [];
     const savedUrl = String(spec.getValue() || "").trim();
     const pendingUrl = pending.length
@@ -881,19 +1181,27 @@
       : "";
     const mediaUrl = pendingUrl || savedUrl;
     const locked = !!mediaUrl;
-    if (input) input.disabled = locked;
-    if (noteEl)
-      noteEl.textContent = locked
-        ? SLOT_HELP_NOTE
-        : SLOT_ORIGINAL_NOTES[key] || "";
+    if (input) input.disabled = false;
+    if (delBtn) {
+      /* Keep the ONE Delete button attached beside its preview box: move it
+         next to the box if it sits elsewhere so it is never duplicated. */
+      if (preview && preview.parentNode && !preview.contains(delBtn) && delBtn.parentNode !== preview.parentNode) {
+        preview.parentNode.insertBefore(delBtn, preview.nextSibling);
+      }
+      delBtn.hidden = !locked;
+    }
     if (!preview) return;
     if (!locked) {
+      /* Keep the ONE Delete button attached next to the preview (hidden) so
+         it is reused later instead of spawning a second button. */
+      if (delBtn && preview.contains(delBtn) && preview.parentNode) {
+        preview.parentNode.insertBefore(delBtn, preview.nextSibling);
+      }
       preview.innerHTML = "";
       preview.hidden = true;
       return;
     }
-    const delBtn = $(spec.deleteId);
-    const deleteLabel = delBtn ? delBtn.textContent.trim() : "Delete";
+    preview.hidden = false;
     const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(mediaUrl);
     const thumb = isVideo
       ? "<video class='slot-media-video' src='" +
@@ -902,21 +1210,22 @@
       : "<img class='slot-media-img' src='" +
         esc(mediaUrl) +
         "' alt='Current media' loading='eager' decoding='async' width='120' height='90'>";
-    preview.innerHTML =
-      "<span class='slot-lock-wrap'>" +
-      thumb +
-      "<button type='button' class='btn-ghost danger slot-delete-btn' data-slot-delete='" +
-      esc(key) +
-      "'>" +
-      esc(deleteLabel || "Delete") +
-      "</button></span>";
-    preview.hidden = false;
-    const btn = preview.querySelector("[data-slot-delete]");
-    if (btn)
-      btn.addEventListener("click", () => {
-        const target = $(spec.deleteId);
-        if (target) target.click();
+    preview.innerHTML = thumb;
+    if (delBtn) {
+      /* Attach the ONE Delete button directly beside its live preview. */
+      preview.appendChild(delBtn);
+      delBtn.disabled = false;
+      delBtn.hidden = !locked;
+    }
+    /* Re-enable Save / file selection as soon as a slot has media. */
+    const form = $("media-form");
+    if (form) {
+      const submit = form.querySelector("button[type=submit]");
+      if (submit) submit.disabled = false;
+      form.querySelectorAll("input[type=file]").forEach((inp) => {
+        inp.disabled = false;
       });
+    }
   }
 
   function paintAllSlotLocks() {
@@ -932,27 +1241,38 @@
       input.value = "";
     }
     pendingUploads[key] = [];
+    const delBtn = ensureSlotDeleteButton(spec);
+    if (delBtn) {
+      delBtn.disabled = false;
+      delBtn.hidden = true;
+    }
     const preview = $(spec.previewId);
     if (preview) {
+      /* The single Delete button lives inside this preview box, so remove it
+         from the DOM before the box is emptied and re-attached when media
+         returns. The preview element itself is removed from view. */
+      if (delBtn && preview.contains(delBtn) && preview.parentNode) {
+        preview.parentNode.insertBefore(delBtn, preview.nextSibling);
+      }
       preview.innerHTML = "";
       preview.hidden = true;
     }
-    const noteEl = $(spec.noteId);
-    if (noteEl) noteEl.textContent = "";
+    /* Fire after the DOM is clean so the form-level finally-style handler can
+       re-enable Save, Delete and file selection for an instant re-upload. */
+    const form = key === "offerVideo" ? $("offer-form") : $("media-form");
+    if (form) {
+      try {
+        form.dispatchEvent(new Event("gt:slot-unlocked"));
+      } catch {}
+    }
   }
 
   function blockIfSlotLocked(key) {
     if (!SLOT_LOCK[key]) return false;
     if (!slotHasMedia(key)) return false;
     const input = $(SLOT_LOCK[key].inputId);
-    if (input) {
-      input.value = "";
-      input.disabled = true;
-    }
-    note(
-      "This slot already has media. Click Delete beside the preview first, then choose a new file.",
-      true,
-    );
+    if (input) input.value = "";
+    openSlotPopup(SLOT_HELP_NOTE);
     return true;
   }
 
@@ -1049,7 +1369,12 @@
     if (!el) return;
     const key = uploadKeyFor(id);
     el.addEventListener("change", (e) => {
-      if (blockIfSlotLocked(key)) return;
+      if (blockIfSlotLocked(key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        el.value = "";
+        return;
+      }
       if (
         key === "offerVideo" ||
         key === "mediaHero" ||
@@ -1062,12 +1387,19 @@
       handleUploadPick(key, e.target.files);
     });
     if (SLOT_LOCK[key]) {
+      el.addEventListener("click", (e) => {
+        if (!slotHasMedia(key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        el.value = "";
+        openSlotPopup(SLOT_HELP_NOTE);
+      });
       ["dragenter", "dragover", "drop"].forEach((evt) => {
         el.addEventListener(evt, (e) => {
           if (!slotHasMedia(key)) return;
           e.preventDefault();
           e.stopPropagation();
-          blockIfSlotLocked(key);
+          if (evt === "drop") blockIfSlotLocked(key);
         });
       });
     }
@@ -1244,118 +1576,24 @@
         }
       });
 
-    /* Clear one media slot completely: state field, pending upload, file input,
-       preview URLs and preview box. Safe to call before a fresh pick. */
-    function clearMediaSlot(key, inputId, previewKey) {
-      revokePreviewUrls(key);
-      pendingUploads[key] = [];
-      const input = $(inputId);
-      if (input) input.value = "";
-      renderUploadPreview(previewKey || key);
-    }
+    /* Bind the single Delete button per media slot (Hero, About,
+       Testimonial, Offer). */
+    bindSlotDeletes();
 
-    /* Ensure a cleared media slot keeps its key as an empty string (not
-       undefined) so JSON.stringify overwrites the old URL on GitHub. */
-    function keepEmpty(obj, key) {
-      if (!obj || typeof obj !== "object") return;
-      obj[key] = "";
-    }
-
-    /* Drop cached site snapshots so the next paint reads the fresh file. */
-    function dropSiteCache() {
-      try {
-        if (window.GT_API && window.GT_API.clearSiteCache)
-          window.GT_API.clearSiteCache();
-      } catch {}
-    }
-
-    const offerDel = $("offer-video-delete");
-    if (offerDel)
-      offerDel.addEventListener("click", async () => {
-        const saveBtn = offerForm
-          ? offerForm.querySelector("button[type=submit]")
-          : $("save-all-btn");
-        offerDel.disabled = true;
-        if (saveBtn) saveBtn.disabled = true;
-        try {
-          ensureShape();
-          SITE.offerSection = SITE.offerSection || {};
-          keepEmpty(SITE.offerSection, "videoUrl");
-          clearMediaSlot("offerVideo", "offer-video-upload", "offer");
-          unlockSlotAfterDelete("offerVideo");
-          dropSiteCache();
-          await autoSave("Offer video deleted.");
-        } catch (err) {
-          note(
-            "Delete failed: " + (err && err.message ? err.message : err),
-            true,
-          );
-        } finally {
-          offerDel.disabled = false;
-          if (saveBtn) saveBtn.disabled = false;
-        }
-      });
-
-    const mediaDeletes = {
-      "media-hero-delete": {
-        key: "mediaHero",
-        previewKey: "mediaHero",
-        inputId: "media-hero-upload",
-        clear: () => {
-          ensureShape();
-          keepEmpty(SITE.hero, "backgroundImage");
-        },
-        label: "Hero photo deleted.",
-      },
-      "media-about-delete": {
-        key: "mediaAbout",
-        previewKey: "mediaAbout",
-        inputId: "media-about-upload",
-        clear: () => {
-          ensureShape();
-          keepEmpty(SITE.aboutUs, "rightImage");
-        },
-        label: "About image deleted.",
-      },
-      "media-testi-delete": {
-        key: "mediaTesti",
-        previewKey: "mediaTesti",
-        inputId: "media-testi-upload",
-        clear: () => {
-          ensureShape();
-          SITE.testimonials.featuredVideo =
-            SITE.testimonials.featuredVideo || {};
-          keepEmpty(SITE.testimonials.featuredVideo, "image");
-        },
-        label: "Testimonial image deleted.",
-      },
-    };
-    Object.keys(mediaDeletes).forEach((id) => {
-      const btn = $(id);
-      if (!btn) return;
-      btn.addEventListener("click", async () => {
-        const d = mediaDeletes[id];
-        const saveBtn = mediaForm
-          ? mediaForm.querySelector("button[type=submit]")
-          : $("save-all-btn");
-        btn.disabled = true;
-        if (saveBtn) saveBtn.disabled = true;
-        try {
-          ensureShape();
-          d.clear();
-          clearMediaSlot(d.key, d.inputId, d.previewKey);
-          unlockSlotAfterDelete(d.key);
-          dropSiteCache();
-          await autoSave(d.label);
-        } catch (err) {
-          note(
-            "Delete failed: " + (err && err.message ? err.message : err),
-            true,
-          );
-        } finally {
+    /* Keep Delete / file selection / Save re-enabled once a delete finishes,
+       even if the publish step fails, so a new file can be picked right away. */
+    ["offer-form", "media-form"].forEach((formId) => {
+      const form = $(formId);
+      if (!form) return;
+      form.addEventListener("gt:slot-unlocked", () => {
+        const submit = form.querySelector("button[type=submit]");
+        if (submit) submit.disabled = false;
+        form.querySelectorAll(".slot-delete-btn").forEach((btn) => {
           btn.disabled = false;
-          if (saveBtn) saveBtn.disabled = false;
-        }
+        });
+        form.querySelectorAll("input[type=file]").forEach((inp) => {
+          inp.disabled = false;
+        });
       });
     });
 
