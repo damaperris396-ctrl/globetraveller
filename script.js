@@ -108,6 +108,15 @@
             ? res.data.hero.backgroundImage.trim()
             : "";
         applyHeroImage(nextHero);
+        /* Hero background video is driven only from data.hero.backgroundVideo
+           and only inside the hero wrapper (never the footer). */
+        const nextHeroVideo =
+          res.data.hero && typeof res.data.hero.backgroundVideo === "string"
+            ? res.data.hero.backgroundVideo.trim()
+            : res.data.hero && res.data.hero.videoUrl
+              ? String(res.data.hero.videoUrl).trim()
+              : "";
+        applyHeroVideo(nextHeroVideo);
         if (JSON.stringify(res.data) !== JSON.stringify(cached || seed)) {
           paintSections(res.data, { skipHeroImage: true });
         }
@@ -280,12 +289,41 @@
     window.__gtInitialHeroBg = heroImg;
   }
 
+  /* Hero background video (data.hero.backgroundVideo) lives strictly inside
+     #hero-wrapper. Empty/deleted video: drop src and hide. The hero PHOTO
+     (.hero-crawl-img / --gt-hero-bg) is managed separately by applyHeroImage. */
+  function applyHeroVideo(src) {
+    const wrapper = document.getElementById("hero-wrapper");
+    if (!wrapper) return;
+    const video = wrapper.querySelector(".hero-crawl-video");
+    if (!video) return;
+    const value = String(src == null ? "" : src).trim();
+    if (!value) {
+      if (video.getAttribute("src")) {
+        video.removeAttribute("src");
+        try {
+          video.load();
+        } catch (e) {}
+      }
+      video.hidden = true;
+      return;
+    }
+    if (video.getAttribute("src") !== value) video.src = value;
+    video.hidden = false;
+    try {
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+
   function setupHeroSection(heroData, applyImage) {
     if (!heroData) {
       if (applyImage !== false) applyHeroImage(readCachedHeroUrl());
+      applyHeroVideo("");
       return;
     }
     if (applyImage !== false) applyHeroImage(heroData.backgroundImage);
+    applyHeroVideo(heroData.backgroundVideo);
     const badge = document.querySelector("#hero-badge .badge-text");
     if (badge && heroData.badgeText)
       badge.textContent = heroData.badgeText;
@@ -1305,6 +1343,14 @@
       const rating = String(item.rating || "")
         .replace(/rating$/i, "")
         .trim();
+      const arrowsHtml = imgs.length > 1
+        ? '<button type="button" class="carousel-arrow carousel-prev" data-car="' +
+          escapeAttr(item.id) +
+          '" aria-label="Previous photo"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>' +
+          '<button type="button" class="carousel-arrow carousel-next" data-car="' +
+          escapeAttr(item.id) +
+          '" aria-label="Next photo"><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>'
+        : "";
       card.innerHTML =
         '<div class="dest-img-container">' +
         '<button type="button" class="save-btn" aria-label="Save to wishlist"><span class="material-symbols-rounded" aria-hidden="true">favorite</span></button>' +
@@ -1313,6 +1359,7 @@
         '">' +
         slidesHtml +
         "</div>" +
+        arrowsHtml +
         '<div class="carousel-dots" id="dots-' +
         escapeAttr(item.id) +
         '">' +
@@ -1406,6 +1453,29 @@
         const target = Math.min(w * i, carousel.scrollWidth - w);
         dots.forEach((d, j) => d.classList.toggle("active", j === i));
         carousel.scrollTo({ left: target, behavior: "smooth" });
+      });
+    });
+    /* Prev/next arrows step one photo with wrap-around. Delegated once per
+       container (no layout reads on scroll; offsetWidth only on click). */
+    const arrows = carousel.parentElement
+      ? carousel.parentElement.querySelectorAll(".carousel-arrow")
+      : [];
+    arrows.forEach((arrow) => {
+      arrow.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const w = carousel.offsetWidth || 1;
+        const max = Math.max(0, w * (slideCount - 1));
+        const cur = Math.round(carousel.scrollLeft / w);
+        const nextIsBack = arrow.classList.contains("carousel-prev");
+        let idx = nextIsBack ? cur - 1 : cur + 1;
+        if (idx < 0) idx = slideCount - 1;
+        if (idx >= slideCount) idx = 0;
+        dots.forEach((d, j) => d.classList.toggle("active", j === idx));
+        carousel.scrollTo({
+          left: Math.min(w * idx, max),
+          behavior: "smooth",
+        });
       });
     });
     const timer = setInterval(() => {

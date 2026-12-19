@@ -45,6 +45,7 @@
 html {
     scroll-behavior: smooth;
     font-size: 16px;
+    overflow-x: clip;
 }
 
 body {
@@ -52,7 +53,7 @@ body {
     background-color: var(--bg-primary);
     color: var(--text-main);
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -1723,7 +1724,7 @@ h4 {
 .dest-img-container {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 0.82;
+    aspect-ratio: 4 / 3;
     border-radius: var(--radius-lg);
     overflow: hidden;
     margin-bottom: 18px;
@@ -1754,7 +1755,41 @@ h4 {
     height: 100%;
     object-fit: cover;
     scroll-snap-align: start;
+    opacity: 1;
     user-select: none;
+}
+
+/* Prev / next photo arrows (only rendered when a card has 2+ photos). */
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--radius-full);
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+.carousel-arrow:hover {
+    background: rgba(0, 0, 0, 0.55);
+}
+.carousel-arrow .material-symbols-rounded {
+    font-size: 22px;
+}
+.carousel-arrow.carousel-prev {
+    left: 10px;
+}
+.carousel-arrow.carousel-next {
+    right: 10px;
 }
 
 .save-btn {
@@ -2455,8 +2490,10 @@ h4 {
 .author-avatar {
     width: 44px;
     height: 44px;
-    border-radius: var(--radius-md);
+    border-radius: 50%;
     object-fit: cover;
+    flex: 0 0 44px;
+    display: block;
 }
 .author-name {
     font-family: var(--font-body);
@@ -2998,7 +3035,7 @@ h4 {
 .trust-badge .material-symbols-rounded{font-size:1.05rem}
 .affiliate-disclosure{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:.82rem;margin-top:16px;color:#57534e;line-height:1.6;max-width:560px}
 .affiliate-disclosure strong{color:#92400e}
-.deal-book-btn{display:inline-block;margin-top:12px;background:#fff;color:#111;border-radius:999px;padding:9px 20px;font-weight:700;text-decoration:none;font-size:.85rem;transition:transform .25s ease}
+.deal-book-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;background:#fff;color:#111;border-radius:999px;padding:9px 20px;font-weight:700;text-decoration:none;font-size:.85rem;transition:transform .25s ease}
 .deal-book-btn:hover{transform:translateY(-2px)}
 .deal-card{position:relative;overflow:hidden}
 .dest-desc{font-size:.88rem;color:#555;margin:8px 0 0;line-height:1.6}
@@ -5094,11 +5131,12 @@ video {
 }
 html {
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 @media (max-width: 768px) {
     html,
     body {
-        overflow-x: hidden;
+        overflow-x: clip;
     }
     .hero-wrapper,
     .hero-section,
@@ -5185,8 +5223,27 @@ html {
     max-width: none;
     object-fit: cover;
     object-position: center;
+    opacity: 1;
     z-index: 0;
     pointer-events: none;
+}
+/* Hero background video: same absolute cover layer as the hero photo, only
+   shown when data.hero.backgroundVideo holds a URL. */
+.hero-crawl-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 50% 42%;
+    z-index: 0;
+    pointer-events: none;
+}
+.hero-crawl-video:not([src]),
+.hero-crawl-video[src=""],
+.hero-crawl-video[hidden] {
+    display: none !important;
 }
 .deal-card > .deal-top,
 .deal-card > .deal-bottom {
