@@ -26,6 +26,9 @@
     adults: 2,
     children: 0,
   };
+  /* Hero paint state: declared before boot() runs (TDZ safety) so the very
+     first synchronous applyHeroImage() call can update it. */
+  let heroPaintToken = 0;
 
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", boot);
@@ -50,9 +53,12 @@
     initNavCta();
     initLoginModal();
 
-    function paintSections(site) {
+    function paintSections(site, opts) {
       SITE = site || {};
-      setupHeroSection(SITE.hero);
+      /* applyHeroFromData=false for the bundled data.json seed: the seed's
+         hero URL is never painted; only the cached value (head script) or the
+         fresh data/site.json decides the hero photo. */
+      setupHeroSection(SITE.hero, !(opts && opts.skipHeroImage));
       setupWhoWeAreSection(SITE.whoWeAre);
       setupAchievementsSection(SITE.achievements);
       setupDealsSection(SITE.deals);
@@ -63,12 +69,17 @@
       setupFooterSection(SITE.footer);
     }
 
-    /* Zero old-photo flash: paint the cached site snapshot FIRST (repeat
-       visits match the latest saved media before any network wait), then
-       fetch the fresh data/site.json and repaint only if it differs. */
+    /* Zero old-photo flash: the head script already painted the cached hero
+       URL. Paint the cached site snapshot FIRST (repeat visits match the
+       latest saved media before any network wait), then fetch the fresh
+       data/site.json and repaint only if it differs. */
     const cached = window.GT && window.GT.getCachedSite ? window.GT.getCachedSite() : null;
     if (cached && typeof cached === "object") {
       paintSections(cached);
+    } else {
+      /* First-ever visit with no cache yet: show the deep backdrop tone and
+         wait for data/site.json instead of painting a hardcoded old photo. */
+      applyHeroImage("");
     }
 
     let seed = null;
@@ -76,7 +87,7 @@
       const r = await fetch("data.json", { cache: "no-store" });
       if (r.ok) seed = await r.json();
     } catch {}
-    if (!cached) paintSections(seed || {});
+    if (!cached) paintSections(seed || {}, { skipHeroImage: true });
     if (document.querySelector("#hero-badge .badge-text"))
       document.querySelector("#hero-badge .badge-text").textContent =
         ((cached || seed) && (cached || seed).hero && (cached || seed).hero.badgeText) ||
@@ -88,12 +99,18 @@
         window.GT && window.GT.loadSiteData
           ? await window.GT.loadSiteData()
           : null;
-      if (
-        res &&
-        res.data &&
-        JSON.stringify(res.data) !== JSON.stringify(cached || seed)
-      ) {
-        paintSections(res.data);
+      if (res && res.data) {
+        /* Persist the hero URL from the fresh data/site.json immediately: ""
+           keeps the hero hidden, a new URL is saved for the next zero-blink
+           reload. Then repaint every section only when the data changed. */
+        const nextHero =
+          res.data.hero && typeof res.data.hero.backgroundImage === "string"
+            ? res.data.hero.backgroundImage.trim()
+            : "";
+        applyHeroImage(nextHero);
+        if (JSON.stringify(res.data) !== JSON.stringify(cached || seed)) {
+          paintSections(res.data, { skipHeroImage: true });
+        }
       }
     } catch (e) {
       console.warn("Content refresh skipped:", e);
@@ -142,60 +159,133 @@
         updatePill(link);
       });
     });
-    window.addEventListener("resize", () =>
-      updatePill(document.querySelector(".nav-link.active")),
+    let pillRaf = 0;
+    window.addEventListener(
+      "resize",
+      () => {
+        if (pillRaf) return;
+        pillRaf = requestAnimationFrame(() => {
+          pillRaf = 0;
+          updatePill(document.querySelector(".nav-link.active"));
+        });
+      },
+      { passive: true },
     );
   }
 
   /* ---------------- HERO ---------------- */
-  const DEFAULT_HERO_SRC = "./images/hero.webp";
+  /* The hero photo URL is persisted in localStorage ("gt_hero_bg_cache") on
+     every data/site.json load (and "" when the admin deletes it) so the
+     synchronous head script can paint the exact same URL through the
+     --gt-hero-bg custom property before first paint on the next reload. */
+  const HERO_CACHE_KEY = "gt_hero_bg_cache";
+  const HERO_CSS_VAR = "--gt-hero-bg";
+
+  function readCachedHeroUrl() {
+    try {
+      const url = (localStorage.getItem(HERO_CACHE_KEY) || "").trim();
+      return url;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function storeCachedHeroUrl(url) {
+    try {
+      localStorage.setItem(HERO_CACHE_KEY, String(url || ""));
+    } catch (e) {}
+  }
+
+  function setHeroCssVar(url) {
+    try {
+      document.documentElement.style.setProperty(
+        HERO_CSS_VAR,
+        url ? "url(" + JSON.stringify(url) + ")" : "none",
+      );
+    } catch (e) {}
+  }
+
+  /* Remove any stale ./images/hero.* preload link so the browser stops
+     downloading a deleted or replaced hero file. No-op when none exists. */
+  function dropStaleHeroPreload() {
+    document
+      .querySelectorAll('link[rel="preload"][as="image"]')
+      .forEach((link) => {
+        const href = link.getAttribute("href") || "";
+        if (/\/images\/hero\.[a-z0-9]+(\?|#|$)/i.test(href)) link.remove();
+      });
+  }
+
+  function hideHeroPhoto(crawlImg) {
+    setHeroCssVar("");
+    dropStaleHeroPreload();
+    if (crawlImg) {
+      crawlImg.removeAttribute("src");
+      crawlImg.hidden = true;
+    }
+  }
 
   function applyHeroImage(src) {
     const wrapper = document.getElementById("hero-wrapper");
     if (!wrapper) return;
     const crawlImg = wrapper.querySelector(".hero-crawl-img");
-    /* Explicitly deleted hero photo (empty string in data/site.json):
-       remove the photo instead of falling back to a cached/default image. */
-    if (src === "") {
-      wrapper.style.backgroundImage = "none";
-      if (crawlImg) {
-        crawlImg.removeAttribute("src");
-        crawlImg.style.display = "none";
-      }
+    const value = String(src == null ? "" : src).trim();
+    /* Save the exact string ("" for deleted, URL for uploaded) so the next
+       reload paints zero-blink from the head script's cached value. */
+    storeCachedHeroUrl(value);
+    const token = ++heroPaintToken;
+    /* Explicitly deleted hero photo (empty string in data/site.json): remove
+       the photo entirely instead of falling back to a stale/default image. */
+    if (!value) {
+      hideHeroPhoto(crawlImg);
       return;
     }
-    if (crawlImg) crawlImg.style.display = "";
-    const value = String(src || "").trim() || DEFAULT_HERO_SRC;
     const original = value;
     let heroImg = /\.(jpe?g|png)$/i.test(original)
       ? original.replace(/\.(jpe?g|png)$/i, ".webp")
       : original;
-    const probe = new Image();
-    probe.onload = () => {
-      wrapper.style.backgroundImage = "url('" + heroImg + "')";
-      if (crawlImg) crawlImg.src = heroImg;
-      if (crawlImg && probe.naturalWidth && probe.naturalHeight) {
-        crawlImg.setAttribute("width", String(probe.naturalWidth));
-        crawlImg.setAttribute("height", String(probe.naturalHeight));
+    /* Already painted with this exact URL (by the head script via
+       --gt-hero-bg, or by an earlier pass): only sync the crawl img, no
+       visual change, no flicker. */
+    const painted =
+      window.__gtInitialHeroBg === heroImg ||
+      window.__gtInitialHeroBg === value ||
+      (document.documentElement.style.getPropertyValue(HERO_CSS_VAR) || "").indexOf(heroImg) !== -1;
+    if (painted) {
+      if (crawlImg && crawlImg.getAttribute("src") !== heroImg) {
+        crawlImg.hidden = false;
+        crawlImg.src = heroImg;
       }
-    };
-    probe.onerror = () => {
-      if (heroImg !== original) {
-        heroImg = original;
-        wrapper.style.backgroundImage = "url('" + heroImg + "')";
-        if (crawlImg) crawlImg.src = heroImg;
-      } else if (value !== DEFAULT_HERO_SRC) {
-        /* Saved URL failed (e.g. offline) — fall back to the bundled default. */
-        wrapper.style.backgroundImage = "url('" + DEFAULT_HERO_SRC + "')";
-        if (crawlImg) crawlImg.src = DEFAULT_HERO_SRC;
-      }
-    };
-    probe.src = heroImg;
+      storeCachedHeroUrl(value);
+      window.__gtInitialHeroBg = heroImg;
+      return;
+    }
+    setHeroCssVar(heroImg);
+    dropStaleHeroPreload();
+    if (crawlImg) {
+      crawlImg.hidden = false;
+      crawlImg.src = heroImg;
+    }
+    /* If the .jpg/.png fallback fails, retry the exact original URL. */
+    if (heroImg !== original) {
+      const probe = new Image();
+      probe.decoding = "async";
+      probe.onerror = () => {
+        if (token !== heroPaintToken) return;
+        setHeroCssVar(original);
+        if (crawlImg) crawlImg.src = original;
+      };
+      probe.src = heroImg;
+    }
+    window.__gtInitialHeroBg = heroImg;
   }
 
-  function setupHeroSection(heroData) {
-    if (!heroData) return;
-    applyHeroImage(heroData.backgroundImage);
+  function setupHeroSection(heroData, applyImage) {
+    if (!heroData) {
+      if (applyImage !== false) applyHeroImage(readCachedHeroUrl());
+      return;
+    }
+    if (applyImage !== false) applyHeroImage(heroData.backgroundImage);
     const badge = document.querySelector("#hero-badge .badge-text");
     if (badge && heroData.badgeText)
       badge.textContent = heroData.badgeText;
@@ -221,6 +311,11 @@
   function initTabSlider() {
     const tabBtns = document.querySelectorAll(".tab-btn");
     const pill = document.querySelector(".tab-active-pill");
+    if (!tabBtns.length || tabBtns[0].__gtTabBound) {
+      if (pill) setTimeout(() => update(document.querySelector(".tab-btn.active")), 100);
+      return;
+    }
+    tabBtns[0].__gtTabBound = true;
     function update(active) {
       if (!active || !pill) return;
       pill.style.width = active.offsetWidth + "px";
@@ -240,8 +335,17 @@
         update(tab);
       });
     });
-    window.addEventListener("resize", () =>
-      update(document.querySelector(".tab-btn.active")),
+    let resizeRaf = 0;
+    window.addEventListener(
+      "resize",
+      () => {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = 0;
+          update(document.querySelector(".tab-btn.active"));
+        });
+      },
+      { passive: true },
     );
     const active = document.querySelector(".tab-btn.active");
     if (active) heroState.tab = active.getAttribute("data-tab") || "holiday";
@@ -249,7 +353,8 @@
 
   function initPlaceholderAnimation() {
     const input = document.getElementById("destination-input");
-    if (!input) return;
+    if (!input || input.__gtTypeBound) return;
+    input.__gtTypeBound = true;
     if (
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -292,7 +397,8 @@
     const retText = document.getElementById("checkout-text");
     const depTrigger = document.getElementById("checkin-trigger");
     const retTrigger = document.getElementById("checkout-trigger");
-    if (!dep || !ret) return;
+    if (!dep || !ret || dep.__gtDateBound) return;
+    dep.__gtDateBound = true;
 
     const todayISO = toISODate(new Date());
     dep.min = todayISO;
@@ -399,7 +505,8 @@
     const popup = document.getElementById("guest-popup");
     const applyBtn = document.getElementById("apply-guests");
     const textDisplay = document.getElementById("guests-text");
-    if (!trigger || !popup) return;
+    if (!trigger || !popup || trigger.__gtGuestsBound) return;
+    trigger.__gtGuestsBound = true;
     let adults = 2,
       children = 0;
     const adultCount = document.getElementById("adult-count");
@@ -497,7 +604,8 @@
   }
   function initHeroSearch() {
     const form = document.getElementById("hero-search-form");
-    if (!form) return;
+    if (!form || form.__gtSearchBound) return;
+    form.__gtSearchBound = true;
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (
@@ -1259,13 +1367,16 @@
   }
 
   function initCategoryFilters() {
-    const filterBtns = document.querySelectorAll("#dest-filters .filter-badge");
-    filterBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        filterBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderDestinations(btn.getAttribute("data-filter"));
-      });
+    const wrap = document.getElementById("dest-filters");
+    if (!wrap || wrap.__gtFilterBound) return;
+    wrap.__gtFilterBound = true;
+    /* One delegated listener instead of one per pill. */
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest ? e.target.closest(".filter-badge") : null;
+      if (!btn) return;
+      wrap.querySelectorAll(".filter-badge").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderDestinations(btn.getAttribute("data-filter"));
     });
   }
 
@@ -1522,21 +1633,42 @@
     let current = -1,
       flipTimer = null,
       rafId = 0;
+    /* Layout metrics are measured ONCE here and on debounced resize, never in
+       the scroll handler, so scrolling does no layout reads (zero jank). */
+    let metrics = { top: 0, height: 0, vh: 0 };
+    function measureOffer() {
+      const rect = timeline.getBoundingClientRect();
+      metrics = {
+        top: rect.top + window.scrollY,
+        height: rect.height,
+        vh: window.innerHeight,
+      };
+    }
+    measureOffer();
+    let resizeTimer = 0;
+    window.addEventListener(
+      "resize",
+      () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(measureOffer, 150);
+      },
+      { passive: true },
+    );
     /* Throttle to one update per animation frame: rapid scrolling never queues
        layout work faster than the screen can paint. */
     function onOfferScroll() {
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
         rafId = 0;
-        const rect = timeline.getBoundingClientRect();
-        const pinStart = (window.innerHeight - 720) / 2;
-        const scrollDistance = rect.height - 720;
+        const pinStart = (metrics.vh - 720) / 2;
+        const scrollDistance = metrics.height - 720;
         if (scrollDistance <= 0) return;
-        let progress = (pinStart - rect.top) / scrollDistance;
+        const viewportTop = metrics.top - window.scrollY;
+        let progress = (pinStart - viewportTop) / scrollDistance;
         progress = Math.max(0, Math.min(1, progress));
         const startHeight = 720,
-          targetHeight = window.innerHeight;
-        const startTop = (window.innerHeight - 720) / 2,
+          targetHeight = metrics.vh;
+        const startTop = (metrics.vh - 720) / 2,
           targetTop = 0;
         let newHeight = targetHeight,
           newTop = targetTop;

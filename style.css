@@ -807,9 +807,12 @@ h4 {
     position: relative;
     width: 100%;
     min-height: 100vh;
-    /* Default hero image so the preloaded LCP file paints immediately, before
-       the data store answers. script.js swaps it only if the admin changes it. */
-    background-image: url("./images/hero.webp");
+    /* No hardcoded hero photo on first paint: the deep backdrop tone shows
+       until the cached/published URL from data/site.json is applied (zero
+       blink). --gt-hero-bg is set by the inline head script from the cached
+       URL and updated by script.js; none or empty keeps the hero muted. */
+    background-color: #0b1220;
+    background-image: var(--gt-hero-bg, none);
     background-size: cover;
     background-position: 50% 42%;
     background-repeat: no-repeat;
@@ -817,13 +820,8 @@ h4 {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    transition: background-image 0.5s ease;
     z-index: 10;
     overflow: hidden;
-    -webkit-transition: background-image 0.5s ease;
-    -moz-transition:background-image 0.5s ease ;
-    -ms-transition:background-image 0.5s ease;
-    -o-transition:background-image 0.5s ease ;
     padding-top: 140px; /* clears fixed navbar on all viewports */
 }
 .hero-wrapper::before {  
@@ -2046,6 +2044,7 @@ h4 {
 
 .about-img-box {
     position: relative;
+    display: block;
     width: 100%;
     height: 100%;
     min-height: 520px;
@@ -2060,18 +2059,29 @@ h4 {
     object-fit: cover;
     display: block;
 }
-/* Center Floating Statistics Widgets Wrapper */
+/* Both overlay cards sit ON TOP of the About Us photo as ONE centered stack
+   (Traveller rating above Featured stay with a clean 12px gap). Width is
+   min(86%, 290px) with box-sizing: border-box so they never clip the photo
+   edges or cause sideways overflow on 320px phones. */
 .about-stat-overlay {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 86%;
-    max-width: 400px;
+    z-index: 2;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    z-index: 5;
+    align-items: center;
+    gap: 12px;
+    width: min(86%, 290px);
+    box-sizing: border-box;
+    pointer-events: none;
+}
+.about-stat-overlay .stats-widget {
+    width: 100%;
+    max-width: 290px;
+    box-sizing: border-box;
+    pointer-events: auto;
 }
 /* White Floating Statistics Widgets  */
 .stats-widget {
@@ -2938,10 +2948,6 @@ h4 {
 
     .about-title {
         font-size: 2.2rem;
-    }
-
-    .about-stat-overlay {
-        width: 92%;
     }
 
     .testi-title {
@@ -4987,22 +4993,6 @@ body.has-glass-nav .site-header .nav-link:hover {
         min-width: 0;
         box-sizing: border-box;
     }
-    .about-stats-overlay {
-        position: static;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        width: 100%;
-        margin-top: 12px;
-        transform: none;
-    }
-    .stats-widget {
-        position: static;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        transform: none;
-    }
     .trust-badges {
         flex-wrap: wrap;
         gap: 8px;
@@ -5176,6 +5166,13 @@ html {
     z-index: 0;
     pointer-events: none;
 }
+/* Empty src (before the hero URL resolves, or after an admin delete) never
+   paints a broken image icon or a stale default photo. */
+.hero-crawl-img:not([src]),
+.hero-crawl-img[src=""],
+.hero-crawl-img[hidden] {
+    display: none !important;
+}
 .hero-wrapper > .main-content {
     position: relative;
     z-index: 2;
@@ -5310,9 +5307,71 @@ html {
         aspect-ratio: 4 / 3;
         min-height: 0;
     }
+    /* Narrow phones: the 4:3 crop is shorter than the two stacked overlay
+       cards, so give the photo a little more height to prevent any clipping
+       of the centered Traveller rating + Featured stay cards. */
+    @media (max-width: 360px) {
+        .about-img-box {
+            aspect-ratio: 4 / 3.4;
+        }
+    }
     .testi-video-card {
         aspect-ratio: 4 / 5;
         min-height: 0;
+    }
+    /* Phone: keep both overlay cards compact so the centered stack fits
+       inside the 4:3 photo (216px tall at 320px wide) with zero clipping. */
+    .about-stat-overlay {
+        gap: 12px;
+    }
+    .about-stat-overlay {
+        gap: 12px;
+    }
+    .about-stat-overlay .stats-widget {
+        padding: 7px 12px;
+    }
+    .about-stat-overlay .widget-header-text {
+        font-size: 0.74rem;
+        margin-bottom: 3px;
+    }
+    .about-stat-overlay .widget-circle-icon {
+        width: 26px;
+        height: 26px;
+    }
+    .about-stat-overlay .widget-circle-icon .material-symbols-rounded {
+        font-size: 1rem;
+    }
+    .about-stat-overlay .widget-val-group {
+        gap: 8px;
+    }
+    .about-stat-overlay .stat-sub {
+        font-size: 0.64rem;
+    }
+    .about-stat-overlay .stat-main {
+        font-size: 1rem;
+    }
+    .about-stat-overlay .graph-info {
+        font-size: 0.64rem;
+        margin-bottom: 0;
+    }
+    .about-stat-overlay .sparkline-svg {
+        width: 64px;
+        height: 14px;
+    }
+    .about-stat-overlay .prop-thumb {
+        width: 38px;
+        height: 32px;
+    }
+    .about-stat-overlay .widget-property-row {
+        gap: 8px;
+    }
+    .about-stat-overlay .prop-meta {
+        font-size: 0.62rem;
+        margin-bottom: 2px;
+    }
+    .about-stat-overlay .prop-price,
+    .about-stat-overlay .prop-rev {
+        font-size: 0.78rem;
     }
 }
 /* ==========================================================================
@@ -5324,6 +5383,7 @@ html {
 @media (max-width: 768px) {
     .hero-wrapper {
         background-color: #0b1220;
+        background-image: var(--gt-hero-bg, none);
         background-size: cover;
         background-position: 50% 42%;
         background-repeat: no-repeat;
@@ -5360,7 +5420,10 @@ html {
 .dest-card,
 .review-card,
 .about-card,
-.testi-video-card {
+.testi-video-card,
+.achievement-card,
+.faq-item,
+.stats-widget {
     contain: layout paint style;
 }
 
@@ -5371,7 +5434,8 @@ html {
     .deal-duration,
     .stats-widget,
     .play-btn,
-    .offer-dot {
+    .offer-dot,
+    .dest-card .save-btn {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
     }

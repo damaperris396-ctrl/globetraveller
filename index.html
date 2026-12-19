@@ -62,14 +62,27 @@
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
     />
 
-    <!-- Preload the hero LCP image so it starts downloading with the HTML -->
-    <link
-      rel="preload"
-      as="image"
-      href="./images/hero.webp"
-      type="image/webp"
-      fetchpriority="high"
-    />
+    <!-- Zero-blink hero: paint the cached background URL (saved by script.js
+         whenever data/site.json loads or clears) before first paint instead of
+         a hardcoded default photo. An empty cached value keeps the hero muted. -->
+    <script>
+      (function () {
+        var cached = "";
+        try {
+          cached = localStorage.getItem("gt_hero_bg_cache") || "";
+          cached = cached.trim();
+        } catch (e) {
+          cached = "";
+        }
+        var isUrl =
+          cached && (/^(https?:)?\/\//i.test(cached) || /^(\.?\/|images\/)/i.test(cached));
+        window.__gtInitialHeroBg = isUrl ? cached : "";
+        document.documentElement.style.setProperty(
+          "--gt-hero-bg",
+          isUrl ? "url(" + JSON.stringify(cached) + ")" : "none",
+        );
+      })();
+    </script>
 
     <link rel="stylesheet" href="style.css" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -312,16 +325,18 @@
     <!-- ==================== HERO SECTION START ==================== -->
 
     <div class="hero-wrapper" id="hero-wrapper">
-      <!-- Crawlable hero photo (Google Images); visually behind the overlay -->
+      <!-- Crawlable hero photo (Google Images); src is filled in only from the
+           cached/published data/site.json URL so the old default photo never
+           paints first. The deep backdrop tone shows until the URL resolves. -->
       <img
         class="hero-crawl-img"
-        src="./images/hero.webp"
         alt="Oceanfront beach villa and turquoise lagoon in Diani Beach, Kenya"
         width="1600"
         height="1066"
         loading="eager"
         fetchpriority="high"
         decoding="async"
+        hidden
       />
       <main class="main-content">
         <section class="hero-section" aria-labelledby="hero-title">
@@ -825,8 +840,10 @@
                 decoding="async"
               />
 
-              <!-- Floating trust overlay (authentic travel highlights) -->
-              <div class="about-stats-overlay">
+              <!-- Floating trust overlay: both cards sit ON TOP of the About
+                   Us photo, horizontally centered (upper-middle rating, lower-
+                   middle featured stay) on phone and laptop. -->
+              <div class="about-stat-overlay">
                 <!-- Widget 1: rating highlight -->
                 <div class="stats-widget widget-top">
                   <div class="widget-header-text">Traveller rating</div>
