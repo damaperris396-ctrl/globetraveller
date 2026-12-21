@@ -119,11 +119,16 @@
   }
   function applyOfferMedia(media) {
     var img = $("#offer-image"), vid = $("#offer-video");
-    if (img && media.image) { img.src = media.image; img.hidden = false; }
+    media = media || {};
+    var image = String(media.image || "").trim();
+    if (img) {
+      if (image) { img.src = safeUrl(image); img.hidden = false; }
+      else { img.hidden = true; img.removeAttribute("src"); }
+    }
     if (vid) {
       var v = String(media.videoUrl || "").trim();
-      if (v) { vid.hidden = false; vid.src = v; vid.load(); var p = vid.play(); if (p && p.catch) p.catch(function () { }); }
-      else { vid.hidden = true; vid.pause(); vid.removeAttribute("src"); }
+      if (v) { vid.hidden = false; vid.src = safeUrl(v); vid.load(); var p = vid.play(); if (p && p.catch) p.catch(function () { }); }
+      else { vid.hidden = true; vid.pause(); vid.removeAttribute("src"); vid.load(); }
     }
   }
 
@@ -167,13 +172,14 @@
     if (!grid || !Array.isArray(d.deals)) return;
     grid.innerHTML = d.deals.map(function (deal, i) {
       var extra = i >= 2 ? " is-extra" : "";
+      var dealUrl = deal.url || (d.hero && d.hero.affiliateHoliday);
       return '<article class="gt-deal' + extra + '">' +
         '<img class="gt-deal-bg" src="' + escapeHtml(safeUrl(deal.bgImage)) + '" width="1200" height="675" alt="' + escapeHtml(textNoMarks(deal.tagline) + " travel deal") + '" loading="lazy" decoding="async">' +
         '<span class="gt-deal-tag">' + escapeHtml(textNoMarks(deal.tagline)) + "</span>" +
         "<h3><span>" + escapeHtml(textNoMarks(deal.discount)) + "</span> Off</h3>" +
         '<p class="gt-deal-valid">' + escapeHtml(textNoMarks(deal.validity)) + "</p>" +
         '<p class="gt-deal-desc">' + escapeHtml(textNoMarks(deal.description)) + "</p>" +
-        '<a class="gt-deal-link" href="' + escapeHtml(safeUrl(deal.url)) + '" target="_blank" rel="sponsored noopener noreferrer">Book Now</a>' +
+        '<a class="gt-deal-link" href="' + escapeHtml(safeUrl(dealUrl)) + '" target="_blank" rel="sponsored noopener noreferrer">Book Now</a>' +
         "</article>";
     }).join("");
     grid.classList.toggle("is-open", state.dealsOpen);
@@ -181,6 +187,7 @@
   function renderDestinations(d) {
     var grid = $("#dest-grid");
     if (!grid || !Array.isArray(d.destinations)) return;
+    $$(".gt-slides", grid).forEach(clearAutoSlider);
     grid.innerHTML = d.destinations.map(function (dc) {
       var imgs = Array.isArray(dc.images) ? dc.images : [];
       var alts = Array.isArray(dc.alts) ? dc.alts : [];
@@ -202,7 +209,7 @@
         '<p class="gt-dates"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>' + escapeHtml(textNoMarks(dc.dateRange)) + "</p>" +
         '<p class="gt-note">' + escapeHtml(textNoMarks(dc.inclusionNote)) + "</p>" +
         '<div class="gt-card-foot"><span class="gt-price">' + escapeHtml(textNoMarks(dc.price)) + "<small>per person, indicative</small></span>" +
-        '<a class="gt-btn gt-btn--primary" href="' + escapeHtml(safeUrl(dc.url)) + '" target="_blank" rel="sponsored noopener noreferrer">Book Now</a></div></div></article>';
+        '<a class="gt-btn gt-btn--primary" href="' + escapeHtml(safeUrl(dc.url || (d.hero && d.hero.affiliateHoliday))) + '" target="_blank" rel="sponsored noopener noreferrer">Book Now</a></div></div></article>';
     }).join("");
     filteredStore = {};
     applyCategory(state.category, true);
@@ -301,6 +308,55 @@
     var w = slides.clientWidth || 1;
     var idx = Math.round(slides.scrollLeft / w);
     $$(".gt-dot", card).forEach(function (d, i) { d.classList.toggle("is-active", i === idx); });
+  }
+  var sliderMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function clearAutoSlider(slides) {
+    if (slides._gtAutoTimer) window.clearInterval(slides._gtAutoTimer);
+    slides._gtAutoTimer = 0;
+  }
+  function updateAutoSlider(slides) {
+    var slider = slides.parentNode;
+    var paused = slides._gtAutoPause || {};
+    if (paused.hover || paused.touch || paused.focus || (sliderMotion && sliderMotion.matches) || slides.children.length < 2) {
+      clearAutoSlider(slides);
+      return;
+    }
+    if (slides._gtAutoTimer) return;
+    slides._gtAutoTimer = window.setInterval(function () {
+      var card = slides.closest(".gt-card");
+      if (document.hidden || !card || card.hidden) return;
+      var count = slides.children.length;
+      var current = Math.round(slides.scrollLeft / (slides.clientWidth || 1));
+      slideTo(slides, (current + 1) % count);
+    }, 4000);
+  }
+  function setAutoSliderPause(slides, reason, paused) {
+    slides._gtAutoPause = slides._gtAutoPause || {};
+    slides._gtAutoPause[reason] = paused;
+    updateAutoSlider(slides);
+  }
+  function setupAutoSliders() {
+    $$(".gt-slides").forEach(function (slides) {
+      if (!slides._gtAutoSetup) {
+        var slider = slides.parentNode;
+        slides._gtAutoSetup = true;
+        slider.addEventListener("pointerenter", function () { setAutoSliderPause(slides, "hover", true); });
+        slider.addEventListener("pointerleave", function () { setAutoSliderPause(slides, "hover", false); });
+        slider.addEventListener("touchstart", function () { setAutoSliderPause(slides, "touch", true); }, { passive: true });
+        slider.addEventListener("touchend", function () { setAutoSliderPause(slides, "touch", false); }, { passive: true });
+        slider.addEventListener("touchcancel", function () { setAutoSliderPause(slides, "touch", false); }, { passive: true });
+        slider.addEventListener("focusin", function () { setAutoSliderPause(slides, "focus", true); });
+        slider.addEventListener("focusout", function (event) {
+          if (!slider.contains(event.relatedTarget)) setAutoSliderPause(slides, "focus", false);
+        });
+      }
+      updateAutoSlider(slides);
+    });
+  }
+  if (sliderMotion) {
+    var refreshAutoSliders = function () { $$(".gt-slides").forEach(updateAutoSlider); };
+    if (sliderMotion.addEventListener) sliderMotion.addEventListener("change", refreshAutoSliders);
+    else if (sliderMotion.addListener) sliderMotion.addListener(refreshAutoSliders);
   }
   document.addEventListener("click", function (e) {
     var arrow = e.target.closest ? e.target.closest(".gt-slider-arrow") : null;
@@ -411,14 +467,21 @@
   function setupDeals() {
     var btn = $("#deals-toggle"), grid = $("#deals-grid");
     if (!btn || !grid) return;
-    var count = grid.querySelectorAll(".gt-deal").length;
-    if (count <= 2) { state.dealsOpen = true; grid.classList.add("is-open"); btn.textContent = "Show Less"; btn.setAttribute("aria-expanded", "true"); }
-    btn.addEventListener("click", function () {
-      state.dealsOpen = !state.dealsOpen;
-      grid.classList.toggle("is-open", state.dealsOpen);
-      btn.textContent = state.dealsOpen ? "Show Less" : "See All";
-      btn.setAttribute("aria-expanded", state.dealsOpen ? "true" : "false");
-    });
+    btn.style.display = "inline-flex";
+    btn.style.opacity = "1";
+    btn.style.visibility = "visible";
+    if (!btn._gtDealsSetup) {
+      btn._gtDealsSetup = true;
+      btn.addEventListener("click", function () {
+        state.dealsOpen = !state.dealsOpen;
+        grid.classList.toggle("is-open", state.dealsOpen);
+        btn.textContent = state.dealsOpen ? "Show Less" : "See All";
+        btn.setAttribute("aria-expanded", state.dealsOpen ? "true" : "false");
+      });
+    }
+    grid.classList.toggle("is-open", state.dealsOpen);
+    btn.textContent = state.dealsOpen ? "Show Less" : "See All";
+    btn.setAttribute("aria-expanded", state.dealsOpen ? "true" : "false");
   }
   /* ---------- Contact form ---------- */
   function setMsg(el, msg, ok) {
@@ -596,6 +659,7 @@
     hideCookieBar();
   }
   function setupCookies() {
+    setupAutoSliders();
     if (!isHomePage()) return;
     var current = storageGet("localStorage", COOKIE_KEY);
     if (!current) showCookieBar(); else syncOptionalCookies(current === "accepted");
@@ -663,7 +727,7 @@
     fetch(url, { cache: "no-store" }).then(function (res) { if (!res.ok) throw new Error("no data"); return res.json(); })
       .then(function (d) {
         state.site = d;
-        renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d);
+        renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d); setupAutoSliders();
         var a = d.aboutUs || {};
         setText("#about-title", a.heading); setText("#about-copy", a.copy);
         if (a.rightImage) setImageIn("#about-main-img", a.rightImage, a.rightImageAlt);
@@ -673,7 +737,7 @@
         if (fv.image) setImageIn("#testi-video-bg", fv.image, fv.imageAlt);
         setText("#testi-quote", fv.quote); setText("#testi-author", fv.author); setText("#testi-role", fv.role);
         var o = d.offerSection || {};
-        setText("#offer-label", o.label); setText("#offer-title", o.headline); setText("#offer-discount", o.discountText);
+        setText("#offer-badge", o.label || "Special Offers"); setText("#offer-title", o.headline); setText("#offer-discount", o.discountText);
         var cta = $("#offer-cta-text"), arrow = $("#offer-cta-arrow");
         if (cta) { cta.textContent = o.ctaText || "View Offers"; cta.href = safeUrl(o.ctaUrl); }
         if (arrow) arrow.href = safeUrl(o.ctaUrl);

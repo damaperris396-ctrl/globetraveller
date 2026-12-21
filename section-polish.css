@@ -1,0 +1,36 @@
+.gt-see-all {
+  display: inline-flex;
+  min-height: 44px;
+  opacity: 1;
+  visibility: visible;
+}
+.gt-deal {
+  min-height: 300px;
+  border-radius: 24px;
+}
+.gt-deal-bg { object-fit: cover; }
+.gt-dest-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gt-card {
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  background: #ffffff;
+}
+.gt-slider { aspect-ratio: 4 / 3; }
+.gt-slides { height: 100%; }
+.gt-slide { height: 100%; }
+.gt-heart { top: 12px; right: 12px; }
+.gt-about-overlays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(86%, 290px);
+}
+.gt-offer {
+  min-height: 360px;
+  border-radius: 28px;
+}
+@media (max-width: 768px) {
+  .gt-dest-grid { grid-template-columns: 1fr; }
+}
