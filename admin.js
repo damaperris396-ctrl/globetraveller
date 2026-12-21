@@ -27,7 +27,6 @@
     el.classList.toggle("is-ok", !!ok);
     el.classList.toggle("is-error", !ok && !!msg);
   }
-  function toast(title, text) { alert(title + ": " + text + " (See the status line for details.)"); }
   function showPopup(title, text) {
     var heading = $("#ad-popup-title"), message = $("#ad-popup-text"), p = $("#ad-popup"), ok = $("#ad-popup-ok");
     if (!heading || !message || !p || !ok) {
@@ -235,19 +234,19 @@
     var val = slot.get();
     var preview = val ? (isVideoPath(val) ? '<video src="' + esc(val) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(val) + '" alt="' + esc(slot.label) + ' live preview">') : "";
     var accept = slot.mediaType === "video" ? "video/mp4,video/webm" : slot.mediaType === "mixed" ? "image/*,video/mp4,video/webm" : "image/*";
-    var dropText = slot.mediaType === "video" ? "Drop an MP4 or WebM video here, or use the button below." : slot.mediaType === "image" ? "Drop a WebP, PNG, JPG or AVIF image here, or use the button below." : "Drop an image or MP4/WebM video here, or use the button below.";
+    var dropText = slot.mediaType === "video" ? "Drop an MP4 or WebM video here." : slot.mediaType === "image" ? "Drop a WebP, PNG, JPG or AVIF image here." : "Drop an image or MP4/WebM video here.";
+    var uploadLabel = slot.mediaType === "video" || (slot.mediaType === "mixed" && isVideoPath(val)) ? "Upload Video" : "Upload Photo";
     var disabled = slot.busy ? " disabled" : "";
     return '<div class="ad-item" data-slot="' + esc(key) + '" data-field="' + esc(slot.field) + '">' +
       '<div class="ad-item-head"><strong>' + esc(slot.label) + '</strong><span class="ad-inbox-meta" data-path>' + esc(val || "Empty") + "</span></div>" +
       '<div class="ad-media">' +
       '<div class="ad-media-preview' + (val ? "" : " is-empty") + '" data-preview>' + preview + '</div>' +
       '<div>' +
-      '<label class="ad-label" for="file-' + esc(key) + '">Upload new media</label>' +
-      '<div class="ad-dropzone" data-dropzone tabindex="0">' + dropText + "</div>" +
-      '<input class="ad-input" id="file-' + esc(key) + '" type="file" accept="' + accept + '" data-file' + disabled + ">" +
+      '<div class="ad-dropzone" data-dropzone>' + dropText + "</div>" +
+      '<input class="sr-only" id="file-' + esc(key) + '" type="file" accept="' + accept + '" aria-label="' + uploadLabel + '" data-file' + disabled + ">" +
       '<div class="ad-media-actions">' +
-      '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete' + disabled + '>Delete</button>' +
-      '<button class="ad-btn ad-btn--primary ad-btn--sm" type="button" data-upload' + disabled + '>Upload chosen file</button>' +
+      '<button class="ad-btn ad-btn--primary ad-upload-button" type="button" data-upload' + disabled + '>' + uploadLabel + '</button>' +
+      (val ? '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete' + disabled + '>Delete</button>' : "") +
       '</div>' +
       '<p class="ad-inbox-meta">The preview shows the currently published file. Delete it first to unlock a new upload.</p>' +
       '</div></div></div>';
@@ -350,27 +349,8 @@
       var key = b2.getAttribute("data-slot");
       if (guardedUploadGuard(b2)) return;
       var input = document.querySelector('#file-' + key);
-      if (input && input.files && input.files[0]) handleFile(key, input.files[0]);
-      else showPopup("Media slot", "Choose a file first, then press Upload chosen file.");
+      if (input && !input.disabled) input.click();
     }
-  });
-  document.addEventListener("click", function (e) {
-    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
-    if (!dz) return;
-    var box = dz.closest("[data-slot]");
-    if (!box) return;
-    if (guardedUploadGuard(box)) return;
-    var input = document.querySelector('#file-' + box.getAttribute("data-slot"));
-    if (input) input.click();
-  });
-  document.addEventListener("keydown", function (e) {
-    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
-    if (!dz || (e.key !== "Enter" && e.key !== " ")) return;
-    e.preventDefault();
-    var box = dz.closest("[data-slot]");
-    if (!box || guardedUploadGuard(box)) return;
-    var input = document.querySelector('#file-' + box.getAttribute("data-slot"));
-    if (input) input.click();
   });
   document.addEventListener("change", function (e) {
     var input = e.target.closest ? e.target.closest("[data-file]") : null;
