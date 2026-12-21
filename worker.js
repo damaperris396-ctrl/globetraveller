@@ -47,6 +47,16 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
+function normalizeBase64(value) {
+  const clean = String(value || "").replace(/^data:[^,]*;base64,/i, "").replace(/\s+/g, "");
+  if (!clean || !/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || (clean.includes("=") && clean.length % 4 !== 0)) {
+    throw new Error("Content is not valid base64.");
+  }
+  const remainder = clean.length % 4;
+  if (remainder === 1) throw new Error("Content is not valid base64.");
+  return clean + (remainder ? "=".repeat(4 - remainder) : "");
+}
+
 function bytesToBase64(bytes) {
   let bin = "";
   const chunk = 0x8000;
@@ -77,11 +87,14 @@ async function publish(request, env) {
 
   let contentB64 = "";
   if (typeof body.contentBase64 === "string" && body.contentBase64.length > 0) {
-    contentB64 = body.contentBase64.replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
+    try { contentB64 = normalizeBase64(body.contentBase64); } catch (e) {
+      return json({ ok: false, error: "contentBase64 must contain valid standard base64 data." }, 400, request);
+    }
   } else if (typeof body.content === "string") {
     if (isBinary) {
-      const stripped = body.content.replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
-      contentB64 = stripped;
+      try { contentB64 = normalizeBase64(body.content); } catch (e) {
+        return json({ ok: false, error: "Binary content must be sent as valid base64 data." }, 400, request);
+      }
     } else {
       contentB64 = utf8ToBase64(body.content);
     }
@@ -136,6 +149,90 @@ async function publish(request, env) {
     path: path,
     url: result && result.content ? result.content.html_url : "https://github.com/" + owner + "/" + repo + "/blob/" + branch + "/" + path,
     publicUrl: "https://globetraveller.co.ke/" + path + "?v=" + now
+  }, 200, request);
+}
+
+async function deleteMedia(request, env, url) {
+  if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized. A valid admin key is required." }, 401, request);
+  if (!env.GITHUB_TOKEN || !env.GITHUB_OWNER || !env.GITHUB_REPO) {
+    return json({ ok: false, error: "Server is missing GitHub configuration secrets." }, 500, request);
+  }
+  const path = url.searchParams.get("path") || "";
+  if (!BINARY_PATH.test(path)) return json({ ok: false, error: "Only uploaded image and video files can be deleted." }, 400, request);
+  const owner = env.GITHUB_OWNER;
+  const repo = env.GITHUB_REPO;
+  const branch = env.GITHUB_BRANCH || "main";
+  const apiBase = "https://api.github.com/repos/" + owner + "/" + repo + "/contents/" + path;
+  const ghHeaders = {
+    "Authorization": "Bearer " + env.GITHUB_TOKEN,
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "globe-traveller-publisher",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+  const existing = await fetch(apiBase + "?ref=" + encodeURIComponent(branch), { headers: ghHeaders });
+  if (existing.status === 404) return json({ ok: true, path: path, deleted: false }, 200, request);
+  if (!existing.ok) return json({ ok: false, error: "Could not read media from GitHub (status " + existing.status + ")." }, 502, request);
+  const meta = await existing.json();
+  if (!meta || !meta.sha) return json({ ok: false, error: "GitHub did not return a file revision for this media." }, 502, request);
+  const response = await fetch(apiBase, {
+    method: "DELETE",
+    headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders),
+    body: JSON.stringify({ message: "Delete " + path + " via Globe Traveller Admin", sha: meta.sha, branch: branch })
+  });
+  if (!response.ok) {
+    let detail = "";
+    try { const error = await response.json(); detail = error && error.message ? ": " + error.message : ""; } catch (e) {}
+    return json({ ok: false, error: "GitHub media delete failed (status " + response.status + ")" + detail }, 502, request);
+  }
+  return json({ ok: true, path: path, deleted: true }, 200, request);
+}
+
+async function track(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!ALLOWED_ORIGINS.includes(origin)) return json({ ok: false, error: "Origin is not allowed." }, 403, request);
+  const body = await readJson(request);
+  if (!body || (body.event !== "view" && body.event !== "booking")) {
+    return json({ ok: false, error: "Event must be view or booking." }, 400, request);
+  }
+  if (!env.GT_KV) return json({ ok: false, error: "Traffic metrics storage is unavailable." }, 503, request);
+  const date = new Date().toISOString().slice(0, 10);
+  const eventId = crypto.randomUUID();
+  await env.GT_KV.put("traffic:" + date + ":" + body.event + ":" + eventId, "1", { expirationTtl: 34560000 });
+  return json({ ok: true }, 202, request);
+}
+
+async function trafficCounts(env, date) {
+  const prefix = "traffic:" + date + ":";
+  const counts = { views: 0, bookings: 0 };
+  let cursor;
+  while (true) {
+    const page = await env.GT_KV.list({ prefix: prefix, limit: 1000, cursor: cursor });
+    (page.keys || []).forEach(function (item) {
+      if (item.name.indexOf(prefix + "view:") === 0) counts.views += 1;
+      else if (item.name.indexOf(prefix + "booking:") === 0) counts.bookings += 1;
+    });
+    if (page.list_complete) return counts;
+    if (!page.cursor || page.cursor === cursor) throw new Error("Traffic metrics pagination did not advance.");
+    cursor = page.cursor;
+  }
+}
+
+async function getMetrics(request, env, url) {
+  if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized." }, 401, request);
+  if (!env.GT_KV) return json({ ok: false, error: "Traffic metrics storage is unavailable." }, 503, request);
+  const requested = Number(url.searchParams.get("days") || "7");
+  const days = Number.isInteger(requested) && requested >= 1 && requested <= 30 ? requested : 7;
+  const result = [];
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const date = new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
+    const counts = await trafficCounts(env, date);
+    result.push({ date: date, label: date.slice(5).replace("-", "/"), views: counts.views, bookings: counts.bookings });
+  }
+  return json({
+    ok: true,
+    days: result,
+    totalViews: result.reduce((sum, day) => sum + day.views, 0),
+    totalBookings: result.reduce((sum, day) => sum + day.bookings, 0)
   }, 200, request);
 }
 
@@ -238,6 +335,9 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
     try {
       if (request.method === "POST" && url.pathname === "/publish") return await publish(request, env);
+    if (request.method === "DELETE" && url.pathname === "/publish") return await deleteMedia(request, env, url);
+    if (request.method === "POST" && url.pathname === "/track") return await track(request, env);
+    if (request.method === "GET" && url.pathname === "/metrics") return await getMetrics(request, env, url);
       if (request.method === "POST" && url.pathname === "/contact") return await addContact(request, env);
       if (request.method === "GET" && url.pathname === "/contacts") return await listContacts(request, env);
       if (request.method === "DELETE" && url.pathname === "/contacts") return await deleteContact(request, env, url);

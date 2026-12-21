@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Globe Traveller Admin Panel</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./admin.css?v=11">
-  <link rel="stylesheet" href="./admin-piece4.css?v=11">
+  <link rel="stylesheet" href="./admin.css?v=12">
+  <link rel="stylesheet" href="./admin-piece4.css?v=12">
 </head>
 
 <body>
@@ -74,10 +74,6 @@
             <path d="M3 7l9 6 9-6" />
           </svg>Inbox and Privacy Requests</button>
       </nav>
-      <div class="ad-sidebar-foot">
-        <a href="./index.html">View Site</a>
-        <button type="button" id="ad-logout">Log out</button>
-      </div>
     </aside>
 
     <main class="ad-main" id="ad-main">
@@ -105,13 +101,14 @@
             <div class="ad-stats" id="ad-stats"></div>
             <div class="ad-chart-wrap">
               <svg class="ad-chart" id="ad-chart" viewBox="0 0 520 220" role="img"
-                aria-label="Smooth traffic trend chart for the last seven days"></svg>
+                aria-label="Live page views over the last seven days"></svg>
             </div>
+            <p class="ad-status" id="ad-traffic-status" role="status" aria-live="polite"></p>
           </div>
         </section>
 
         <section class="ad-section" id="sec-media" data-section="media" aria-labelledby="h-media">
-          <div class="ad-card">
+          <div class="ad-card ad-editor-group">
             <h2 id="h-media">Hero and About Media</h2>
             <p class="ad-hint">Each slot holds one live preview and one Delete button. Delete the current media first
               before uploading a new one.</p>
@@ -123,7 +120,7 @@
         </section>
 
         <section class="ad-section" id="sec-deals" data-section="deals" aria-labelledby="h-deals">
-          <div class="ad-card">
+          <div class="ad-card ad-editor-group">
             <h2 id="h-deals">Deals</h2>
             <p class="ad-hint">Edit the deal banner cards shown on the home page.</p>
             <div id="deals-editor"></div>
@@ -134,7 +131,7 @@
         </section>
 
         <section class="ad-section" id="sec-destinations" data-section="destinations" aria-labelledby="h-dest">
-          <div class="ad-card">
+          <div class="ad-card ad-editor-group">
             <h2 id="h-dest">Destinations</h2>
             <p class="ad-hint">Edit destination cards, categories, photos and Book Now links.</p>
             <div id="dest-editor"></div>
@@ -227,10 +224,10 @@
     </div>
   </div>
 
-  <script src="./config.js?v=11"></script>
-  <script src="./publish.js?v=11"></script>
-  <script src="./api.js?v=11"></script>
-  <script src="./admin.js?v=11"></script>
+  <script src="./config.js?v=12"></script>
+  <script src="./publish.js?v=12"></script>
+  <script src="./api.js?v=12"></script>
+  <script src="./admin.js?v=12"></script>
 </body>
 
 </html>

@@ -8,6 +8,7 @@
   var site = null;              /* working copy of data/site.json */
   var activeTab = "dashboard";  /* in memory only, never forces a reload */
   var slots = {};               /* media slot metadata: key -> { label, get(), set(v) } */
+  var trafficSeries = [];
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -52,11 +53,6 @@
     window.location.replace("./index.html");
     return false;
   }
-  $("#ad-logout").addEventListener("click", function () {
-    sessionStorage.removeItem("gt_admin_auth");
-    location.href = "./index.html";
-  });
-
   /* ---------- Tabs (exclusive, in memory, no reload) ---------- */
   var TAB_TITLES = {
     dashboard: "Dashboard", media: "Hero and About Media", deals: "Deals", destinations: "Destinations",
@@ -71,7 +67,7 @@
     $("#ad-topbar-title").textContent = TAB_TITLES[name];
     closeDrawer();
     if (name === "inbox") loadInbox();
-    if (name === "dashboard") renderDashboard();
+    if (name === "dashboard") { renderDashboard(); refreshTraffic(); }
   }
   function closeDrawer() {
     var sb = $("#ad-sidebar"), sc = $("#ad-scrim"), btn = $("#ad-menu-btn");
@@ -116,14 +112,43 @@
     if (!site) return;
     var contacts = parseInt(sessionStorage.getItem("gt_inbox_count") || "0", 10) || 0;
     var privacy = parseInt(sessionStorage.getItem("gt_privacy_count") || "0", 10) || 0;
+    var views = trafficSeries.reduce(function (sum, point) { return sum + point.v; }, 0);
+    var bookings = trafficSeries.reduce(function (sum, point) { return sum + point.bookings; }, 0);
     var cards = [
       { n: (site.destinations || []).length, l: "Destinations" },
       { n: (site.deals || []).length, l: "Deals" },
+      { n: views, l: "Page views" },
+      { n: bookings, l: "Book Now clicks" },
       { n: contacts, l: "Contact messages" },
       { n: privacy, l: "Privacy requests" }
     ];
     $("#ad-stats").innerHTML = cards.map(function (c) { return '<div class="ad-stat"><strong>' + esc(c.n) + "</strong><span>" + esc(c.l) + "</span></div>"; }).join("");
-    drawChart([{ label: "Mon", v: 22 }, { label: "Tue", v: 35 }, { label: "Wed", v: 30 }, { label: "Thu", v: 48 }, { label: "Fri", v: 44 }, { label: "Sat", v: 62 }, { label: "Sun", v: 58 }]);
+    drawChart(trafficSeries.length ? trafficSeries : zeroTrafficSeries());
+  }
+  function zeroTrafficSeries() {
+    var result = [];
+    for (var i = 6; i >= 0; i -= 1) {
+      var d = new Date();
+      d.setUTCDate(d.getUTCDate() - i);
+      result.push({ label: (d.getUTCMonth() + 1) + "/" + d.getUTCDate(), v: 0, bookings: 0 });
+    }
+    return result;
+  }
+  function refreshTraffic() {
+    var status = $("#ad-traffic-status");
+    if (status) { status.textContent = "Loading live traffic..."; status.className = "ad-status"; }
+    window.GT_API.metrics().then(function (data) {
+      if (!data || !Array.isArray(data.days) || data.days.length !== 7) throw new Error("The Worker returned invalid traffic data.");
+      trafficSeries = data.days.map(function (day) {
+        return { label: day.label, v: Number(day.views) || 0, bookings: Number(day.bookings) || 0 };
+      });
+      if (status) { status.textContent = "Live counts from the last seven days."; status.className = "ad-status is-ok"; }
+      renderDashboard();
+    }).catch(function (err) {
+      trafficSeries = zeroTrafficSeries();
+      if (status) { status.textContent = (err.message || "Live traffic is unavailable.") + " Showing a zero baseline."; status.className = "ad-status is-error"; }
+      renderDashboard();
+    });
   }
   /* ---------- Media slots (Hero photo, Hero video, About image, Testimonial image, Offer media) ---------- */
   function defineSlots() {
@@ -256,6 +281,7 @@
   function handleDelete(key) {
     var slot = slots[key];
     if (!slot) return;
+    var previousPath = slot.get();
     slot.busy = true;
     slot.set("");
     var input = document.querySelector('#file-' + key);
@@ -266,9 +292,14 @@
     refreshSlot(key);
     setStatus(slot.statusKey, slot.label + " cleared. Publishing change...", true);
     Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function () {
+      if (/^(?:\.\/)?images\/[a-z0-9-]+\.(?:webp|mp4|webm)$/i.test(previousPath)) {
+        return PUB.deleteMedia(previousPath);
+      }
+      return null;
+    }).then(function () {
       setStatus(slot.statusKey, slot.label + " deleted and published. You can upload a new file now.", true);
     }).catch(function (err) {
-      setStatus(slot.statusKey, (err.message || "Publish failed") + " The field is cleared in this panel; press Save again to retry.", false);
+      setStatus(slot.statusKey, (err.message || "Publish failed") + " Site data is cleared; retry cleanup if the media file remains.", false);
     }).then(function () {
       slot.busy = false;
       refreshSlot(key);
@@ -430,8 +461,7 @@
     }).join("");
     $("#who-editor").innerHTML =
       '<div class="ad-card"><h2>Who We Are</h2>' + editorHtml(field("Pill badge", "whoWeAre.pill", w.pill)) + parts + "</div>" +
-      '<div class="ad-card"><h2>Our Achievements</h2>' + editorHtml(field("Pill badge", "achievements.pill", a.pill)) +
-      '<div class="ad-field"><label for="ach-label">Illustrative label</label><textarea class="ad-textarea" id="ach-label" data-path="achievements.illustrativeLabel" rows="2">' + esc(a.illustrativeLabel || "") + "</textarea></div>" + items + "</div>";
+      '<div class="ad-card"><h2>Our Achievements</h2>' + editorHtml(field("Pill badge", "achievements.pill", a.pill)) + items + "</div>";
   }
   function renderTestiEditor() {
     var t = site.testimonials || {}, fv = t.featuredVideo || {};
@@ -500,7 +530,7 @@
   function adminFetch(path, method) {
     return window.GT_API.request(path, method);
   }
-  function loadInbox() {
+  function loadInbox(successMessage) {
     var cBox = $("#inbox-contacts"), pBox = $("#inbox-privacy"), st = $("#inbox-status");
     st.textContent = "Loading..."; st.className = "ad-status";
     adminFetch("/contacts", "GET").then(function (cData) {
@@ -514,16 +544,16 @@
         return '<article class="ad-inbox-item"><header><strong>' + esc(c.name) + '</strong><span class="ad-inbox-meta">' + esc(c.createdAt || "") + '</span></header>' +
           '<div class="ad-inbox-meta">' + esc(c.email) + ' &middot; consent ' + esc(c.consentTimestamp || "") + ' &middot; age confirmed ' + (c.ageConfirmed ? "yes" : "no") + '</div>' +
           '<p>' + esc(c.message) + '</p>' +
-          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" href="mailto:' + esc(c.email) + '?subject=Re%3A%20Your%20Globe%20Traveller%20message">mailto Send</a>' +
+          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" data-mailto-send href="mailto:' + esc(c.email) + '?subject=Re%3A%20Your%20Globe%20Traveller%20message">mailto Send</a>' +
           '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-del-contact="' + esc(c.id) + '">Delete</button></div></article>';
       }).join("") : '<p class="ad-empty">No contact messages yet.</p>';
       pBox.innerHTML = privacy.length ? privacy.map(function (p) {
         return '<article class="ad-inbox-item"><header><strong>' + esc(p.type) + '</strong><span class="ad-inbox-meta">' + esc(p.createdAt || "") + '</span></header>' +
           '<div class="ad-inbox-meta">' + esc(p.email) + '</div>' +
-          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" href="mailto:' + esc(p.email) + '?subject=Your%20privacy%20request">mailto Send</a>' +
+          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" data-mailto-send href="mailto:' + esc(p.email) + '?subject=Your%20privacy%20request">mailto Send</a>' +
           '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-del-privacy="' + esc(p.id) + '">Delete</button></div></article>';
       }).join("") : '<p class="ad-empty">No privacy requests yet.</p>';
-      st.textContent = "Inbox refreshed."; st.className = "ad-status is-ok";
+      st.textContent = successMessage || "Inbox refreshed."; st.className = "ad-status is-ok";
     }).catch(function (err) {
       st.textContent = err.message || "Could not load the inbox."; st.className = "ad-status is-error";
       cBox.innerHTML = '<p class="ad-empty">Enter the admin key to load messages.</p>';
@@ -531,15 +561,21 @@
     });
   }
   document.addEventListener("click", function (e) {
+    var mail = e.target.closest ? e.target.closest("[data-mailto-send]") : null;
+    if (!mail) return;
+    var status = $("#inbox-status");
+    if (status) { status.textContent = "Opening your email app to prepare this message."; status.className = "ad-status is-ok"; }
+  });
+  document.addEventListener("click", function (e) {
     var del = e.target.closest ? e.target.closest("[data-del-contact]") : null;
     var privacyDel = e.target.closest ? e.target.closest("[data-del-privacy]") : null;
     if (!del && !privacyDel) return;
     var id = (del || privacyDel).getAttribute(del ? "data-del-contact" : "data-del-privacy");
     var path = del ? "/contacts?id=" : "/privacy-requests?id=";
-    adminFetch(path + encodeURIComponent(id), "DELETE").then(function () { loadInbox(); })
+    adminFetch(path + encodeURIComponent(id), "DELETE").then(function () { return loadInbox(del ? "Contact message deleted." : "Privacy request deleted."); })
       .catch(function (err) { $("#inbox-status").textContent = err.message; $("#inbox-status").className = "ad-status is-error"; });
   });
-  $("#inbox-refresh").addEventListener("click", loadInbox);
+  $("#inbox-refresh").addEventListener("click", function () { loadInbox(); });
 
   function saveSection(key) {
     var btn = document.querySelector('[data-save="' + key + '"]');
@@ -628,6 +664,7 @@
   $("#ad-refresh").addEventListener("click", function () {
     loadSite(true);
     if (activeTab === "inbox") loadInbox();
+    if (activeTab === "dashboard") refreshTraffic();
   });
   setInterval(tickClock, 60000);
   setInterval(function () {

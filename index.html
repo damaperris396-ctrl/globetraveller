@@ -26,10 +26,10 @@
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/favicon-192.png">
-  <link rel="stylesheet" href="./style.css?v=11">
-  <link rel="stylesheet" href="./home-sections.css?v=11">
-  <link rel="stylesheet" href="./section-polish.css?v=11">
-  <link rel="stylesheet" href="./piece4-site.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./home-sections.css?v=12">
+  <link rel="stylesheet" href="./section-polish.css?v=12">
+  <link rel="stylesheet" href="./piece4-site.css?v=12">
   <script>
     (function () {
       try {
@@ -105,7 +105,7 @@
   <header class="gt-nav-shell" id="site-header">
     <nav class="gt-nav" aria-label="Primary">
       <a class="gt-brand" href="./index.html" aria-label="Globe Traveller home">
-        <span class="gt-brand-mark" aria-hidden="true"><svg class="gt-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
+        <img class="gt-brand-logo" src="/favicon.svg" width="36" height="36" alt="">
         <span class="gt-brand-text">Globe Traveller</span>
       </a>
       <ul class="gt-nav-links" id="gt-nav-links">
@@ -208,7 +208,6 @@
           <li class="gt-achieve-item"><span class="gt-achieve-num" data-value="99%">99%</span><span class="gt-achieve-label">Positive Reviews</span></li>
           <li class="gt-achieve-item"><span class="gt-achieve-num" data-value="15+">15+</span><span class="gt-achieve-label">Years Experience</span></li>
         </ul>
-        <p class="gt-achieve-note" id="achieve-note">These figures are illustrative until verified booking records are available.</p>
       </div>
     </section>
 
@@ -221,7 +220,6 @@
             <h2 id="deals-title">Coast, island and highland stays worth a closer look</h2>
             <p>Seasonal partner rates on stays, with the price and inclusions laid out before you book.</p>
           </div>
-          <button class="gt-see-all" type="button" id="deals-toggle" aria-expanded="false" aria-controls="deals-grid">See All</button>
         </div>
         <div class="gt-deals-grid" id="deals-grid">
           <article class="gt-deal">
@@ -240,6 +238,9 @@
             <p class="gt-deal-desc">Pair a Sacred Valley stay with rail transfers to Machu Picchu; confirm train times and baggage rules with the partner.</p>
             <a class="gt-deal-link" href="https://www.travelpayouts.com/?marker=650000.globetraveller.deal-peru" target="_blank" rel="sponsored noopener noreferrer">Book Now <svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </article>
+        </div>
+        <div class="gt-deals-actions">
+          <button class="gt-see-all" type="button" id="deals-toggle" aria-expanded="false" aria-controls="deals-grid">See All</button>
         </div>
       </div>
     </section>
@@ -570,7 +571,7 @@
       <div class="gt-footer-grid">
         <div>
           <span class="gt-badge gt-footer-badge" id="footer-badge"><span class="gt-pulse-dot" aria-hidden="true"></span><span class="gt-badge-text">Nairobi, Kenya</span></span>
-          <span class="gt-footer-brand"><span class="gt-brand-mark" aria-hidden="true"><svg class="gt-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>Globe Traveller</span>
+          <span class="gt-footer-brand"><img class="gt-brand-logo" src="/favicon.svg" width="44" height="44" alt="">Globe Traveller</span>
           <p id="footer-about">We help travellers compare stays in Bali, Peru, Diani Beach and Zanzibar. Ask us about breakfast in an Ubud villa, rail transfers through the Sacred Valley or walking distance from Stone Town's spice lanes.</p>
           <p class="gt-footer-note"><strong>Affiliate Disclosure:</strong> We earn a commission from partner bookings at no extra cost to you. Prices are set by our travel partners.</p>
         </div>
@@ -619,7 +620,7 @@
     <div class="gt-modal-panel">
       <button class="gt-modal-close" type="button" data-close-modal aria-label="Close dialog"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 id="account-title">Welcome to Globe Traveller</h2>
-      <p>Save your favourite stays, manage messages and control your privacy choices.</p>
+      <p>Create an account or sign in to manage your Globe Traveller preferences.</p>
       <div class="gt-tabs" role="tablist" aria-label="Account options">
         <button class="gt-tab" type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="account-signup">Sign Up</button>
         <button class="gt-tab" type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="account-login" tabindex="-1">Login</button>
@@ -651,19 +652,18 @@
       </form>
       <form class="gt-form" id="account-login" role="tabpanel" aria-labelledby="tab-login" hidden novalidate>
         <div class="gt-field">
-          <label for="login-username">Admin username</label>
-          <input class="gt-input" id="login-username" name="username" type="text" autocomplete="username" required>
+          <label for="login-username">Email or identifier</label>
+          <input class="gt-input" id="login-username" name="identifier" type="text" autocomplete="username" required>
         </div>
         <div class="gt-field">
-          <label for="login-password">Admin password</label>
+          <label for="login-password">Password</label>
           <div class="gt-pw-wrap">
             <input class="gt-input" id="login-password" name="password" type="password" autocomplete="current-password" required>
             <button class="gt-pw-toggle" type="button" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
         </div>
         <p class="gt-form-msg" id="login-msg" role="status" aria-live="polite"></p>
-        <button class="gt-btn gt-btn--primary" type="submit">Login to Admin Panel</button>
-        <p class="gt-editorial">The password is checked as a SHA-256 hash inside your browser. No password is stored on this page.</p>
+        <button class="gt-btn gt-btn--primary" type="submit">Login</button>
       </form>
     </div>
   </div>
@@ -729,8 +729,8 @@
     </div>
   </div>
 
-  <script src="./config.js?v=11"></script>
-  <script src="./publish.js?v=11"></script>
-  <script src="./script.js?v=11"></script>
+  <script src="./config.js?v=12"></script>
+  <script src="./publish.js?v=12"></script>
+  <script src="./script.js?v=12"></script>
 </body>
 </html>

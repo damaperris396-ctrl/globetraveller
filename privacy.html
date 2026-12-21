@@ -14,7 +14,7 @@
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/favicon-192.png">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=12">
 </head>
 
 <body>
@@ -22,10 +22,7 @@
   <header class="gt-nav-shell">
     <nav class="gt-nav" aria-label="Primary">
       <a class="gt-brand" href="./index.html" aria-label="Globe Traveller home">
-        <span class="gt-brand-mark" aria-hidden="true"><svg class="gt-icon" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
-          </svg></span>
+        <img class="gt-brand-logo" src="/favicon.svg" width="36" height="36" alt="">
         <span class="gt-brand-text">Globe Traveller</span>
       </a>
       <ul class="gt-nav-links">
@@ -55,6 +52,8 @@
           <p>Messages are stored in a private Cloudflare KV inbox accessible only to our admin team. We keep contact
             messages and privacy requests only as long as needed to answer you and meet legal duties, and no longer than
             24 months unless you ask us to delete them sooner. Deletion requests are actioned within 30 days.</p>
+          <p>We record anonymous page view and Book Now events in Cloudflare KV and display them only as daily counts.
+            These events do not include cookies, page addresses or personal details.</p>
           <h2>Third party SDK audit</h2>
           <ul>
             <li><strong>Travelpayouts</strong> loads a single affiliate loader script on the home page only, to
@@ -94,8 +93,8 @@
       </div>
     </div>
   </footer>
-  <script src="./config.js"></script>
-  <script src="./script.js"></script>
+  <script src="./config.js?v=12"></script>
+  <script src="./script.js?v=12"></script>
 </body>
 
 </html>

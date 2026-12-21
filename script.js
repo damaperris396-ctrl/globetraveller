@@ -20,6 +20,16 @@
   }
   function storageGet(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
   function storageSet(store, key, val) { try { window[store].setItem(key, val); } catch (e) { /* ignore */ } }
+  function recordTraffic(eventName) {
+    try {
+      fetch(CFG.workerUrl + "/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: eventName }),
+        keepalive: true
+      }).catch(function () {});
+    } catch (e) {}
+  }
 
   /* ---------- Modals ---------- */
   var lastFocus = null;
@@ -167,7 +177,7 @@
   }
   function renderAchievements(d) {
     var a = d.achievements || {};
-    setText("#achieve-pill", a.pill); setText("#achieve-note", a.illustrativeLabel);
+    setText("#achieve-pill", a.pill);
     var grid = $("#achieve-grid");
     if (grid && Array.isArray(a.items) && a.items.length) {
       grid.innerHTML = a.items.map(function (it) {
@@ -596,34 +606,59 @@
         if (pw.length < 8) { setMsg(msg, "Please use a password of at least 8 characters.", false); return; }
         if (!$("#signup-consent").checked) { setMsg(msg, "Please tick the consent box to continue.", false); return; }
         if (!$("#signup-age").checked) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
-        window.GT_SHA256(email.toLowerCase() + "|globe-traveller").then(function (hash) {
-          storageSet("localStorage", "gt_account", JSON.stringify({ name: name, email: email, hash: hash }));
+        var salt = "";
+        if (window.crypto && window.crypto.getRandomValues) {
+          var random = new Uint8Array(16);
+          window.crypto.getRandomValues(random);
+          salt = Array.prototype.map.call(random, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+        } else {
+          salt = Date.now().toString(36) + Math.random().toString(36).slice(2);
+        }
+        window.GT_SHA256(email.toLowerCase() + "|" + salt + "|" + pw).then(function (passwordHash) {
+          storageSet("localStorage", "gt_account", JSON.stringify({ name: name, email: email, salt: salt, passwordHash: passwordHash }));
           signup.reset(); setMsg(msg, "", true);
+          storageSet("sessionStorage", "gt_visitor_auth", "true");
           setLoggedIn(true); closeModal($("#account-modal"));
-        });
+        }).catch(function () { setMsg(msg, "We could not create your account. Please try again.", false); });
       });
     }
     if (login) {
       login.addEventListener("submit", function (e) {
         e.preventDefault();
         var msg = $("#login-msg");
-        var username = $("#login-username").value.trim();
+        var identifier = $("#login-username").value.trim();
         var password = $("#login-password").value;
-        if (!username || !password) { setMsg(msg, "Enter your admin username and password.", false); return; }
-        Promise.all([window.GT_SHA256(username), window.GT_SHA256(password)]).then(function (hashes) {
+        if (!identifier || !password) { setMsg(msg, "Enter your email or identifier and password.", false); return; }
+        Promise.all([window.GT_SHA256(identifier), window.GT_SHA256(password)]).then(function (hashes) {
           if (hashes[0] !== "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9" ||
               hashes[1] !== "cced4bc35cb3441c550b23c8106f1598d84718b111e54e6a2a6886b5018d37ed") {
-            setMsg(msg, "Those admin credentials did not match. Please try again.", false);
-            return;
+            var account = null;
+            try { account = JSON.parse(localStorage.getItem("gt_account") || "null"); } catch (err) {}
+            if (!account || !account.email || !account.salt || !account.passwordHash ||
+                account.email.toLowerCase() !== identifier.toLowerCase()) {
+              setMsg(msg, "Those sign-in details did not match an account. Please try again or create an account.", false);
+              return;
+            }
+            return window.GT_SHA256(account.email.toLowerCase() + "|" + account.salt + "|" + password).then(function (hash) {
+              if (hash !== account.passwordHash) {
+                setMsg(msg, "Those sign-in details did not match an account. Please try again.", false);
+                return;
+              }
+              login.reset();
+              setMsg(msg, "", true);
+              storageSet("sessionStorage", "gt_visitor_auth", "true");
+              setLoggedIn(true);
+              closeModal($("#account-modal"));
+            });
           }
           storageSet("sessionStorage", "gt_admin_auth", "true");
           login.reset();
           setMsg(msg, "", true);
-          window.location.href = "./admin.html";
-        });
+          window.location.replace("./admin.html");
+        }).catch(function () { setMsg(msg, "We could not verify your sign-in. Please try again.", false); });
       });
     }
-    setLoggedIn(!!storageGet("localStorage", "gt_account"));
+    setLoggedIn(storageGet("sessionStorage", "gt_visitor_auth") === "true");
   }
   function setLoggedIn(on) {
     var btn = $("#gt-account-btn");
@@ -637,8 +672,7 @@
     var what = opener.getAttribute("data-open");
     if (what === "account") { var sel = $$('#account-modal [role="tab"]')[0]; if (sel) sel.click(); openModal("account-modal"); }
     else if (what === "logout") {
-      storageSet("localStorage", "gt_account", "");
-      try { localStorage.removeItem("gt_account"); } catch (err) {}
+      try { sessionStorage.removeItem("gt_visitor_auth"); } catch (err) {}
       setLoggedIn(false);
     }
     else if (what === "privacy-modal") {
@@ -758,6 +792,11 @@
   /* ---------- Boot ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     setupBooking(); setupDeals(); setupCounters(); setupContact(); setupAccount(); setupPrivacy(); setupCookies();
+    recordTraffic("view");
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest ? event.target.closest('a[target="_blank"][rel~="sponsored"]') : null;
+      if (link) recordTraffic("booking");
+    });
     var navShell = $("#site-header");
     var brand = $(".gt-brand", navShell || document);
     if (brand) {
@@ -774,8 +813,8 @@
     }
     updateNavGlass();
     window.addEventListener("scroll", updateNavGlass, { passive: true });
+    setLoggedIn(storageGet("sessionStorage", "gt_visitor_auth") === "true");
     if (!isHomePage()) { renderPolicyPage(); return; }
-    var acc = storageGet("localStorage", "gt_account"); setLoggedIn(!!acc);
     try {
       var favs = JSON.parse(localStorage.getItem("gt_favourites") || "[]");
       $$(".gt-heart").forEach(function (h) { if (favs.indexOf(h.getAttribute("data-heart")) !== -1) h.setAttribute("aria-pressed", "true"); });

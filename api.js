@@ -23,5 +23,8 @@
       });
     });
   }
-  window.GT_API = { request: request };
+  function metrics() {
+    return request("/metrics?days=7", "GET");
+  }
+  window.GT_API = { request: request, metrics: metrics };
 })();

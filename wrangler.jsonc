@@ -1,0 +1,12 @@
+{
+  "name": "gt-publish",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "GT_KV",
+      "id": "915c80e072b840018290ee30e4bf57e9"
+    }
+  ]
+}

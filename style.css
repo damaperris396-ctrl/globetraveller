@@ -338,12 +338,15 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 @media (max-width: 560px) {
   .gt-hero { padding: 150px 0 40px; min-height: auto; }
-  .gt-booking { padding: 14px; border-radius: 20px; }
+  body .gt-booking { width: min(94%, 1040px); padding: 16px; border-radius: 24px; }
   .gt-book-head { flex-direction: column; align-items: stretch; }
-  .gt-tabs { width: 100%; }
-  .gt-tab { flex: 1 1 0; padding: 8px 6px; }
-  .gt-book-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .gt-book-actions { flex-direction: column; }
+  .gt-booking .gt-tabs { width: auto; }
+  .gt-booking .gt-tab { flex: 0 1 auto; padding: 8px 14px; }
+  .gt-book-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .gt-book-grid .gt-field--dest, .gt-book-grid .gt-field--guests,
+  .gt-book-actions { grid-column: auto; }
+  .gt-book-actions { flex-direction: row; }
+  .gt-book-actions .gt-btn { min-width: 0; padding-inline: 12px; }
 }
 /* ---------- Who We Are ---------- */
 .gt-who { text-align: center; background: var(--gt-white); }
@@ -692,9 +695,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* Part 1 end */
 
 .gt-badge {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  width: fit-content;
+  margin-inline: auto;
   padding: 7px 15px;
   border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 999px;
@@ -706,7 +712,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   letter-spacing: normal;
   text-transform: none;
 }
-.gt-pill.gt-badge { margin: 0 0 18px; }
+.gt-pill.gt-badge { margin: 0 auto 18px; }
 .gt-pill--center.gt-badge { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }
 .gt-pulse-dot {
   position: relative;
@@ -715,14 +721,14 @@ ul { margin: 0; padding: 0; list-style: none; }
   height: 8px;
   flex: 0 0 8px;
   border-radius: 50%;
-  background: #2563eb;
+  background: #16a34a;
 }
 .gt-pulse-dot::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #2563eb;
+  background: #16a34a;
   animation: gtPulse 2s ease-out infinite;
 }
 @keyframes gtPulse {
@@ -732,7 +738,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   .gt-pulse-dot::after { animation: none; }
 }
-.gt-hero-badge.gt-badge { margin: 0 0 20px; }
+.gt-hero-badge.gt-badge { margin: 0 auto 20px; }
 .gt-nav-shell {
   position: fixed;
   top: 16px;
@@ -763,6 +769,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .gt-nav-shell.is-scrolled .gt-nav { background: rgba(15, 23, 42, 0.48); border-color: rgba(255, 255, 255, 0.24); }
 .gt-nav-shell:not(.is-scrolled) .gt-brand { color: #ffffff; }
 .gt-brand { margin-right: 0; }
+.gt-brand-logo { width: 36px; height: 36px; object-fit: contain; flex: 0 0 auto; border-radius: 50%; }
+.gt-footer-brand .gt-brand-logo { width: 44px; height: 44px; }
 .gt-nav-links {
   position: absolute;
   left: 50%;
@@ -839,11 +847,41 @@ body {
 .gt-nav-cta .gt-btn { background: #0c1b2a; }
 .gt-nav-cta .gt-btn:hover { background: #1b3449; }
 body .gt-booking {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 20px 48px rgba(10, 15, 28, 0.28), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
+  position: relative;
+  z-index: 3;
+  width: min(94%, 1040px);
+  margin: 28px auto 0;
+  padding: clamp(16px, 2.4vw, 24px);
+  border-radius: 24px;
+  color: #0c1b2a;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 22px 50px rgba(12, 27, 42, 0.28);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+.gt-hero-inner { display: flex; flex-direction: column; align-items: center; }
+.gt-hero-copy { width: min(94%, 1040px); max-width: 1040px; margin: 0 auto; text-align: center; }
+.gt-hero-copy p { margin-inline: auto; }
+.gt-book-head { flex-direction: column; align-items: flex-start; }
+.gt-booking .gt-tabs { background: transparent; padding: 0; }
+.gt-booking .gt-tab { background: rgba(255, 255, 255, 0.34); color: #0c1b2a; }
+.gt-booking .gt-tab[aria-selected="true"] { background: #fff; color: #0c1b2a; font-weight: 800; }
+.gt-book-actions #book-explore { background: #0c1b2a; color: #fff; }
+.gt-deals-head > div { width: 100%; }
+.gt-deals-actions { display: flex; justify-content: center; margin: 24px auto 0; }
+.gt-see-all { min-height: 44px; opacity: 1; visibility: visible; }
+.gt-modal {
+  background: rgba(12, 27, 42, 0.45);
+  -webkit-backdrop-filter: blur(18px) brightness(0.72);
+  backdrop-filter: blur(18px) brightness(0.72);
+}
+.gt-modal-panel {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 28px 80px rgba(12, 27, 42, 0.32), 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
 }
 body .gt-heart {
   background: rgba(255, 255, 255, 0.2);

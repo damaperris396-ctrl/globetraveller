@@ -52,8 +52,17 @@
     return "images/" + slug + "." + ext;
   }
 
+  function normalizeBase64(value) {
+    var cleaned = String(value || "").replace(/^data:[^,]*;base64,/i, "").replace(/\s+/g, "");
+    if (!cleaned || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned) || cleaned.indexOf("=") > -1 && cleaned.length % 4 !== 0) {
+      throw new Error("The selected file did not produce valid Base64 data.");
+    }
+    var remainder = cleaned.length % 4;
+    if (remainder === 1) throw new Error("The selected file produced invalid Base64 data.");
+    return cleaned + (remainder ? new Array(4 - remainder + 1).join("=") : "");
+  }
   function stripDataUrl(value) {
-    return String(value || "").replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
+    return normalizeBase64(value);
   }
 
   function bytesToBase64(bytes) {
@@ -63,6 +72,15 @@
       bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
     }
     return btoa(bin);
+  }
+  function utf8ToBase64(text) {
+    return bytesToBase64(new TextEncoder().encode(text));
+  }
+  function decodedJsonBase64(value) {
+    var normalized = normalizeBase64(value);
+    var decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(normalized), function (c) { return c.charCodeAt(0); }));
+    JSON.parse(decoded);
+    return normalized;
   }
 
   /* SHA-256 (Web Crypto with pure JS fallback). Used for admin login; never stores plain text. */
@@ -184,10 +202,22 @@
     var key = promptKey(false);
     if (!key) throw new Error("An Admin Key is required to publish.");
     var body = { path: normalizePath(payload.path) };
-    if (typeof payload.contentBase64 === "string" && payload.contentBase64) {
-      body.contentBase64 = body.path === "data/site.json" ? payload.contentBase64 : stripDataUrl(payload.contentBase64);
+    if (body.path === "data/site.json") {
+      if (typeof payload.content === "string") {
+        body.contentBase64 = utf8ToBase64(payload.content);
+      } else if (typeof payload.contentBase64 === "string" && payload.contentBase64) {
+        try { body.contentBase64 = decodedJsonBase64(payload.contentBase64); }
+        catch (e) {
+          JSON.parse(payload.contentBase64);
+          body.contentBase64 = utf8ToBase64(payload.contentBase64);
+        }
+      } else {
+        throw new Error("Nothing to publish: valid site JSON content is required.");
+      }
+    } else if (typeof payload.contentBase64 === "string" && payload.contentBase64) {
+      body.contentBase64 = stripDataUrl(payload.contentBase64);
     } else if (typeof payload.content === "string") {
-      body.content = payload.content;
+      body.contentBase64 = stripDataUrl(payload.content);
     } else {
       throw new Error("Nothing to publish: content is required.");
     }
@@ -219,6 +249,33 @@
   function publishSite(site) {
     return publish({ path: "data/site.json", content: JSON.stringify(site, null, 2) });
   }
+  async function deleteMedia(path) {
+    var key = promptKey(false);
+    if (!key) throw new Error("An Admin Key is required to delete media.");
+    var cleanPath = String(path || "").replace(/^\.\//, "");
+    if (!/^images\/[a-z0-9-]+\.(webp|mp4|webm)$/i.test(cleanPath)) {
+      throw new Error("Only uploaded image and video files can be deleted.");
+    }
+    var response;
+    try {
+      response = await fetch(workerUrl() + "/publish?path=" + encodeURIComponent(cleanPath), {
+        method: "DELETE",
+        headers: { "X-Admin-Key": key.trim() }
+      });
+    } catch (e) {
+      throw new Error("Could not reach the publishing service. Check your connection and try again.");
+    }
+    var text = await response.text(), data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) {}
+    if (response.status === 401) {
+      clearKey();
+      throw new Error((data && (data.error || data.message)) || text || "The Admin Key was rejected and cleared for this session.");
+    }
+    if (!response.ok || !data || !data.ok) {
+      throw new Error((data && (data.error || data.message)) || text || ("Delete failed (HTTP " + response.status + ")."));
+    }
+    return data;
+  }
 
   window.GT_PUBLISH = {
     getKey: getKey,
@@ -229,9 +286,11 @@
     normalizePath: normalizePath,
     stripDataUrl: stripDataUrl,
     bytesToBase64: bytesToBase64,
+    normalizeBase64: normalizeBase64,
     compressImage: compressImage,
     prepareUpload: prepareUpload,
     publish: publish,
-    publishSite: publishSite
+    publishSite: publishSite,
+    deleteMedia: deleteMedia
   };
 })();

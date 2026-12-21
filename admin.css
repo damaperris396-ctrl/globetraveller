@@ -822,6 +822,40 @@ a {
     grid-template-columns: 1fr;
   }
 
+  #sec-media .ad-card,
+  #sec-deals .ad-card,
+  #sec-destinations .ad-card {
+    padding: clamp(14px, 2.4vw, 22px);
+  }
+
+  #media-slots,
+  #deals-editor,
+  #dest-editor {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  #media-slots > .ad-item,
+  #deals-editor > .ad-item,
+  #dest-editor > .ad-item {
+    margin: 0;
+    padding: clamp(12px, 2vw, 18px);
+    border-radius: 16px;
+  }
+
+  #sec-media .ad-save-row,
+  #sec-deals .ad-save-row,
+  #sec-destinations .ad-save-row {
+    padding: 14px 0 0;
+    border-top: 1px solid var(--ad-line);
+  }
+
+  .ad-editor-group { min-width: 0; }
+  .ad-item, .ad-grid, .ad-media, .ad-field { min-width: 0; }
+  .ad-item-head > * { overflow-wrap: anywhere; }
+  .ad-input, .ad-select, .ad-textarea { max-width: 100%; }
+
   .ad-topbar-title {
     font-size: 0.92rem;
   }
