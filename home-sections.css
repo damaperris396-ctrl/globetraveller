@@ -25,15 +25,15 @@
 .gt-booking .gt-field label,
 .gt-booking .gt-field .gt-label { color: rgba(255, 255, 255, 0.92); }
 .gt-booking .gt-tabs { background: rgba(255, 255, 255, 0.18); }
-.gt-booking .gt-tab[aria-selected="true"] { background: #ffffff; color: #0f172a; }
+.gt-booking .gt-tab[aria-selected="true"] { background: #ffffff; color: #0c1b2a; }
 .gt-booking .gt-tab { color: rgba(255, 255, 255, 0.92); }
-.gt-booking .gt-tab:hover { color: #0f172a; }
+.gt-booking .gt-tab:hover { color: #0c1b2a; }
 .gt-booking #book-explore {
   position: relative;
   min-height: 46px;
   overflow: hidden;
   border-radius: 999px;
-  background: #0f172a;
+  background: #0c1b2a;
   color: #ffffff;
 }
 .gt-booking #book-explore:hover { background: #1e293b; color: #ffffff; }
@@ -54,8 +54,8 @@
   60%, 100% { transform: translateX(420%) skewX(-18deg); }
 }
 .gt-who-statement { font-size: clamp(1.55rem, 3.1vw, 2.65rem); line-height: 1.28; max-width: 920px; margin: 0 auto; }
-.gt-who-statement .gt-muted-part { color: #5b6577; }
-.gt-who-statement .gt-strong { color: #0f172a; }
+.gt-who-statement .gt-muted-part { color: #536170; }
+.gt-who-statement .gt-strong { color: #0c1b2a; }
 .gt-achieve-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
 @media (max-width: 768px) {
   .gt-achieve-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }

@@ -24,17 +24,27 @@
   }
   function toast(title, text) { alert(title + ": " + text + " (See the status line for details.)"); }
   function showPopup(title, text) {
-    $("#ad-popup-title").textContent = title || "Notice";
-    $("#ad-popup-text").textContent = text || "";
-    var p = $("#ad-popup"); p.classList.add("is-open"); p.setAttribute("aria-hidden", "false");
-    $("#ad-popup-ok").focus();
+    var heading = $("#ad-popup-title"), message = $("#ad-popup-text"), p = $("#ad-popup"), ok = $("#ad-popup-ok");
+    if (!heading || !message || !p || !ok) {
+      console.error("Admin popup elements are missing.");
+      return;
+    }
+    heading.textContent = title || "Notice";
+    message.textContent = text || "";
+    p.classList.add("is-open"); p.setAttribute("aria-hidden", "false");
+    ok.focus();
   }
   function hidePopup() {
     var p = $("#ad-popup"); if (!p) return;
     p.classList.remove("is-open"); p.setAttribute("aria-hidden", "true");
   }
   $("#ad-popup-ok").addEventListener("click", hidePopup);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hidePopup(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    hidePopup();
+    var sidebar = $("#ad-sidebar");
+    if (sidebar && sidebar.classList.contains("is-open")) closeDrawer();
+  });
 
   /* ---------- Auth (SHA-256 only) ---------- */
   function requireLogin() {
@@ -65,8 +75,9 @@
   }
   function closeDrawer() {
     var sb = $("#ad-sidebar"), sc = $("#ad-scrim"), btn = $("#ad-menu-btn");
-    sb.classList.remove("is-open"); sc.classList.remove("is-open"); sc.hidden = true;
-    btn.setAttribute("aria-expanded", "false");
+    if (sb) sb.classList.remove("is-open");
+    if (sc) { sc.classList.remove("is-open"); sc.hidden = true; }
+    if (btn) btn.setAttribute("aria-expanded", "false");
   }
   $("#ad-menu-btn").addEventListener("click", function () {
     var sb = $("#ad-sidebar"), sc = $("#ad-scrim"), btn = $("#ad-menu-btn");
@@ -116,49 +127,78 @@
   }
   /* ---------- Media slots (Hero photo, Hero video, About image, Testimonial image, Offer media) ---------- */
   function defineSlots() {
+    site.hero = site.hero || {};
+    site.aboutUs = site.aboutUs || {};
+    site.testimonials = site.testimonials || {};
+    site.testimonials.featuredVideo = site.testimonials.featuredVideo || {};
+    site.offerSection = site.offerSection || {};
     slots = {
       heroPhoto: {
-        label: "Hero photo", kind: "hero", field: "Hero photo",
+        label: "Hero photo", kind: "hero", mediaType: "image", statusKey: "media", field: "Hero photo",
         get: function () { return site.hero.backgroundImage || ""; },
         set: function (v) { site.hero.backgroundImage = v; }
       },
       heroVideo: {
-        label: "Hero video", kind: "hero", field: "Hero video",
+        label: "Hero video", kind: "hero", mediaType: "video", statusKey: "media", field: "Hero video",
         get: function () { return site.hero.backgroundVideo || ""; },
         set: function (v) { site.hero.backgroundVideo = v; }
       },
       aboutImage: {
-        label: "About image", kind: "card", field: "About image",
+        label: "About image", kind: "card", mediaType: "image", statusKey: "media", field: "About image",
         get: function () { return site.aboutUs.rightImage || ""; },
         set: function (v) { site.aboutUs.rightImage = v; }
       },
       testiImage: {
-        label: "Testimonial featured image", kind: "card", field: "Testimonial image",
+        label: "Testimonial featured image", kind: "card", mediaType: "image", statusKey: "media", field: "Testimonial image",
         get: function () { return site.testimonials.featuredVideo.image || ""; },
         set: function (v) { site.testimonials.featuredVideo.image = v; }
       },
       offerMedia: {
-        label: "Offer media (video or image)", kind: "card", field: "Offer videoUrl",
+        label: "Offer media", kind: "card", mediaType: "mixed", statusKey: "media", field: "Offer media",
         get: function () { return site.offerSection.videoUrl || site.offerSection.image || ""; },
-        set: function (v) { if (/\.(mp4|webm)$/i.test(v)) { site.offerSection.videoUrl = v; } else { site.offerSection.videoUrl = ""; site.offerSection.image = v; } }
+        set: function (v) {
+          site.offerSection.videoUrl = isVideoPath(v) ? v : "";
+          site.offerSection.image = isVideoPath(v) ? "" : v;
+        }
       }
     };
+    (Array.isArray(site.deals) ? site.deals : []).forEach(function (deal, i) {
+      slots["dealPhoto-" + i] = {
+        label: "Deal " + (i + 1) + " photo", kind: "card", mediaType: "image", statusKey: "deals", field: "deals." + i + ".bgImage",
+        get: function () { return deal.bgImage || ""; },
+        set: function (v) { deal.bgImage = v; }
+      };
+    });
+    (Array.isArray(site.destinations) ? site.destinations : []).forEach(function (destination, i) {
+      if (!Array.isArray(destination.images) || !destination.images.length) destination.images = [""];
+      destination.images.forEach(function (image, j) {
+        slots["destinationPhoto-" + i + "-" + j] = {
+          label: (destination.title || "Destination " + (i + 1)) + " photo " + (j + 1),
+          kind: "card", mediaType: "image", statusKey: "destinations", field: "destinations." + i + ".images." + j,
+          get: function () { return destination.images[j] || ""; },
+          set: function (v) { destination.images[j] = v; }
+        };
+      });
+    });
   }
   function isVideoPath(p) { return /\.(mp4|webm)$/i.test(String(p || "")); }
   function slotMarkup(key, slot) {
     var val = slot.get();
     var preview = val ? (isVideoPath(val) ? '<video src="' + esc(val) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(val) + '" alt="' + esc(slot.label) + ' live preview">') : "";
+    var accept = slot.mediaType === "video" ? "video/mp4,video/webm" : slot.mediaType === "mixed" ? "image/webp,image/png,image/jpeg,image/avif,video/mp4,video/webm" : "image/webp,image/png,image/jpeg,image/avif";
+    var dropText = slot.mediaType === "video" ? "Drop an MP4 or WebM video here, or use the button below." : slot.mediaType === "image" ? "Drop a WebP, PNG, JPG or AVIF image here, or use the button below." : "Drop an image or MP4/WebM video here, or use the button below.";
+    var disabled = slot.busy ? " disabled" : "";
     return '<div class="ad-item" data-slot="' + esc(key) + '" data-field="' + esc(slot.field) + '">' +
       '<div class="ad-item-head"><strong>' + esc(slot.label) + '</strong><span class="ad-inbox-meta" data-path>' + esc(val || "Empty") + "</span></div>" +
       '<div class="ad-media">' +
       '<div class="ad-media-preview' + (val ? "" : " is-empty") + '" data-preview>' + preview + '</div>' +
       '<div>' +
       '<label class="ad-label" for="file-' + esc(key) + '">Upload new media</label>' +
-      '<div class="ad-dropzone" data-dropzone tabindex="0">Drop an image (WebP, PNG, JPG) or video (MP4, WebM) here, or use the button below.</div>' +
-      '<input class="ad-input" id="file-' + esc(key) + '" type="file" accept="image/*,video/mp4,video/webm" data-file>' +
+      '<div class="ad-dropzone" data-dropzone tabindex="0">' + dropText + "</div>" +
+      '<input class="ad-input" id="file-' + esc(key) + '" type="file" accept="' + accept + '" data-file' + disabled + ">" +
       '<div class="ad-media-actions">' +
-      '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete>Delete</button>' +
-      '<button class="ad-btn ad-btn--primary ad-btn--sm" type="button" data-upload>Upload chosen file</button>' +
+      '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete' + disabled + '>Delete</button>' +
+      '<button class="ad-btn ad-btn--primary ad-btn--sm" type="button" data-upload' + disabled + '>Upload chosen file</button>' +
       '</div>' +
       '<p class="ad-inbox-meta">The preview shows the currently published file. Delete it first to unlock a new upload.</p>' +
       '</div></div></div>';
@@ -166,7 +206,7 @@
   function renderMediaSlots() {
     defineSlots();
     var box = $("#media-slots");
-    box.innerHTML = Object.keys(slots).map(function (k) { return slotMarkup(k, slots[k]); }).join("");
+    box.innerHTML = ["heroPhoto", "heroVideo", "aboutImage", "testiImage", "offerMedia"].map(function (k) { return slotMarkup(k, slots[k]); }).join("");
   }
   function refreshSlot(key) {
     var el = document.querySelector('[data-slot="' + key + '"]');
@@ -175,6 +215,10 @@
   function guardedUploadGuard(el) {
     var key = el.getAttribute("data-slot");
     var slot = slots[key];
+    if (slot && slot.busy) {
+      showPopup("Media slot", "Please wait for the current media action to finish.");
+      return true;
+    }
     if (slot && slot.get()) {
       var input = el.querySelector("[data-file]");
       if (input) input.value = "";
@@ -187,31 +231,47 @@
     if (!file) return;
     var slot = slots[key];
     if (!slot) return;
-    setStatus("media", "Preparing " + slot.label + "...", true);
-    PUB.prepareUpload(file, slot.kind).then(function (prep) {
+    var isVideo = isVideoPath(file.name) || /^video\//i.test(file.type || "");
+    if ((slot.mediaType === "image" && isVideo) || (slot.mediaType === "video" && !isVideo)) {
+      setStatus(slot.statusKey, slot.mediaType === "video" ? "Choose an MP4 or WebM video for this slot." : "Choose an image for this slot.", false);
+      return;
+    }
+    slot.busy = true;
+    refreshSlot(key);
+    setStatus(slot.statusKey, "Preparing " + slot.label + "...", true);
+    Promise.resolve().then(function () { return PUB.prepareUpload(file, slot.kind); }).then(function (prep) {
       return PUB.publish({ path: prep.path, contentBase64: prep.contentBase64 }).then(function (res) {
         slot.set(prep.path);
+        slot.busy = false;
         refreshSlot(key);
-        setStatus("media", slot.label + " uploaded. Press Save to publish the site data.", true);
+        setStatus(slot.statusKey, slot.label + " uploaded. Press Save to publish the site data.", true);
         return res;
       });
     }).catch(function (err) {
-      setStatus("media", err.message || "Upload failed.", false);
+      setStatus(slot.statusKey, err.message || "Upload failed.", false);
+    }).then(function () {
+      if (slot.busy) { slot.busy = false; refreshSlot(key); }
     });
   }
   function handleDelete(key) {
     var slot = slots[key];
     if (!slot) return;
+    slot.busy = true;
     slot.set("");
-    refreshSlot(key);
     var input = document.querySelector('#file-' + key);
     if (input) input.value = "";
-    try { localStorage.removeItem("gt_hero_bg_cache"); } catch (e) { /* ignore */ }
-    setStatus("media", slot.label + " cleared. Publishing change...", true);
-    PUB.publishSite(site).then(function () {
-      setStatus("media", slot.label + " deleted and published. You can upload a new file now.", true);
+    if (key === "heroPhoto") {
+      try { localStorage.removeItem("gt_hero_bg_cache"); } catch (e) { /* ignore */ }
+    }
+    refreshSlot(key);
+    setStatus(slot.statusKey, slot.label + " cleared. Publishing change...", true);
+    Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function () {
+      setStatus(slot.statusKey, slot.label + " deleted and published. You can upload a new file now.", true);
     }).catch(function (err) {
-      setStatus("media", (err.message || "Publish failed") + " The field is cleared in this panel; press Save again to retry.", false);
+      setStatus(slot.statusKey, (err.message || "Publish failed") + " The field is cleared in this panel; press Save again to retry.", false);
+    }).then(function () {
+      slot.busy = false;
+      refreshSlot(key);
     });
   }
   document.addEventListener("click", function (e) {
@@ -250,6 +310,15 @@
     var input = document.querySelector('#file-' + box.getAttribute("data-slot"));
     if (input) input.click();
   });
+  document.addEventListener("keydown", function (e) {
+    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
+    if (!dz || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    var box = dz.closest("[data-slot]");
+    if (!box || guardedUploadGuard(box)) return;
+    var input = document.querySelector('#file-' + box.getAttribute("data-slot"));
+    if (input) input.click();
+  });
   document.addEventListener("change", function (e) {
     var input = e.target.closest ? e.target.closest("[data-file]") : null;
     if (!input) return;
@@ -262,7 +331,7 @@
     if (!target) return;
     e.preventDefault();
     var box = target.closest("[data-slot]");
-    if (box && slots[box.getAttribute("data-slot")] && slots[box.getAttribute("data-slot")].get()) { e.dataTransfer.dropEffect = "none"; return; }
+    if (box && slots[box.getAttribute("data-slot")] && (slots[box.getAttribute("data-slot")].busy || slots[box.getAttribute("data-slot")].get())) { e.dataTransfer.dropEffect = "none"; return; }
     if (target.hasAttribute("data-dropzone")) target.classList.add("is-drag");
   });
   document.addEventListener("dragleave", function (e) {
@@ -297,7 +366,7 @@
     if (type === "textarea") {
       return '<div class="ad-field"><label for="' + id + '">' + esc(label) + '</label><textarea class="ad-textarea" id="' + id + '" data-path="' + esc(path) + '" rows="' + (opts.rows || 3) + '">' + esc(value || "") + "</textarea></div>";
     }
-    return '<div class="ad-field"><label for="' + id + '">' + esc(label) + '</label><input class="ad-input" id="' + id + '" type="' + esc(type) + '" data-path="' + esc(path) + '" value="' + esc(value || "") + '"' + (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + "></div>";
+    return '<div class="ad-field"><label for="' + id + '">' + esc(label) + '</label><input class="ad-input" id="' + id + '" type="' + esc(type) + '" data-path="' + esc(path) + '"' + (type === "number" ? ' data-type="number"' : "") + ' value="' + esc(value == null ? "" : value) + '"' + (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + "></div>";
   }
   function bindInputs() {
     document.addEventListener("input", function (e) {
@@ -320,10 +389,9 @@
           field("Tagline", "deals." + i + ".tagline", d.tagline) +
           field("Discount", "deals." + i + ".discount", d.discount) +
           field("Validity", "deals." + i + ".validity", d.validity) +
-          field("Description", "deals." + i + ".description", d.description) +
-          field("Background image path", "deals." + i + ".bgImage", d.bgImage) +
+          field("Description", "deals." + i + ".description", d.description, { type: "textarea" }) +
           field("Book Now URL", "deals." + i + ".url", d.url, { type: "url" })
-        ) + "</div>";
+        ) + slotMarkup("dealPhoto-" + i, slots["dealPhoto-" + i]) + "</div>";
     }).join("");
     $("#deals-editor").innerHTML = html || '<p class="ad-empty">No deals yet.</p>';
   }
@@ -344,7 +412,7 @@
           field("Price", "destinations." + i + ".price", dc.price) +
           field("Book Now URL", "destinations." + i + ".url", dc.url, { type: "url" })
         ) +
-        '<div class="ad-field"><span class="ad-label">Image paths (4 lowercase WebP paths, one per line)</span><textarea class="ad-textarea" data-imgs="' + i + '" rows="4">' + esc((dc.images || []).join("\n")) + "</textarea></div>" +
+        '<div class="ad-field"><span class="ad-label">Destination photos</span>' + (dc.images || []).map(function (_, j) { return slotMarkup("destinationPhoto-" + i + "-" + j, slots["destinationPhoto-" + i + "-" + j]); }).join("") + "</div>" +
         '<div class="ad-field"><span class="ad-label">Image alt text (one per line)</span><textarea class="ad-textarea" data-alts="' + i + '" rows="4">' + esc((dc.alts || []).join("\n")) + "</textarea></div>" +
         '<div class="ad-field"><span class="ad-label">Categories</span><div class="ad-chips">' + chips + "</div></div></div>";
     }).join("");
@@ -475,10 +543,14 @@
 
   function saveSection(key) {
     var btn = document.querySelector('[data-save="' + key + '"]');
+    if (!site) {
+      setStatus(key, "Site data is still loading. Refresh and try again.", false);
+      return;
+    }
     if (btn) btn.disabled = true;
     setStatus(key, "Saving and publishing...", true);
     site.meta = site.meta || {}; site.meta.updatedAt = new Date().toISOString();
-    PUB.publishSite(site).then(function (res) {
+    Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function (res) {
       setStatus(key, "Published. Public link updated: " + (res.publicUrl || "data/site.json"), true);
     }).catch(function (err) {
       setStatus(key, err.message || "Save failed.", false);
@@ -534,7 +606,6 @@
         succeeded = true;
       })
       .catch(function (err) {
-        if (!site) { site = {}; }
         uploadError(err);
       })
       .then(function () {
@@ -569,7 +640,6 @@
   document.addEventListener("DOMContentLoaded", function () {
     bindInputs();
     if (!requireLogin()) return;
-    defineSlots();
     loadSite(false);
     setTab("dashboard");
   });

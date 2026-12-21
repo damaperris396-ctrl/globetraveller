@@ -175,7 +175,7 @@
       throw new Error("Please choose an image (WebP, PNG or JPG) or a video (MP4 or WebM).");
     }
     var maxWidth = kind === "hero" ? 1600 : 1200;
-    var out = await compressImage(file, maxWidth, 0.8);
+    var out = await compressImage(file, maxWidth, 0.82);
     return { path: normalizePath("images/" + name.replace(/\.(png|jpe?g|gif|avif)$/i, ".webp")), contentBase64: stripDataUrl(out.dataUrl), kind: "image", width: out.width, height: out.height };
   }
 

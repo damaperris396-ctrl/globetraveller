@@ -77,6 +77,12 @@
     if (closer) { closeModal(closer.closest(".gt-modal")); return; }
     if (e.target.classList && e.target.classList.contains("gt-modal")) closeModal(e.target);
   });
+  document.addEventListener("click", function (e) {
+    var story = e.target.closest ? e.target.closest("#testi-play") : null;
+    if (!story) return;
+    var quote = $("#testi-quote"), author = $("#testi-author");
+    showAlert(quote ? quote.textContent : "A travel note from our team.", author ? author.textContent : "Travel note");
+  });
 
   /* ---------- Strict media isolation ---------- */
   function applyHeroImage(src) {
@@ -121,14 +127,16 @@
     var img = $("#offer-image"), vid = $("#offer-video");
     media = media || {};
     var image = String(media.image || "").trim();
+    var video = String(media.videoUrl || "").trim();
+    if (video) {
+      if (img) { img.hidden = true; img.removeAttribute("src"); }
+      if (vid) { vid.hidden = false; vid.src = safeUrl(video); vid.load(); var p = vid.play(); if (p && p.catch) p.catch(function () { }); }
+      return;
+    }
+    if (vid) { vid.hidden = true; vid.pause(); vid.removeAttribute("src"); vid.load(); }
     if (img) {
       if (image) { img.src = safeUrl(image); img.hidden = false; }
       else { img.hidden = true; img.removeAttribute("src"); }
-    }
-    if (vid) {
-      var v = String(media.videoUrl || "").trim();
-      if (v) { vid.hidden = false; vid.src = safeUrl(v); vid.load(); var p = vid.play(); if (p && p.catch) p.catch(function () { }); }
-      else { vid.hidden = true; vid.pause(); vid.removeAttribute("src"); vid.load(); }
     }
   }
 
@@ -173,8 +181,8 @@
     grid.innerHTML = d.deals.map(function (deal, i) {
       var extra = i >= 2 ? " is-extra" : "";
       var dealUrl = deal.url || (d.hero && d.hero.affiliateHoliday);
-      return '<article class="gt-deal' + extra + '">' +
-        '<img class="gt-deal-bg" src="' + escapeHtml(safeUrl(deal.bgImage)) + '" width="1200" height="675" alt="' + escapeHtml(textNoMarks(deal.tagline) + " travel deal") + '" loading="lazy" decoding="async">' +
+      var photo = deal.bgImage ? '<img class="gt-deal-bg" src="' + escapeHtml(safeUrl(deal.bgImage)) + '" width="1200" height="675" alt="' + escapeHtml(textNoMarks(deal.tagline) + " travel deal") + '" loading="lazy" decoding="async">' : "";
+      return '<article class="gt-deal' + extra + '">' + photo +
         '<span class="gt-deal-tag">' + escapeHtml(textNoMarks(deal.tagline)) + "</span>" +
         "<h3><span>" + escapeHtml(textNoMarks(deal.discount)) + "</span> Off</h3>" +
         '<p class="gt-deal-valid">' + escapeHtml(textNoMarks(deal.validity)) + "</p>" +
@@ -191,10 +199,11 @@
     grid.innerHTML = d.destinations.map(function (dc) {
       var imgs = Array.isArray(dc.images) ? dc.images : [];
       var alts = Array.isArray(dc.alts) ? dc.alts : [];
-      var slides = imgs.map(function (src, i) {
-        return '<img class="gt-slide" src="' + escapeHtml(safeUrl(src)) + '" width="1200" height="900" loading="eager" decoding="async" alt="' + escapeHtml(alts[i] || (dc.location + " stay photo")) + '">';
+      var gallery = imgs.map(function (src, i) { return { src: src, alt: alts[i] }; }).filter(function (slide) { return String(slide.src || "").trim(); });
+      var slides = gallery.map(function (slide) {
+        return '<img class="gt-slide" src="' + escapeHtml(safeUrl(slide.src)) + '" width="1200" height="900" loading="eager" decoding="async" alt="' + escapeHtml(slide.alt || (dc.location + " stay photo")) + '">';
       }).join("");
-      var dots = imgs.map(function (_, i) { return '<span class="gt-dot' + (i === 0 ? " is-active" : "") + '"></span>'; }).join("");
+      var dots = gallery.map(function (_, i) { return '<span class="gt-dot' + (i === 0 ? " is-active" : "") + '"></span>'; }).join("");
       var cats = (dc.categories || []).join("|");
       return '<article class="gt-card" data-id="' + escapeHtml(dc.id) + '" data-cats="' + escapeHtml(cats) + '">' +
         '<div class="gt-slider">' +
@@ -221,9 +230,12 @@
       var stars = Math.max(1, Math.min(5, parseInt(review.stars, 10) || 5));
       var name = textNoMarks(review.name || "");
       var avatar = String(review.avatar || "").trim();
-      var avatarHtml = avatar ? '<img class="gt-avatar" src="' + escapeHtml(safeUrl(avatar)) + '" width="46" height="46" loading="lazy" decoding="async" alt="' + escapeHtml("Reviewer avatar for " + name) + '">' : "";
+      var avatarHtml = avatar ? '<img class="gt-avatar" src="' + escapeHtml(safeUrl(avatar)) + '" width="46" height="46" loading="lazy" decoding="async" alt="' + escapeHtml("Travel planning illustration for " + name) + '">' : "";
+      var ratingHtml = review.editorialLabel
+        ? '<span class="gt-editorial-chip">Travel note</span>'
+        : '<div class="gt-stars" aria-label="Rated ' + stars + ' out of 5">' + new Array(stars + 1).join("&#9733;") + "</div>";
       return '<article class="gt-review">' +
-        '<div class="gt-stars" aria-label="Rated ' + stars + ' out of 5">' + new Array(stars + 1).join("&#9733;") + "</div>" +
+        ratingHtml +
         "<h3>" + escapeHtml(textNoMarks(review.heading)) + "</h3>" +
         "<p>" + escapeHtml(textNoMarks(review.comment)) + "</p>" +
         '<div class="gt-review-foot">' + avatarHtml + "<div>" +
@@ -415,6 +427,19 @@
     var day = String(d.getDate()).padStart(2, "0");
     return d.getFullYear() + "-" + m + "-" + day;
   }
+  function syncBookingLinks() {
+    var h = (state.site && state.site.hero) || {};
+    var url = state.bookTab === "flight" ? h.affiliateFlight : state.bookTab === "hotels" ? h.affiliateHotels : h.affiliateHoliday;
+    if (!url) return;
+    var href = safeUrl(url);
+    ["#book-apply", "#book-explore"].forEach(function (selector) {
+      var link = $(selector);
+      if (!link) return;
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "sponsored noopener noreferrer";
+    });
+  }
   function setupBooking() {
     var dep = $("#book-departure"), ret = $("#book-return");
     if (dep && ret) {
@@ -460,6 +485,7 @@
           o.setAttribute("aria-selected", on ? "true" : "false");
           o.tabIndex = on ? 0 : -1;
         });
+        syncBookingLinks();
         var panel = $("#book-panel");
         if (panel) panel.setAttribute("aria-labelledby", tab.id);
       });
@@ -471,14 +497,7 @@
         next.focus(); next.click();
       });
     });
-    var go = function () {
-      var h = (state.site && state.site.hero) || {};
-      var url = state.bookTab === "flight" ? h.affiliateFlight : state.bookTab === "hotels" ? h.affiliateHotels : h.affiliateHoliday;
-      window.open(safeUrl(url), "_blank", "noopener,noreferrer");
-    };
-    var applyBtn = $("#book-apply"), exploreBtn = $("#book-explore");
-    if (applyBtn) applyBtn.addEventListener("click", go);
-    if (exploreBtn) exploreBtn.addEventListener("click", go);
+    syncBookingLinks();
   }
 
   /* ---------- Deals See All / Show Less ---------- */
@@ -765,6 +784,7 @@
     fetch(url, { cache: "no-store" }).then(function (res) { if (!res.ok) throw new Error("no data"); return res.json(); })
       .then(function (d) {
         state.site = d;
+        syncBookingLinks();
         renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d); renderTestimonialReviews(d); setupAutoSliders();
         var a = d.aboutUs || {};
         setText("#about-title", a.heading); setText("#about-copy", a.copy);

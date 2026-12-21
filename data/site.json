@@ -3,9 +3,9 @@
     "updatedAt": "2026-12-21T00:00:00.000Z"
   },
   "hero": {
-    "badge": "Top Destination",
-    "headline": "Discover New Places, Create Lasting Memories",
-    "copy": "Handpicked stays, seamless booking and local experiences, everything you need to plan your next adventure with confidence.",
+    "badge": "From coast to highlands",
+    "headline": "Plan a stay around the places you want to see",
+    "copy": "Start with an Ubud villa breakfast, a quiet Diani morning tide, or Stone Town's spice lanes. Our Nairobi team helps you compare stays and transfers before you book.",
     "backgroundImage": "./images/hero-bg.webp",
     "backgroundVideo": "",
     "affiliateHoliday": "https://www.travelpayouts.com/?marker=650000.globetraveller",
@@ -15,14 +15,14 @@
   "whoWeAre": {
     "pill": "Who We Are",
     "statementParts": [
-      { "text": "We are a group of travel professionals, local guides and experience designers working together to craft journeys that matter. ", "style": "muted" },
-      { "text": "From your first search to your safe return home, we look after every detail ", "style": "bold" },
-      { "text": "so your trip feels effortless, personal and full of warm discovery.", "style": "muted" }
+      { "text": "We're a Nairobi travel studio, and we know the questions that don't fit on a booking page. ", "style": "muted" },
+      { "text": "Dates, transfers, what's included, and who to call if plans change. ", "style": "bold" },
+      { "text": "Ask us before you book and we'll help you compare the details.", "style": "muted" }
     ]
   },
   "achievements": {
     "pill": "Our Achievements",
-    "illustrativeLabel": "Illustrative figures, reviewed by our team. Verified traveler numbers will replace these as submissions are approved.",
+    "illustrativeLabel": "These figures are illustrative until verified booking records are available.",
     "items": [
       { "value": "1.5M+", "label": "Nights Reserved" },
       { "value": "85K+", "label": "Happy Travelers" },
@@ -34,36 +34,36 @@
   "deals": [
     {
       "id": "deal-bali",
-      "tagline": "Island Escape Offer",
+      "tagline": "Breakfast in Ubud",
       "discount": "25%",
-      "description": "Off on handpicked beach villas across Bali and Nusa Penida",
+      "description": "Wake to rice-terrace views, then take the afternoon at your own pace. Check each villa's inclusions before booking.",
       "validity": "Valid for travel 10 Jan - 28 Feb",
       "bgImage": "./images/deal-bali.webp",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-bali"
     },
     {
       "id": "deal-peru",
-      "tagline": "Andes Explorer Deal",
+      "tagline": "Sacred Valley by Rail",
       "discount": "15%",
-      "description": "Off on guided Sacred Valley and Machu Picchu stays",
+      "description": "Pair a Sacred Valley stay with rail transfers to Machu Picchu; confirm train times and baggage rules with the partner.",
       "validity": "Valid for travel 01 Mar - 30 Apr",
       "bgImage": "./images/deal-peru.webp",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-peru"
     },
     {
       "id": "deal-diani",
-      "tagline": "Coastline Weekend",
+      "tagline": "Diani before the tide turns",
       "discount": "20%",
-      "description": "Off on white sand cottages and dhow sunset cruises in Diani Beach",
+      "description": "Walk the beach in the cool morning air, then sail back at sunset on the included dhow cruise.",
       "validity": "Valid for travel 05 Jan - 31 Mar",
       "bgImage": "./images/deal-diani.webp",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-diani"
     },
     {
       "id": "deal-zanzibar",
-      "tagline": "Spice Island Special",
+      "tagline": "Stone Town spice lanes",
       "discount": "30%",
-      "description": "Off on boutique Stone Town and Nungwi beachfront stays",
+      "description": "Follow the spice stalls through the old lanes, then slow down for a few days on Nungwi's shore.",
       "validity": "Valid for travel 15 Feb - 15 Apr",
       "bgImage": "./images/deal-zanzibar.webp",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-zanzibar"
@@ -87,7 +87,7 @@
     {
       "id": "bali",
       "categories": ["Beach", "Luxury Stays", "Adventure Treks"],
-      "title": "Rice Terrace Villas and Island Temples in Bali",
+      "title": "Ubud villa breakfasts and island temples",
       "images": ["./images/bali-1.webp", "./images/bali-2.webp", "./images/bali-3.webp", "./images/bali-4.webp"],
       "alts": [
         "Ubud rice terraces and pool villa stay in Bali",
@@ -98,14 +98,14 @@
       "rating": "4.9",
       "location": "Bali, Indonesia",
       "dateRange": "12 Mar to 19 Mar",
-      "inclusionNote": "Includes daily breakfast and airport pickup",
+      "inclusionNote": "Daily breakfast and airport pickup are included.",
       "price": "KES 128,000",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.bali"
     },
     {
       "id": "peru",
       "categories": ["Mountain", "Heritage", "Adventure Treks"],
-      "title": "Sacred Valley Lodges and Machu Picchu Trail in Peru",
+      "title": "Sacred Valley stays with Machu Picchu by rail",
       "images": ["./images/peru-1.webp", "./images/peru-2.webp", "./images/peru-3.webp", "./images/peru-4.webp"],
       "alts": [
         "Andes mountain lodge view in Peru for adventure treks",
@@ -116,14 +116,14 @@
       "rating": "4.8",
       "location": "Cusco, Peru",
       "dateRange": "03 May to 11 May",
-      "inclusionNote": "Includes rail tickets and guided heritage tour",
+      "inclusionNote": "Rail tickets and a guided heritage walk are included.",
       "price": "KES 214,000",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.peru"
     },
     {
       "id": "diani-beach",
       "categories": ["Beach", "Budget Travels", "Luxury Stays"],
-      "title": "White Sand Cottages and Dhow Sunsets in Diani Beach",
+      "title": "Diani cottages and early-morning tides",
       "images": ["./images/diani-1.webp", "./images/diani-2.webp", "./images/diani-3.webp", "./images/diani-4.webp"],
       "alts": [
         "White sand beach stay in Diani Beach Kenya",
@@ -134,14 +134,14 @@
       "rating": "4.9",
       "location": "Diani Beach, Kenya",
       "dateRange": "08 Feb to 13 Feb",
-      "inclusionNote": "Includes breakfast and one dhow sunset cruise",
+      "inclusionNote": "Breakfast and one dhow sunset cruise are included.",
       "price": "KES 46,500",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.diani"
     },
     {
       "id": "zanzibar",
       "categories": ["Beach", "Heritage", "City", "Spiritual Places", "Wildlife Safaris"],
-      "title": "Stone Town Rooftops and Nungwi Beaches in Zanzibar",
+      "title": "Stone Town's spice lanes and Nungwi shores",
       "images": ["./images/zanzibar-1.webp", "./images/zanzibar-2.webp", "./images/zanzibar-3.webp", "./images/zanzibar-4.webp"],
       "alts": [
         "Stone Town heritage rooftop stay in Zanzibar",
@@ -152,19 +152,19 @@
       "rating": "4.8",
       "location": "Zanzibar, Tanzania",
       "dateRange": "21 Apr to 27 Apr",
-      "inclusionNote": "Includes breakfast and Stone Town walking tour",
+      "inclusionNote": "Breakfast and a Stone Town walking tour are included.",
       "price": "KES 92,000",
       "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.zanzibar"
     }
   ],
   "aboutUs": {
-    "heading": "Handpicked stays, honest prices and real local knowledge",
-    "copy": "Globe Traveller is a Nairobi based travel studio that curates stays and experiences in Bali, Peru, Diani Beach and Zanzibar. We compare transparent prices, explain exactly what is included and answer every question personally before you book, so your holiday begins calmly.",
+    "heading": "A Nairobi team to help you choose well",
+    "copy": "We help travellers compare stays in Bali, Peru, Diani Beach and Zanzibar. Ask us about breakfast in an Ubud villa, rail transfers through the Sacred Valley or walking distance from Stone Town's spice lanes. We'll lay out what's included so you can book with your eyes open.",
     "features": [
-      { "icon": "globe", "title": "Curated Stays Worldwide", "text": "Each property is reviewed for location, safety, cleanliness and honest pricing before it reaches your screen." },
-      { "icon": "shield", "title": "Transparent Pricing", "text": "Every package shows its full price and what is included up front, with no hidden booking fees." },
-      { "icon": "chat", "title": "Human Support, Fast Replies", "text": "Our Nairobi team replies to messages within one to two business days, with local insight for every destination." },
-      { "icon": "leaf", "title": "Gentle Travel Choices", "text": "We favour locally owned stays and low impact tours that respect communities and wildlife." }
+      { "icon": "globe", "title": "Stays picked with care", "text": "We look at location, safety, cleanliness and price before sharing a property." },
+      { "icon": "shield", "title": "Know the price first", "text": "See the indicative price and what's included before you continue to the booking partner." },
+      { "icon": "chat", "title": "A real reply from Nairobi", "text": "Send your dates and questions. Our team aims to reply within one to two business days." },
+      { "icon": "leaf", "title": "Respect for local places", "text": "We favour locally owned stays and lower-impact tours that respect communities and wildlife." }
     ],
     "rightImage": "./images/about-main.webp",
     "rightImageAlt": "Traveler relaxing on a handpicked beach stay booked with Globe Traveller",
@@ -174,34 +174,34 @@
   "testimonials": {
     "featuredVideo": {
       "image": "./images/testimonial-featured.webp",
-      "imageAlt": "Traveler story photo of a coastal escape booked through Globe Traveller",
-      "quote": "They turned our first family holiday into the calmest, warmest week we have ever had.",
-      "author": "Sample traveler story",
-      "role": "Editorial highlight until verified submissions are approved"
+      "imageAlt": "Diani Beach planning note about an early shoreline walk",
+      "quote": "Take Diani's beach walk early, while the air is cool and the tide is low. Leave time for a dhow ride later in the day.",
+      "author": "Diani Beach planning note",
+      "role": "An editorial itinerary idea, not a customer review."
     },
     "reviews": [
       {
         "stars": 5,
-        "heading": "Family Vacation in Bali",
-        "comment": "The team helped us compare villas for our family trip to Bali and explained every inclusion clearly. The airport pickup and breakfast were exactly as described in the listing.",
+        "heading": "A slow morning in Ubud",
+        "comment": "Have breakfast by the rice terraces, leave time for a temple visit and confirm the airport pickup window with your host.",
         "avatar": "./images/avatar-1.webp",
-        "name": "Sample highlight, Bali stay",
-        "editorialLabel": "Curated destination highlight. Verified traveler reviews will appear here once approved in the Admin Panel."
+        "name": "Ubud itinerary note",
+        "editorialLabel": "A planning suggestion from our team, not a customer review."
       },
       {
         "stars": 5,
-        "heading": "Coast Week in Zanzibar",
-        "comment": "We booked a Stone Town and Nungwi split stay for our anniversary. Questions were answered warmly and the transparent price meant there were no surprises on arrival.",
+        "heading": "Stone Town to Nungwi",
+        "comment": "Take the spice lanes in the morning, then check transfer times north so you can settle in before sunset.",
         "avatar": "./images/avatar-2.webp",
-        "name": "Sample highlight, Zanzibar stay",
-        "editorialLabel": "Curated destination highlight. Verified traveler reviews will appear here once approved in the Admin Panel."
+        "name": "Zanzibar itinerary note",
+        "editorialLabel": "A planning suggestion from our team, not a customer review."
       }
     ]
   },
   "offerSection": {
     "label": "Special Offers",
-    "headline": "Discover Special Prices for Top Destinations",
-    "discountText": "Up to 45% Off selected stays",
+    "headline": "Stay a little longer, spend a little less",
+    "discountText": "Save up to 45% on selected stays",
     "videoUrl": "./videos/offer.mp4",
     "image": "./images/offer-poster.webp",
     "ctaText": "View Offers",
