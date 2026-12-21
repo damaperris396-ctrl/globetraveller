@@ -1,0 +1,66 @@
+.gt-hero { min-height: 100svh; }
+.gt-hero::after {
+  background: linear-gradient(180deg, rgba(10, 15, 28, 0.42), rgba(10, 15, 28, 0.68));
+}
+.gt-hero-media { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gt-hero-crawl-img,
+.gt-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+.gt-booking {
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 48px rgba(10, 15, 28, 0.28);
+  color: #ffffff;
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.gt-booking .gt-field label,
+.gt-booking .gt-field .gt-label { color: rgba(255, 255, 255, 0.92); }
+.gt-booking .gt-tabs { background: rgba(255, 255, 255, 0.18); }
+.gt-booking .gt-tab[aria-selected="true"] { background: #ffffff; color: #0f172a; }
+.gt-booking .gt-tab { color: rgba(255, 255, 255, 0.92); }
+.gt-booking .gt-tab:hover { color: #0f172a; }
+.gt-booking #book-explore {
+  position: relative;
+  min-height: 46px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #ffffff;
+}
+.gt-booking #book-explore:hover { background: #1e293b; color: #ffffff; }
+.gt-booking #book-explore.gt-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  transform: translateX(-120%) skewX(-18deg);
+  animation: gtShimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes gtShimmer {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  60%, 100% { transform: translateX(420%) skewX(-18deg); }
+}
+.gt-who-statement { font-size: clamp(1.55rem, 3.1vw, 2.65rem); line-height: 1.28; max-width: 920px; margin: 0 auto; }
+.gt-who-statement .gt-muted-part { color: #5b6577; }
+.gt-who-statement .gt-strong { color: #0f172a; }
+.gt-achieve-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 768px) {
+  .gt-achieve-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .gt-achieve-item:last-child { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  .gt-hero { min-height: 100svh; }
+}
