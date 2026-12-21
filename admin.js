@@ -8,9 +8,6 @@
   var site = null;              /* working copy of data/site.json */
   var activeTab = "dashboard";  /* in memory only, never forces a reload */
   var slots = {};               /* media slot metadata: key -> { label, get(), set(v) } */
-  var apiReady = null;
-  var loginGate = $("#ad-login-gate");
-  if (loginGate) loginGate.remove();
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -432,24 +429,8 @@
       field("Cookie policy", "policies.cookies", p.cookies, { type: "textarea", rows: 6 }) + "</div>";
   }
   /* ---------- Save handlers (one shared Save pipeline) ---------- */
-  function loadAdminApi() {
-    if (window.GT_API) return Promise.resolve(window.GT_API);
-    if (!apiReady) {
-      apiReady = new Promise(function (resolve, reject) {
-        var apiScript = document.createElement("script");
-        apiScript.src = "./api.js";
-        apiScript.onload = function () {
-          if (window.GT_API) resolve(window.GT_API);
-          else reject(new Error("The admin API did not initialize."));
-        };
-        apiScript.onerror = function () { reject(new Error("Could not load the admin API.")); };
-        document.head.appendChild(apiScript);
-      });
-    }
-    return apiReady;
-  }
   function adminFetch(path, method) {
-    return loadAdminApi().then(function (api) { return api.request(path, method); });
+    return window.GT_API.request(path, method);
   }
   function loadInbox() {
     var cBox = $("#inbox-contacts"), pBox = $("#inbox-privacy"), st = $("#inbox-status");
