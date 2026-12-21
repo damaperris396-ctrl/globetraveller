@@ -19,8 +19,6 @@
   background: rgba(255, 255, 255, 0.18);
   box-shadow: 0 20px 48px rgba(10, 15, 28, 0.28);
   color: #ffffff;
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
 }
 .gt-booking .gt-field label,
 .gt-booking .gt-field .gt-label { color: rgba(255, 255, 255, 0.92); }
