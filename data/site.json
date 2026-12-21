@@ -1,0 +1,229 @@
+{
+  "meta": {
+    "updatedAt": "2026-12-21T00:00:00.000Z"
+  },
+  "hero": {
+    "badge": "Top Destination",
+    "headline": "Discover New Places, Create Lasting Memories",
+    "copy": "Handpicked stays, seamless booking and local experiences, everything you need to plan your next adventure with confidence.",
+    "backgroundImage": "./images/hero-bg.webp",
+    "backgroundVideo": "",
+    "affiliateHoliday": "https://www.travelpayouts.com/?marker=650000.globetraveller",
+    "affiliateHotels": "https://www.travelpayouts.com/?marker=650000.globetraveller",
+    "affiliateFlight": "https://www.travelpayouts.com/?marker=650000.globetraveller"
+  },
+  "whoWeAre": {
+    "pill": "Who We Are",
+    "statementParts": [
+      { "text": "We are a group of travel professionals, local guides and experience designers working together to craft journeys that matter. ", "style": "muted" },
+      { "text": "From your first search to your safe return home, we look after every detail ", "style": "bold" },
+      { "text": "so your trip feels effortless, personal and full of warm discovery.", "style": "muted" }
+    ]
+  },
+  "achievements": {
+    "pill": "Our Achievements",
+    "illustrativeLabel": "Illustrative figures, reviewed by our team. Verified traveler numbers will replace these as submissions are approved.",
+    "items": [
+      { "value": "1.5M+", "label": "Nights Reserved" },
+      { "value": "85K+", "label": "Happy Travelers" },
+      { "value": "120+", "label": "Destinations" },
+      { "value": "99%", "label": "Positive Reviews" },
+      { "value": "15+", "label": "Years Experience" }
+    ]
+  },
+  "deals": [
+    {
+      "id": "deal-bali",
+      "tagline": "Island Escape Offer",
+      "discount": "25%",
+      "description": "Off on handpicked beach villas across Bali and Nusa Penida",
+      "validity": "Valid for travel 10 Jan - 28 Feb",
+      "bgImage": "./images/deal-bali.webp",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-bali"
+    },
+    {
+      "id": "deal-peru",
+      "tagline": "Andes Explorer Deal",
+      "discount": "15%",
+      "description": "Off on guided Sacred Valley and Machu Picchu stays",
+      "validity": "Valid for travel 01 Mar - 30 Apr",
+      "bgImage": "./images/deal-peru.webp",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-peru"
+    },
+    {
+      "id": "deal-diani",
+      "tagline": "Coastline Weekend",
+      "discount": "20%",
+      "description": "Off on white sand cottages and dhow sunset cruises in Diani Beach",
+      "validity": "Valid for travel 05 Jan - 31 Mar",
+      "bgImage": "./images/deal-diani.webp",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-diani"
+    },
+    {
+      "id": "deal-zanzibar",
+      "tagline": "Spice Island Special",
+      "discount": "30%",
+      "description": "Off on boutique Stone Town and Nungwi beachfront stays",
+      "validity": "Valid for travel 15 Feb - 15 Apr",
+      "bgImage": "./images/deal-zanzibar.webp",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.deal-zanzibar"
+    }
+  ],
+  "destinationCategories": [
+    "All",
+    "Beach",
+    "Safari",
+    "Mountain",
+    "City",
+    "Budget Travels",
+    "Luxury Stays",
+    "Wildlife Safaris",
+    "Heritage",
+    "Adventure Treks",
+    "Backwaters",
+    "Spiritual Places"
+  ],
+  "destinations": [
+    {
+      "id": "bali",
+      "categories": ["Beach", "Luxury Stays", "Adventure Treks"],
+      "title": "Rice Terrace Villas and Island Temples in Bali",
+      "images": ["./images/bali-1.webp", "./images/bali-2.webp", "./images/bali-3.webp", "./images/bali-4.webp"],
+      "alts": [
+        "Ubud rice terraces and pool villa stay in Bali",
+        "Coastal temple and beach stay in Bali",
+        "Clifftop resort photo in Bali for luxury stays",
+        "Adventure trek trail through Bali highlands"
+      ],
+      "rating": "4.9",
+      "location": "Bali, Indonesia",
+      "dateRange": "12 Mar to 19 Mar",
+      "inclusionNote": "Includes daily breakfast and airport pickup",
+      "price": "KES 128,000",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.bali"
+    },
+    {
+      "id": "peru",
+      "categories": ["Mountain", "Heritage", "Adventure Treks"],
+      "title": "Sacred Valley Lodges and Machu Picchu Trail in Peru",
+      "images": ["./images/peru-1.webp", "./images/peru-2.webp", "./images/peru-3.webp", "./images/peru-4.webp"],
+      "alts": [
+        "Andes mountain lodge view in Peru for adventure treks",
+        "Stone heritage streets of Cusco in Peru",
+        "Machu Picchu mountain path in Peru",
+        "Highland trail campsite view in Peru"
+      ],
+      "rating": "4.8",
+      "location": "Cusco, Peru",
+      "dateRange": "03 May to 11 May",
+      "inclusionNote": "Includes rail tickets and guided heritage tour",
+      "price": "KES 214,000",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.peru"
+    },
+    {
+      "id": "diani-beach",
+      "categories": ["Beach", "Budget Travels", "Luxury Stays"],
+      "title": "White Sand Cottages and Dhow Sunsets in Diani Beach",
+      "images": ["./images/diani-1.webp", "./images/diani-2.webp", "./images/diani-3.webp", "./images/diani-4.webp"],
+      "alts": [
+        "White sand beach stay in Diani Beach Kenya",
+        "Palm garden cottage in Diani Beach",
+        "Dhow sailing at sunset off Diani Beach",
+        "Beachfront pool villa in Diani Beach"
+      ],
+      "rating": "4.9",
+      "location": "Diani Beach, Kenya",
+      "dateRange": "08 Feb to 13 Feb",
+      "inclusionNote": "Includes breakfast and one dhow sunset cruise",
+      "price": "KES 46,500",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.diani"
+    },
+    {
+      "id": "zanzibar",
+      "categories": ["Beach", "Heritage", "City", "Spiritual Places", "Wildlife Safaris"],
+      "title": "Stone Town Rooftops and Nungwi Beaches in Zanzibar",
+      "images": ["./images/zanzibar-1.webp", "./images/zanzibar-2.webp", "./images/zanzibar-3.webp", "./images/zanzibar-4.webp"],
+      "alts": [
+        "Stone Town heritage rooftop stay in Zanzibar",
+        "Nungwi beachfront resort view in Zanzibar",
+        "Boutique pool courtyard in Zanzibar",
+        "Spice garden and old town walk in Zanzibar"
+      ],
+      "rating": "4.8",
+      "location": "Zanzibar, Tanzania",
+      "dateRange": "21 Apr to 27 Apr",
+      "inclusionNote": "Includes breakfast and Stone Town walking tour",
+      "price": "KES 92,000",
+      "url": "https://www.travelpayouts.com/?marker=650000.globetraveller.zanzibar"
+    }
+  ],
+  "aboutUs": {
+    "heading": "Handpicked stays, honest prices and real local knowledge",
+    "copy": "Globe Traveller is a Nairobi based travel studio that curates stays and experiences in Bali, Peru, Diani Beach and Zanzibar. We compare transparent prices, explain exactly what is included and answer every question personally before you book, so your holiday begins calmly.",
+    "features": [
+      { "icon": "globe", "title": "Curated Stays Worldwide", "text": "Each property is reviewed for location, safety, cleanliness and honest pricing before it reaches your screen." },
+      { "icon": "shield", "title": "Transparent Pricing", "text": "Every package shows its full price and what is included up front, with no hidden booking fees." },
+      { "icon": "chat", "title": "Human Support, Fast Replies", "text": "Our Nairobi team replies to messages within one to two business days, with local insight for every destination." },
+      { "icon": "leaf", "title": "Gentle Travel Choices", "text": "We favour locally owned stays and low impact tours that respect communities and wildlife." }
+    ],
+    "rightImage": "./images/about-main.webp",
+    "rightImageAlt": "Traveler relaxing on a handpicked beach stay booked with Globe Traveller",
+    "ratingCard": { "score": "4.9", "outOf": "/ 5", "label": "Editorial rating from curated destination highlights" },
+    "featuredStayCard": { "title": "Featured stay: Nungwi Beach House", "price": "KES 8,400", "unit": "per night" }
+  },
+  "testimonials": {
+    "featuredVideo": {
+      "image": "./images/testimonial-featured.webp",
+      "imageAlt": "Traveler story photo of a coastal escape booked through Globe Traveller",
+      "quote": "They turned our first family holiday into the calmest, warmest week we have ever had.",
+      "author": "Sample traveler story",
+      "role": "Editorial highlight until verified submissions are approved"
+    },
+    "reviews": [
+      {
+        "stars": 5,
+        "heading": "Family Vacation in Bali",
+        "comment": "The team helped us compare villas for our family trip to Bali and explained every inclusion clearly. The airport pickup and breakfast were exactly as described in the listing.",
+        "avatar": "./images/avatar-1.webp",
+        "name": "Sample highlight, Bali stay",
+        "editorialLabel": "Curated destination highlight. Verified traveler reviews will appear here once approved in the Admin Panel."
+      },
+      {
+        "stars": 5,
+        "heading": "Coast Week in Zanzibar",
+        "comment": "We booked a Stone Town and Nungwi split stay for our anniversary. Questions were answered warmly and the transparent price meant there were no surprises on arrival.",
+        "avatar": "./images/avatar-2.webp",
+        "name": "Sample highlight, Zanzibar stay",
+        "editorialLabel": "Curated destination highlight. Verified traveler reviews will appear here once approved in the Admin Panel."
+      }
+    ]
+  },
+  "offerSection": {
+    "label": "Special Offers",
+    "headline": "Discover Special Prices for Top Destinations",
+    "discountText": "Up to 45% Off selected stays",
+    "videoUrl": "./videos/offer.mp4",
+    "image": "./images/offer-poster.webp",
+    "ctaText": "View Offers",
+    "ctaUrl": "https://www.travelpayouts.com/?marker=650000.globetraveller.offers"
+  },
+  "social": {
+    "instagram": "https://www.instagram.com/globetraveller",
+    "facebook": "https://www.facebook.com/globetraveller",
+    "tiktok": "https://www.tiktok.com/@globetraveller",
+    "whatsapp": "https://wa.me/254700000000"
+  },
+  "businessDetails": {
+    "name": "Globe Traveller",
+    "city": "Nairobi",
+    "country": "Kenya",
+    "email": "hello@globetraveller.co.ke",
+    "hours": "Monday to Friday, 8 am to 6 pm East Africa Time"
+  },
+  "policies": {
+    "privacy": "Globe Traveller collects only the details you send through our contact form (name, email and message) and privacy request form (email and request type). We keep these in a private Cloudflare KV inbox accessible only to our admin team, and we delete them on request within 30 days. We do not sell personal data. Optional cookies are used only for affiliate partner attribution through Travelpayouts, and you can decline or withdraw consent at any time from Cookie Settings. You must be 18 or older, or have parent or guardian permission, to submit our forms. To unsubscribe or ask for deletion of your data, use the controls in Get Started or email hello@globetraveller.co.ke.",
+    "terms": "By using globetraveller.co.ke you agree to use the site lawfully and share accurate information on our forms. Globe Traveller is an affiliate intermediary: bookings, payments and travel contracts are completed with third party travel partners, never directly with us. We work to describe every package accurately, but prices, availability and inclusions are set by the partners and can change. Users under 18 must have parent or guardian permission to submit forms or enquire. Disclaimer: Globe Traveller is an independent affiliate and is not a provider, airline, tour operator or hotel.",
+    "refund": "Globe Traveller does not take payments on this website and does not hold customer funds. All refunds and cancellations are governed by the booking partner and your confirmed booking terms, including fare rules, hotel policies and the travel dates shown at checkout. If you need to request a refund, please contact your booking partner first and then email hello@globetraveller.co.ke with your booking reference so our team can help you follow up. We do not charge any refund fee of our own.",
+    "cookies": "Essential cookies and local storage keep your language, navigation state and consent choice working. Optional cookies are used only for affiliate attribution with Travelpayouts, so partners can recognise that you arrived from us. You can Accept Optional or Decline Optional with equal control, and change your choice at any time using Cookie Settings in the footer, which also lets you withdraw consent. We do not use advertising profiles or sell cookie data."
+  }
+}

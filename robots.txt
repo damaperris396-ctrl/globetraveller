@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /images/
+Allow: /videos/
+Allow: /data/site.json
+Disallow: /admin.html
+Disallow: /admin.css
+Disallow: /admin.js
+Disallow: /publish.js
+
+Sitemap: https://globetraveller.co.ke/sitemap.xml

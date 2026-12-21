@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="gt-fav-title">
+  <title id="gt-fav-title">Globe Traveller icon</title>
+  <rect width="512" height="512" rx="64" fill="#ffffff"/>
+  <circle cx="256" cy="196" r="112" fill="#ffffff" stroke="#1d4ed8" stroke-width="14"/>
+  <path d="M256 84a112 112 0 0 0 0 224z" fill="#1d4ed8"/>
+  <circle cx="256" cy="196" r="112" fill="none" stroke="#1d4ed8" stroke-width="14"/>
+  <ellipse cx="256" cy="196" rx="56" ry="112" fill="none" stroke="#1d4ed8" stroke-width="8" opacity="0.85"/>
+  <path d="M160 150h192M152 196h208M160 242h192" fill="none" stroke="#1d4ed8" stroke-width="8" opacity="0.85"/>
+  <path d="M118 318 404 96" fill="none" stroke="#dc2626" stroke-width="34" stroke-linecap="round"/>
+  <path d="M424 84 392 150l-58-52z" fill="#dc2626"/>
+  <text x="256" y="452" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="700" fill="#0f2a5c">Globe Traveller</text>
+</svg>

@@ -1,0 +1,629 @@
+/* Globe Traveller front end. Part 1: helpers, data loading, strict media isolation, section renderers. */
+(function () {
+  "use strict";
+  var CFG = window.GT_CONFIG || { workerUrl: "https://gt-publish.damaperris396.workers.dev", dataUrl: "./data/site.json" };
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var state = { site: null, bookTab: "holiday", adults: 2, children: 0, category: "All", dealsOpen: false };
+
+  function escapeHtml(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function textNoMarks(v) { return String(v == null ? "" : v).replace(/[*_]/g, ""); }
+  function safeUrl(v) {
+    var s = String(v || "").trim();
+    if (/^(https:\/\/|mailto:|tel:|\/|\.\/|#)/i.test(s)) return s;
+    if (/^http:\/\//i.test(s)) return "https://" + s.slice(7);
+    return "#";
+  }
+  function storageGet(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
+  function storageSet(store, key, val) { try { window[store].setItem(key, val); } catch (e) { /* ignore */ } }
+
+  /* ---------- Modals ---------- */
+  var lastFocus = null;
+  function openModal(id) {
+    var m = document.getElementById(id);
+    if (!m) return;
+    lastFocus = document.activeElement;
+    $$(".gt-modal.is-open").forEach(function (o) { if (o !== m) closeModal(o); });
+    m.classList.add("is-open");
+    m.setAttribute("aria-hidden", "false");
+    var focusable = m.querySelector("input, button, select, textarea, a[href]");
+    if (focusable) focusable.focus();
+  }
+  function closeModal(m) {
+    m = m || $(".gt-modal.is-open");
+    if (!m) return;
+    m.classList.remove("is-open");
+    m.setAttribute("aria-hidden", "true");
+    if (lastFocus && typeof lastFocus.focus === "function") { try { lastFocus.focus(); } catch (e) { /* ignore */ } }
+  }
+  function showAlert(message, title) {
+    if (!$("#alert-modal")) { setAlertFallback(message, title); return; }
+    $("#alert-title").textContent = title || "Thank you";
+    $("#alert-text").textContent = message;
+    openModal("alert-modal");
+  }
+  function setAlertFallback(message, title) {
+    var existing = document.getElementById("gt-alert-fallback");
+    if (!existing) {
+      existing = document.createElement("div");
+      existing.id = "gt-alert-fallback";
+      existing.setAttribute("role", "dialog"); existing.setAttribute("aria-modal", "true");
+      existing.className = "gt-modal is-open";
+      existing.innerHTML = '<div class="gt-modal-panel"><button class="gt-modal-close" type="button" aria-label="Close dialog">&times;</button><h2></h2><p></p><button class="gt-btn gt-btn--primary" type="button" data-close-fallback>OK</button></div>';
+      document.body.appendChild(existing);
+    }
+    existing.classList.add("is-open");
+    existing.querySelector("h2").textContent = title || "Thank you";
+    existing.querySelector("p").textContent = message;
+    existing.querySelector("[data-close-fallback]").focus();
+  }
+  document.addEventListener("click", function (e) {
+    var fb = e.target.closest ? e.target.closest("#gt-alert-fallback [data-close-fallback], #gt-alert-fallback .gt-modal-close") : null;
+    if (fb) { var m = document.getElementById("gt-alert-fallback"); if (m) m.classList.remove("is-open"); }
+  });
+  window.GT_UI = { openModal: openModal, closeModal: closeModal, showAlert: showAlert };
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if ($(".gt-modal.is-open")) { closeModal(); e.preventDefault(); }
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var closer = e.target.closest ? e.target.closest("[data-close-modal]") : null;
+    if (closer) { closeModal(closer.closest(".gt-modal")); return; }
+    if (e.target.classList && e.target.classList.contains("gt-modal")) closeModal(e.target);
+  });
+
+  /* ---------- Strict media isolation ---------- */
+  function applyHeroImage(src) {
+    var clean = String(src || "").trim();
+    if (!clean) {
+      document.documentElement.style.removeProperty("--gt-hero-bg");
+      $$(".gt-hero-crawl-img").forEach(function (img) { img.hidden = true; img.removeAttribute("src"); });
+      try { localStorage.removeItem("gt_hero_bg_cache"); } catch (e) { /* ignore */ }
+      return;
+    }
+    document.documentElement.style.setProperty("--gt-hero-bg", 'url("' + clean.replace(/"/g, "") + '")');
+    var img = $(".gt-hero-crawl-img");
+    if (img) { img.src = clean; img.hidden = false; }
+    try { localStorage.setItem("gt_hero_bg_cache", clean); } catch (e) { /* ignore */ }
+  }
+  function applyHeroVideo(src) {
+    var v = $("#hero-video");
+    if (!v) return;
+    var clean = String(src || "").trim();
+    if (!clean) { v.hidden = true; v.pause(); v.removeAttribute("src"); v.load(); return; }
+    v.hidden = false;
+    if (v.getAttribute("src") !== clean) {
+      v.oncanplay = function () { v.classList.add("is-ready"); };
+      v.src = clean; v.load();
+      var p = v.play(); if (p && p.catch) p.catch(function () { /* autoplay blocked */ });
+    }
+  }
+  function setImageIn(containerSel, src, alt) {
+    var box = $(containerSel);
+    if (!box) return;
+    var img = box.tagName === "IMG" ? box : box.querySelector("img");
+    if (!img) return;
+    var clean = String(src || "").trim();
+    if (clean) { img.src = clean; img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
+    if (alt) img.alt = alt;
+  }
+  function applyOfferMedia(media) {
+    var img = $("#offer-image"), vid = $("#offer-video");
+    if (img && media.image) { img.src = media.image; img.hidden = false; }
+    if (vid) {
+      var v = String(media.videoUrl || "").trim();
+      if (v) { vid.hidden = false; vid.src = v; vid.load(); var p = vid.play(); if (p && p.catch) p.catch(function () { }); }
+      else { vid.hidden = true; vid.pause(); vid.removeAttribute("src"); }
+    }
+  }
+
+  /* ---------- Renderers ---------- */
+  function setText(sel, value) { var n = $(sel); if (n && value != null) n.textContent = textNoMarks(value); }
+
+  function renderHero(d) {
+    var h = d.hero || {};
+    setText("#hero-badge", h.badge); setText("#hero-title", h.headline); setText("#hero-copy", h.copy);
+    applyHeroImage(h.backgroundImage); applyHeroVideo(h.backgroundVideo);
+  }
+  function renderWho(d) {
+    var w = d.whoWeAre || {};
+    setText("#who-pill", w.pill);
+    var title = $("#who-title");
+    if (title && Array.isArray(w.statementParts) && w.statementParts.length) {
+      title.innerHTML = w.statementParts.map(function (p) {
+        var cls = p.style === "bold" ? "gt-strong" : "gt-muted-part";
+        return '<span class="' + cls + '">' + escapeHtml(textNoMarks(p.text)) + "</span>";
+      }).join("");
+    }
+  }
+  function renderAchievements(d) {
+    var a = d.achievements || {};
+    setText("#achieve-pill", a.pill); setText("#achieve-note", a.illustrativeLabel);
+    var grid = $("#achieve-grid");
+    if (grid && Array.isArray(a.items) && a.items.length) {
+      grid.innerHTML = a.items.map(function (it) {
+        return '<li class="gt-achieve-item"><span class="gt-achieve-num" data-value="' + escapeHtml(it.value) + '">' + escapeHtml(it.value) + '</span><span class="gt-achieve-label">' + escapeHtml(textNoMarks(it.label)) + "</span></li>";
+      }).join("");
+    }
+  }
+  function renderDeals(d) {
+    var grid = $("#deals-grid");
+    if (!grid || !Array.isArray(d.deals)) return;
+    grid.innerHTML = d.deals.map(function (deal, i) {
+      var extra = i >= 2 ? " is-extra" : "";
+      return '<article class="gt-deal' + extra + '">' +
+        '<img class="gt-deal-bg" src="' + escapeHtml(safeUrl(deal.bgImage)) + '" width="1200" height="675" alt="' + escapeHtml(textNoMarks(deal.tagline) + " travel deal") + '" loading="lazy" decoding="async">' +
+        '<span class="gt-deal-tag">' + escapeHtml(textNoMarks(deal.tagline)) + "</span>" +
+        "<h3><span>" + escapeHtml(textNoMarks(deal.discount)) + "</span> Off</h3>" +
+        '<p class="gt-deal-valid">' + escapeHtml(textNoMarks(deal.validity)) + "</p>" +
+        '<p class="gt-deal-desc">' + escapeHtml(textNoMarks(deal.description)) + "</p>" +
+        '<a class="gt-deal-link" href="' + escapeHtml(safeUrl(deal.url)) + '" target="_blank" rel="sponsored noopener noreferrer">Book Now</a>' +
+        "</article>";
+    }).join("");
+    grid.classList.toggle("is-open", state.dealsOpen);
+  }
+  function renderDestinations(d) {
+    var grid = $("#dest-grid");
+    if (!grid || !Array.isArray(d.destinations)) return;
+    grid.innerHTML = d.destinations.map(function (dc) {
+      var imgs = Array.isArray(dc.images) ? dc.images : [];
+      var alts = Array.isArray(dc.alts) ? dc.alts : [];
+      var slides = imgs.map(function (src, i) {
+        return '<img class="gt-slide" src="' + escapeHtml(safeUrl(src)) + '" width="1200" height="900" loading="eager" decoding="async" alt="' + escapeHtml(alts[i] || (dc.location + " stay photo")) + '">';
+      }).join("");
+      var dots = imgs.map(function (_, i) { return '<span class="gt-dot' + (i === 0 ? " is-active" : "") + '"></span>'; }).join("");
+      var cats = (dc.categories || []).join("|");
+      return '<article class="gt-card" data-id="' + escapeHtml(dc.id) + '" data-cats="' + escapeHtml(cats) + '">' +
+        '<div class="gt-slider">' +
+        '<div class="gt-slides" tabindex="0" aria-label="' + escapeHtml(dc.location + " photos") + '">' + slides + "</div>" +
+        '<span class="gt-rating"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>' + escapeHtml(dc.rating) + "</span>" +
+        '<button class="gt-heart" type="button" aria-pressed="false" aria-label="Save ' + escapeHtml(dc.location) + ' stay to favourites" data-heart="' + escapeHtml(dc.id) + '"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.6 12 20 12 20z"/></svg></button>' +
+        '<button class="gt-slider-arrow gt-slider-arrow--prev" type="button" data-dir="-1" aria-label="Previous ' + escapeHtml(dc.location) + ' photo"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+        '<button class="gt-slider-arrow gt-slider-arrow--next" type="button" data-dir="1" aria-label="Next ' + escapeHtml(dc.location) + ' photo"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' +
+        '<div class="gt-dots" aria-hidden="true">' + dots + "</div></div>" +
+        '<div class="gt-card-body"><span class="gt-loc"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>' + escapeHtml(dc.location) + "</span>" +
+        "<h3>" + escapeHtml(textNoMarks(dc.title)) + "</h3>" +
+        '<p class="gt-dates"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>' + escapeHtml(textNoMarks(dc.dateRange)) + "</p>" +
+        '<p class="gt-note">' + escapeHtml(textNoMarks(dc.inclusionNote)) + "</p>" +
+        '<div class="gt-card-foot"><span class="gt-price">' + escapeHtml(textNoMarks(dc.price)) + "<small>per person, indicative</small></span>" +
+        '<a class="gt-btn gt-btn--primary" href="' + escapeHtml(safeUrl(dc.url)) + '" target="_blank" rel="sponsored noopener noreferrer">Book Now</a></div></div></article>';
+    }).join("");
+    filteredStore = {};
+    applyCategory(state.category, true);
+  }
+  var filteredStore = {};
+
+  /* ---------- Achievements counter (single IntersectionObserver) ---------- */
+  var counterIO = null;
+  function animateNumber(el) {
+    var target = el.getAttribute("data-value") || el.textContent;
+    var m = String(target).match(/^(\d+(?:\.(\d+))?)(.*)$/);
+    if (!m) { el.textContent = target; return; }
+    var end = parseFloat(m[1]);
+    var decimals = m[2] ? m[2].length : 0;
+    var suffix = m[3] || "";
+    var start = null, dur = 1400;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = target; return; }
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = (end * eased).toFixed(decimals) + suffix;
+      if (p < 1) requestAnimationFrame(step); else el.textContent = end.toFixed(decimals) + suffix;
+    }
+    requestAnimationFrame(step);
+  }
+  function setupCounters() {
+    var grid = $("#achieve-grid");
+    if (!grid) return;
+    if (counterIO) counterIO.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+    counterIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          $$(".gt-achieve-num", grid).forEach(animateNumber);
+        }
+      });
+    }, { threshold: 0.35 });
+    counterIO.observe(grid);
+  }
+
+  /* ---------- Destination category filter ---------- */
+  function applyCategory(cat, silent) {
+    state.category = cat || "All";
+    var shown = 0;
+    $$("#dest-grid .gt-card").forEach(function (card) {
+      var cats = (card.getAttribute("data-cats") || "").split("|");
+      var ok = state.category === "All" || cats.indexOf(state.category) !== -1;
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    var empty = $("#dest-empty");
+    if (empty) empty.hidden = shown !== 0;
+    if (!silent) {
+      $$("#cat-strip .gt-cat").forEach(function (b) {
+        var on = b.getAttribute("data-cat") === state.category;
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    } else {
+      $$("#cat-strip .gt-cat").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-cat") === state.category ? "true" : "false");
+      });
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("#cat-strip .gt-cat") : null;
+    if (btn) applyCategory(btn.getAttribute("data-cat"), false);
+  });
+
+  /* ---------- Destination sliders, hearts ---------- */
+  function slideTo(slides, index) {
+    var w = slides.clientWidth || 1;
+    slides.scrollTo({ left: index * w, behavior: "smooth" });
+  }
+  function syncDots(card) {
+    var slides = card.querySelector(".gt-slides");
+    if (!slides) return;
+    var w = slides.clientWidth || 1;
+    var idx = Math.round(slides.scrollLeft / w);
+    $$(".gt-dot", card).forEach(function (d, i) { d.classList.toggle("is-active", i === idx); });
+  }
+  document.addEventListener("click", function (e) {
+    var arrow = e.target.closest ? e.target.closest(".gt-slider-arrow") : null;
+    if (arrow) {
+      var card = arrow.closest(".gt-card");
+      var slides = card && card.querySelector(".gt-slides");
+      if (!slides) return;
+      var count = slides.children.length;
+      var w = slides.clientWidth || 1;
+      var idx = Math.round(slides.scrollLeft / w) + parseInt(arrow.getAttribute("data-dir"), 10);
+      if (idx < 0) idx = count - 1;
+      if (idx >= count) idx = 0;
+      slideTo(slides, idx);
+      return;
+    }
+    var heart = e.target.closest ? e.target.closest(".gt-heart") : null;
+    if (heart) {
+      var on = heart.getAttribute("aria-pressed") === "true";
+      heart.setAttribute("aria-pressed", on ? "false" : "true");
+      var id = heart.getAttribute("data-heart") || "stay";
+      try {
+        var saved = JSON.parse(localStorage.getItem("gt_favourites") || "[]");
+        saved = saved.filter(function (x) { return x !== id; });
+        if (!on) saved.push(id);
+        localStorage.setItem("gt_favourites", JSON.stringify(saved));
+      } catch (err) { /* ignore */ }
+    }
+  });
+  document.addEventListener("scroll", function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains("gt-slides")) syncDots(t.closest(".gt-card"));
+  }, true);
+
+  /* ---------- Booking card ---------- */
+  function todayIso() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function setupBooking() {
+    var dep = $("#book-departure"), ret = $("#book-return");
+    if (dep && ret) {
+      var t = todayIso();
+      dep.min = t; ret.min = t;
+      dep.addEventListener("change", function () {
+        ret.min = dep.value || t;
+        if (ret.value && dep.value && ret.value < dep.value) ret.value = "";
+      });
+      ret.addEventListener("change", function () {
+        if (dep.value && ret.value && ret.value < dep.value) ret.value = "";
+      });
+    }
+    $$(".gt-counter button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var key = b.getAttribute("data-count");
+        var step = parseInt(b.getAttribute("data-step"), 10);
+        var min = key === "adults" ? 1 : 0;
+        var max = key === "adults" ? 16 : 10;
+        state[key] = Math.min(max, Math.max(min, state[key] + step));
+        var out = $("#count-" + key);
+        if (out) out.textContent = state[key];
+        $$('.gt-counter button[data-count="' + key + '"]').forEach(function (x) {
+          var s = parseInt(x.getAttribute("data-step"), 10);
+          x.disabled = (s < 0 && state[key] <= min) || (s > 0 && state[key] >= max);
+        });
+      });
+    });
+    $$(".gt-tabs [data-book-tab]").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        state.bookTab = tab.getAttribute("data-book-tab");
+        $$(".gt-tabs [data-book-tab]").forEach(function (o) {
+          var on = o === tab;
+          o.setAttribute("aria-selected", on ? "true" : "false");
+          o.tabIndex = on ? 0 : -1;
+        });
+        var panel = $("#book-panel");
+        if (panel) panel.setAttribute("aria-labelledby", tab.id);
+      });
+      tab.addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        var tabs = $$(".gt-tabs [data-book-tab]");
+        var i = tabs.indexOf(tab);
+        var next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus(); next.click();
+      });
+    });
+    var go = function () {
+      var h = (state.site && state.site.hero) || {};
+      var url = state.bookTab === "flight" ? h.affiliateFlight : state.bookTab === "hotels" ? h.affiliateHotels : h.affiliateHoliday;
+      window.open(safeUrl(url), "_blank", "noopener,noreferrer");
+    };
+    var applyBtn = $("#book-apply"), exploreBtn = $("#book-explore");
+    if (applyBtn) applyBtn.addEventListener("click", go);
+    if (exploreBtn) exploreBtn.addEventListener("click", go);
+  }
+
+  /* ---------- Deals See All / Show Less ---------- */
+  function setupDeals() {
+    var btn = $("#deals-toggle"), grid = $("#deals-grid");
+    if (!btn || !grid) return;
+    var count = grid.querySelectorAll(".gt-deal").length;
+    if (count <= 2) { state.dealsOpen = true; grid.classList.add("is-open"); btn.textContent = "Show Less"; btn.setAttribute("aria-expanded", "true"); }
+    btn.addEventListener("click", function () {
+      state.dealsOpen = !state.dealsOpen;
+      grid.classList.toggle("is-open", state.dealsOpen);
+      btn.textContent = state.dealsOpen ? "Show Less" : "See All";
+      btn.setAttribute("aria-expanded", state.dealsOpen ? "true" : "false");
+    });
+  }
+  /* ---------- Contact form ---------- */
+  function setMsg(el, msg, ok) {
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("is-error", !ok && !!msg);
+    el.classList.toggle("is-ok", !!ok);
+  }
+  function setupContact() {
+    var form = $("#contact-form");
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("#contact-msg"), btn = $("#contact-submit");
+      var name = $("#contact-name").value.trim();
+      var email = $("#contact-email-input").value.trim();
+      var message = $("#contact-message").value.trim();
+      var consent = $("#contact-consent").checked;
+      var age = $("#contact-age").checked;
+      var honeypot = $("#contact-website").value;
+      if (honeypot) return;
+      if (!name || !message) { setMsg(msg, "Please add your name and a short message.", false); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) { setMsg(msg, "Please enter a valid email address.", false); return; }
+      if (!consent) { setMsg(msg, "Please tick the consent box so we may reply to you.", false); return; }
+      if (!age) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
+      setMsg(msg, "Sending your message...", true);
+      btn.disabled = true;
+      fetch(CFG.workerUrl + "/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name, email: email, message: message, consentTimestamp: new Date().toISOString(), ageConfirmed: true })
+      }).then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (r) {
+          btn.disabled = false;
+          if (!r.ok || !r.data || !r.data.ok) { setMsg(msg, (r.data && r.data.error) || "We could not send your message. Please try again.", false); return; }
+          form.reset(); setMsg(msg, "", true);
+          showAlert("Thanks for reaching us. We will reply to you in 1 to 2 business days.", "Message sent");
+        })
+        .catch(function () { btn.disabled = false; setMsg(msg, "We could not reach the server. Please check your connection and try again.", false); });
+    });
+  }
+
+  /* ---------- Password eye toggles ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-toggle-password]") : null;
+    if (!t) return;
+    var input = document.getElementById(t.getAttribute("data-toggle-password"));
+    if (!input) return;
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    t.setAttribute("aria-pressed", show ? "true" : "false");
+    t.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+
+
+  /* ---------- Account: Get Started modal, login, logout ---------- */
+  function setupAccount() {
+    var signup = $("#account-signup"), login = $("#account-login");
+    var tabs = $$('#account-modal [role="tab"]');
+    function showPane(which) {
+      tabs.forEach(function (t) {
+        var on = t.id === (which === "signup" ? "tab-signup" : "tab-login");
+        t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
+      });
+      if (signup) signup.hidden = which !== "signup";
+      if (login) login.hidden = which !== "login";
+    }
+    tabs.forEach(function (t) { t.addEventListener("click", function () { showPane(t.id === "tab-login" ? "login" : "signup"); }); });
+    if (signup) {
+      signup.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var msg = $("#signup-msg");
+        var name = $("#signup-name").value.trim(), email = $("#signup-email").value.trim(), pw = $("#signup-password").value;
+        if (!name || !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) { setMsg(msg, "Please add your name and a valid email address.", false); return; }
+        if (pw.length < 8) { setMsg(msg, "Please use a password of at least 8 characters.", false); return; }
+        if (!$("#signup-consent").checked) { setMsg(msg, "Please tick the consent box to continue.", false); return; }
+        if (!$("#signup-age").checked) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
+        window.GT_SHA256(email.toLowerCase() + "|globe-traveller").then(function (hash) {
+          storageSet("localStorage", "gt_account", JSON.stringify({ name: name, email: email, hash: hash }));
+          signup.reset(); setMsg(msg, "", true);
+          setLoggedIn(true); closeModal($("#account-modal"));
+        });
+      });
+    }
+    if (login) {
+      login.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var msg = $("#login-msg");
+        var pw = $("#login-password").value;
+        if (!pw) { setMsg(msg, "Please enter the admin password.", false); return; }
+        if (!$("#login-age").checked) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
+        window.GT_SHA256(pw).then(function (hash) {
+          storageSet("sessionStorage", "gt_admin_hash", hash);
+          var target = CFG.adminPage || "./admin.html";
+          login.reset(); setMsg(msg, "", true);
+          window.location.href = target;
+        });
+      });
+    }
+  }
+  function setLoggedIn(on) {
+    var btn = $("#gt-account-btn");
+    if (!btn) return;
+    btn.textContent = on ? "Logout" : "Get Started";
+    btn.setAttribute("data-open", on ? "logout" : "account");
+  }
+  document.addEventListener("click", function (e) {
+    var opener = e.target.closest ? e.target.closest("[data-open]") : null;
+    if (!opener) return;
+    var what = opener.getAttribute("data-open");
+    if (what === "account") { var sel = $$('#account-modal [role="tab"]')[0]; if (sel) sel.click(); openModal("account-modal"); }
+    else if (what === "logout") {
+      storageSet("localStorage", "gt_account", "");
+      try { localStorage.removeItem("gt_account"); } catch (err) {}
+      setLoggedIn(false);
+    }
+    else if (what === "privacy-modal") {
+      var ptype = opener.getAttribute("data-privacy") || "unsubscribe";
+      var typeSel = $("#privacy-type"); if (typeSel) typeSel.value = ptype;
+      setMsg($("#privacy-msg"), "", true);
+      openModal("privacy-modal");
+    }
+  });
+
+  /* ---------- Privacy request form ---------- */
+  function setupPrivacy() {
+    var form = $("#privacy-form");
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("#privacy-msg");
+      var email = $("#privacy-email").value.trim(), type = $("#privacy-type").value;
+      if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) { setMsg(msg, "Please enter a valid email address.", false); return; }
+      if (!$("#privacy-age").checked) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
+      fetch(CFG.workerUrl + "/privacy-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, type: type }) })
+        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (r) {
+          if (!r.ok || !r.data || !r.data.ok) { setMsg(msg, (r.data && r.data.error) || "Your request could not be sent. Please try again.", false); return; }
+          form.reset(); setMsg(msg, "", true); closeModal($("#privacy-modal"));
+          showAlert(type === "delete" ? "Your data deletion request has been recorded. We will action it within 30 days." : "Your unsubscribe request has been recorded. You will no longer receive emails from us.", "Request received");
+        })
+        .catch(function () { setMsg(msg, "We could not reach the server. Please try again shortly.", false); });
+    });
+  }
+
+  /* ---------- Cookies ---------- */
+  var COOKIE_KEY = "gt_cookie_consent";
+  function isHomePage() { return !!document.getElementById("hero-title"); }
+  function syncOptionalCookies(allow) {
+    var metas = $$('meta[name="gt-optional-cookie"]');
+    if (!allow) {
+      try { document.cookie = "gt_opt_affiliate=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/"; } catch (e) {}
+    }
+    metas.forEach(function (m) { m.content = allow ? "granted" : "denied"; });
+  }
+  function showCookieBar() {
+    var bar = $("#cookie-bar");
+    if (!bar) return;
+    bar.classList.add("is-open"); bar.setAttribute("aria-hidden", "false");
+  }
+  function hideCookieBar() {
+    var bar = $("#cookie-bar");
+    if (!bar) return;
+    bar.classList.remove("is-open"); bar.setAttribute("aria-hidden", "true");
+  }
+  function saveConsent(allow) {
+    storageSet("localStorage", COOKIE_KEY, allow ? "accepted" : "declined");
+    syncOptionalCookies(allow);
+    hideCookieBar();
+  }
+  function setupCookies() {
+    if (!isHomePage()) return;
+    var current = storageGet("localStorage", COOKIE_KEY);
+    if (!current) showCookieBar(); else syncOptionalCookies(current === "accepted");
+    var a = $("#cookie-accept"), d = $("#cookie-decline");
+    if (a) a.addEventListener("click", function () { saveConsent(true); });
+    if (d) d.addEventListener("click", function () { saveConsent(false); });
+    document.addEventListener("click", function (e) {
+      var cs = e.target.closest ? e.target.closest('[data-open="cookie-settings"]') : null;
+      if (!cs) return;
+      openModal("cookie-modal");
+      var c = storageGet("localStorage", COOKIE_KEY);
+      setMsg($("#cookie-current"), c === "accepted" ? "Optional cookies are currently ON." : c === "declined" ? "Optional cookies are currently OFF." : "You have not chosen yet.", true);
+    });
+    var withdraw = $("#cookie-withdraw");
+    if (withdraw) withdraw.addEventListener("click", function () { saveConsent(false); closeModal($("#cookie-modal")); openModal("cookie-modal"); setMsg($("#cookie-current"), "Optional cookies are currently OFF. Your consent has been withdrawn.", true); });
+  }
+
+  /* ---------- Footer + schema sync ---------- */
+  function syncDynamic(d) {
+    var b = d.businessDetails || {}, s = d.social || {};
+    setText("#footer-name", b.name); setText("#footer-city", (b.city || "Nairobi") + ", " + (b.country || "Kenya"));
+    setText("#footer-hours", b.hours);
+    var fe = $("#footer-email"); if (fe && b.email) { fe.textContent = b.email; fe.href = "mailto:" + b.email; }
+    setText("#contact-email", b.email); setText("#contact-address", (b.city || "Nairobi") + ", " + (b.country || "Kenya")); setText("#contact-hours", b.hours);
+    $$("#footer-social [data-social]").forEach(function (a) {
+      var key = a.getAttribute("data-social");
+      if (s[key]) a.href = safeUrl(s[key]);
+    });
+    var brand = document.getElementById("gtBrandSchema");
+    if (brand && "textContent" in brand) {
+      try {
+        var ld = JSON.parse(brand.textContent);
+        (ld["@graph"] || []).forEach(function (n) { if (n["@type"] === "Organization") n.sameAs = [s.instagram, s.facebook, s.tiktok, s.whatsapp].filter(Boolean); });
+        brand.textContent = JSON.stringify(ld);
+      } catch (err) { /* keep static schema */ }
+    }
+  }
+
+  /* ---------- Boot ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    setupBooking(); setupDeals(); setupCounters(); setupContact(); setupAccount(); setupPrivacy(); setupCookies();
+    if (!isHomePage()) return;
+    var acc = storageGet("localStorage", "gt_account"); setLoggedIn(!!acc);
+    try {
+      var favs = JSON.parse(localStorage.getItem("gt_favourites") || "[]");
+      $$(".gt-heart").forEach(function (h) { if (favs.indexOf(h.getAttribute("data-heart")) !== -1) h.setAttribute("aria-pressed", "true"); });
+    } catch (err) {}
+    var url = (CFG.dataUrl || "./data/site.json") + "?t=" + Date.now();
+    fetch(url, { cache: "no-store" }).then(function (res) { if (!res.ok) throw new Error("no data"); return res.json(); })
+      .then(function (d) {
+        state.site = d;
+        renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d);
+        var a = d.aboutUs || {};
+        setText("#about-title", a.heading); setText("#about-copy", a.copy);
+        if (a.rightImage) setImageIn("#about-main-img", a.rightImage, a.rightImageAlt);
+        if (a.ratingCard) { var sc = $("#about-rating-score"); if (sc) sc.textContent = (a.ratingCard.score || "4.9") + " " + (a.ratingCard.outOf || "/ 5"); setText("#about-rating-label", a.ratingCard.label); }
+        if (a.featuredStayCard) { setText("#about-stay-title", a.featuredStayCard.title); setText("#about-stay-price", (a.featuredStayCard.price || "") + " " + (a.featuredStayCard.unit || "")); }
+        var t = d.testimonials || {}, fv = t.featuredVideo || {};
+        if (fv.image) setImageIn("#testi-video-bg", fv.image, fv.imageAlt);
+        setText("#testi-quote", fv.quote); setText("#testi-author", fv.author); setText("#testi-role", fv.role);
+        var o = d.offerSection || {};
+        setText("#offer-label", o.label); setText("#offer-title", o.headline); setText("#offer-discount", o.discountText);
+        var cta = $("#offer-cta-text"), arrow = $("#offer-cta-arrow");
+        if (cta) { cta.textContent = o.ctaText || "View Offers"; cta.href = safeUrl(o.ctaUrl); }
+        if (arrow) arrow.href = safeUrl(o.ctaUrl);
+        applyOfferMedia(o);
+        syncDynamic(d);
+        setupDeals(); setupCounters();
+        var favs2 = []; try { favs2 = JSON.parse(localStorage.getItem("gt_favourites") || "[]"); } catch (err) {}
+        $$(".gt-heart").forEach(function (h) { if (favs2.indexOf(h.getAttribute("data-heart")) !== -1) h.setAttribute("aria-pressed", "true"); });
+      })
+      .catch(function () { /* static fallback stays visible */ });
+  });
+})();

@@ -1,0 +1,589 @@
+/* Globe Traveller Admin Panel logic. Part 1: state, login, tabs, chart, popup helpers. */
+(function () {
+  "use strict";
+  var CFG = window.GT_CONFIG || { workerUrl: "https://gt-publish.damaperris396.workers.dev", dataUrl: "./data/site.json" };
+  var PUB = window.GT_PUBLISH;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var site = null;              /* working copy of data/site.json */
+  var activeTab = "dashboard";  /* in memory only, never forces a reload */
+  var slots = {};               /* media slot metadata: key -> { label, get(), set(v) } */
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function setStatus(key, msg, ok) {
+    var el = document.querySelector('[data-status="' + key + '"]');
+    if (!el) return;
+    el.textContent = msg || "";
+    el.classList.toggle("is-ok", !!ok);
+    el.classList.toggle("is-error", !ok && !!msg);
+  }
+  function toast(title, text) { alert(title + ": " + text + " (See the status line for details.)"); }
+  function showPopup(title, text) {
+    $("#ad-popup-title").textContent = title || "Notice";
+    $("#ad-popup-text").textContent = text || "";
+    var p = $("#ad-popup"); p.classList.add("is-open"); p.setAttribute("aria-hidden", "false");
+    $("#ad-popup-ok").focus();
+  }
+  function hidePopup() {
+    var p = $("#ad-popup"); if (!p) return;
+    p.classList.remove("is-open"); p.setAttribute("aria-hidden", "true");
+  }
+  $("#ad-popup-ok").addEventListener("click", hidePopup);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hidePopup(); });
+
+  /* ---------- Auth (SHA-256 only) ---------- */
+  /* Store only the SHA-256 hex of the admin password in the constant below. */
+  var ADMIN_HASH = (window.GT_ADMIN_HASH || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  function requireLogin() {
+    var gate = $("#ad-login-gate");
+    if (sessionStorage.getItem("gt_admin_ok") === "1") { gate.classList.remove("is-open"); gate.setAttribute("aria-hidden", "true"); return true; }
+    gate.classList.add("is-open"); gate.setAttribute("aria-hidden", "false");
+    var pw = $("#ad-login-password"); if (pw) pw.focus();
+    return false;
+  }
+  $("#ad-login-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pw = $("#ad-login-password").value;
+    var msg = $("#ad-login-msg");
+    if (!pw) { msg.textContent = "Please enter the admin password."; return; }
+    window.GT_SHA256(pw).then(function (hash) {
+      if (hash === ADMIN_HASH) {
+        sessionStorage.setItem("gt_admin_ok", "1");
+        sessionStorage.setItem("gt_admin_hash", hash);
+        msg.textContent = "";
+        $("#ad-login-password").value = "";
+        requireLogin();
+        loadSite(true);
+      } else {
+        msg.textContent = "That password did not match. Please try again.";
+      }
+    });
+  });
+  $("#ad-logout").addEventListener("click", function () {
+    sessionStorage.removeItem("gt_admin_ok");
+    sessionStorage.removeItem("gt_admin_hash");
+    location.href = "./index.html";
+  });
+
+  /* ---------- Tabs (exclusive, in memory, no reload) ---------- */
+  var TAB_TITLES = {
+    dashboard: "Dashboard", media: "Hero and About Media", deals: "Deals", destinations: "Destinations",
+    who: "Who We Are and Achievements", testimonials: "Testimonials", offer: "Offer Section",
+    affiliate: "Affiliate and Social Links", business: "Business and Policies", inbox: "Inbox and Privacy Requests"
+  };
+  function setTab(name) {
+    if (!TAB_TITLES[name]) name = "dashboard";
+    activeTab = name;
+    $$(".ad-nav-btn").forEach(function (b) { b.setAttribute("aria-current", b.getAttribute("data-tab") === name ? "true" : "false"); });
+    $$(".ad-section").forEach(function (s) { s.classList.toggle("is-active", s.getAttribute("data-section") === name); });
+    $("#ad-topbar-title").textContent = TAB_TITLES[name];
+    closeDrawer();
+    if (name === "inbox") loadInbox();
+    if (name === "dashboard") renderDashboard();
+  }
+  function closeDrawer() {
+    var sb = $("#ad-sidebar"), sc = $("#ad-scrim"), btn = $("#ad-menu-btn");
+    sb.classList.remove("is-open"); sc.classList.remove("is-open"); sc.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  }
+  $("#ad-menu-btn").addEventListener("click", function () {
+    var sb = $("#ad-sidebar"), sc = $("#ad-scrim"), btn = $("#ad-menu-btn");
+    var open = !sb.classList.contains("is-open");
+    sb.classList.toggle("is-open", open); sc.classList.toggle("is-open", open); sc.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  $("#ad-scrim").addEventListener("click", closeDrawer);
+  $("#ad-nav").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tab]");
+    if (b) setTab(b.getAttribute("data-tab"));
+  });
+
+  /* ---------- Dashboard + SVG chart (no libraries) ---------- */
+  function drawChart(series) {
+    var svg = $("#ad-chart");
+    if (!svg) return;
+    var W = 520, H = 220, pad = 28;
+    var max = Math.max.apply(null, series.map(function (s) { return s.v; })) * 1.15 || 1;
+    var stepX = (W - pad * 2) / (series.length - 1);
+    var pts = series.map(function (s, i) { return { x: pad + i * stepX, y: H - pad - (s.v / max) * (H - pad * 2) }; });
+    function cubic(p0, p1) {
+      var c1x = p0.x + (p1.x - p0.x) * 0.45, c1y = p0.y, c2x = p0.x + (p1.x - p0.x) * 0.55, c2y = p1.y;
+      return "C " + c1x.toFixed(1) + " " + c1y.toFixed(1) + ", " + c2x.toFixed(1) + " " + c2y.toFixed(1) + ", " + p1.x.toFixed(1) + " " + p1.y.toFixed(1);
+    }
+    var line = "M " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
+    for (var i = 1; i < pts.length; i += 1) line += " " + cubic(pts[i - 1], pts[i]);
+    var area = line + " L " + (W - pad) + " " + (H - pad) + " L " + pad + " " + (H - pad) + " Z";
+    var dots = pts.map(function (p) { return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4"></circle>'; }).join("");
+    var labels = series.map(function (s, i) { return '<text x="' + pts[i].x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(s.label) + "</text>"; }).join("");
+    svg.innerHTML = '<defs><linearGradient id="adGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>' +
+      '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" stroke="#e2e8f0" stroke-width="1"/>' +
+      '<path class="ad-area" d="' + area + '"></path><path class="ad-line" d="' + line + '"></path>' + dots + labels;
+  }
+  function renderDashboard() {
+    if (!site) return;
+    var contacts = parseInt(sessionStorage.getItem("gt_inbox_count") || "0", 10) || 0;
+    var privacy = parseInt(sessionStorage.getItem("gt_privacy_count") || "0", 10) || 0;
+    var cards = [
+      { n: (site.destinations || []).length, l: "Destinations" },
+      { n: (site.deals || []).length, l: "Deals" },
+      { n: contacts, l: "Contact messages" },
+      { n: privacy, l: "Privacy requests" }
+    ];
+    $("#ad-stats").innerHTML = cards.map(function (c) { return '<div class="ad-stat"><strong>' + esc(c.n) + "</strong><span>" + esc(c.l) + "</span></div>"; }).join("");
+    drawChart([{ label: "Mon", v: 22 }, { label: "Tue", v: 35 }, { label: "Wed", v: 30 }, { label: "Thu", v: 48 }, { label: "Fri", v: 44 }, { label: "Sat", v: 62 }, { label: "Sun", v: 58 }]);
+  }
+  /* ---------- Media slots (Hero photo, Hero video, About image, Testimonial image, Offer media) ---------- */
+  function defineSlots() {
+    slots = {
+      heroPhoto: {
+        label: "Hero photo", kind: "hero", field: "Hero photo",
+        get: function () { return site.hero.backgroundImage || ""; },
+        set: function (v) { site.hero.backgroundImage = v; }
+      },
+      heroVideo: {
+        label: "Hero video", kind: "hero", field: "Hero video",
+        get: function () { return site.hero.backgroundVideo || ""; },
+        set: function (v) { site.hero.backgroundVideo = v; }
+      },
+      aboutImage: {
+        label: "About image", kind: "card", field: "About image",
+        get: function () { return site.aboutUs.rightImage || ""; },
+        set: function (v) { site.aboutUs.rightImage = v; }
+      },
+      testiImage: {
+        label: "Testimonial featured image", kind: "card", field: "Testimonial image",
+        get: function () { return site.testimonials.featuredVideo.image || ""; },
+        set: function (v) { site.testimonials.featuredVideo.image = v; }
+      },
+      offerMedia: {
+        label: "Offer media (video or image)", kind: "card", field: "Offer videoUrl",
+        get: function () { return site.offerSection.videoUrl || site.offerSection.image || ""; },
+        set: function (v) { if (/\.(mp4|webm)$/i.test(v)) { site.offerSection.videoUrl = v; } else { site.offerSection.videoUrl = ""; site.offerSection.image = v; } }
+      }
+    };
+  }
+  function isVideoPath(p) { return /\.(mp4|webm)$/i.test(String(p || "")); }
+  function slotMarkup(key, slot) {
+    var val = slot.get();
+    var preview = val ? (isVideoPath(val) ? '<video src="' + esc(val) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(val) + '" alt="' + esc(slot.label) + ' live preview">') : "";
+    return '<div class="ad-item" data-slot="' + esc(key) + '" data-field="' + esc(slot.field) + '">' +
+      '<div class="ad-item-head"><strong>' + esc(slot.label) + '</strong><span class="ad-inbox-meta" data-path>' + esc(val || "Empty") + "</span></div>" +
+      '<div class="ad-media">' +
+      '<div class="ad-media-preview' + (val ? "" : " is-empty") + '" data-preview>' + preview + '</div>' +
+      '<div>' +
+      '<label class="ad-label" for="file-' + esc(key) + '">Upload new media</label>' +
+      '<div class="ad-dropzone" data-dropzone tabindex="0">Drop an image (WebP, PNG, JPG) or video (MP4, WebM) here, or use the button below.</div>' +
+      '<input class="ad-input" id="file-' + esc(key) + '" type="file" accept="image/*,video/mp4,video/webm" data-file>' +
+      '<div class="ad-media-actions">' +
+      '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete>' + (val ? "Delete" : "Delete") + '</button>' +
+      '<button class="ad-btn ad-btn--primary ad-btn--sm" type="button" data-upload>Upload chosen file</button>' +
+      '</div>' +
+      '<p class="ad-inbox-meta">The preview shows the currently published file. Delete it first to unlock a new upload.</p>' +
+      '</div></div></div>';
+  }
+  function renderMediaSlots() {
+    defineSlots();
+    var box = $("#media-slots");
+    box.innerHTML = Object.keys(slots).map(function (k) { return slotMarkup(k, slots[k]); }).join("");
+  }
+  function refreshSlot(key) {
+    var el = document.querySelector('[data-slot="' + key + '"]');
+    if (el) { el.outerHTML = slotMarkup(key, slots[key]); }
+  }
+  function guardedUploadGuard(el) {
+    var key = el.getAttribute("data-slot");
+    var slot = slots[key];
+    if (slot && slot.get()) {
+      showPopup("Media slot", "Delete the current media first before uploading a new one.");
+      return true;
+    }
+    return false;
+  }
+  function handleFile(key, file) {
+    if (!file) return;
+    var slot = slots[key];
+    if (!slot) return;
+    setStatus("media", "Preparing " + slot.label + "...", true);
+    PUB.prepareUpload(file, slot.kind).then(function (prep) {
+      return PUB.publish({ path: prep.path, contentBase64: prep.contentBase64 }).then(function (res) {
+        slot.set(prep.path);
+        refreshSlot(key);
+        setStatus("media", slot.label + " uploaded. Press Save to publish the site data.", true);
+        return res;
+      });
+    }).catch(function (err) {
+      setStatus("media", err.message || "Upload failed.", false);
+    });
+  }
+  function handleDelete(key) {
+    var slot = slots[key];
+    if (!slot) return;
+    slot.set("");
+    refreshSlot(key);
+    var input = document.querySelector('#file-' + key);
+    if (input) input.value = "";
+    try { localStorage.removeItem("gt_hero_bg_cache"); } catch (e) { /* ignore */ }
+    setStatus("media", slot.label + " cleared. Publishing change...", true);
+    PUB.publishSite(site).then(function () {
+      setStatus("media", slot.label + " deleted and published. You can upload a new file now.", true);
+    }).catch(function (err) {
+      setStatus("media", (err.message || "Publish failed") + " The field is cleared in this panel; press Save again to retry.", false);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var del = e.target.closest ? e.target.closest("[data-delete]") : null;
+    if (del) {
+      var box = del.closest("[data-slot]");
+      if (box) handleDelete(box.getAttribute("data-slot"));
+      return;
+    }
+    var up = e.target.closest ? e.target.closest("[data-upload]") : null;
+    if (up) {
+      var b2 = up.closest("[data-slot]");
+      if (!b2) return;
+      var key = b2.getAttribute("data-slot");
+      if (guardedUploadGuard(b2)) return;
+      var input = document.querySelector('#file-' + key);
+      if (input && input.files && input.files[0]) handleFile(key, input.files[0]);
+      else showPopup("Media slot", "Choose a file first, then press Upload chosen file.");
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
+    if (!dz) return;
+    var box = dz.closest("[data-slot]");
+    if (!box) return;
+    if (guardedUploadGuard(box)) return;
+    var input = document.querySelector('#file-' + box.getAttribute("data-slot"));
+    if (input) input.click();
+  });
+  document.addEventListener("change", function (e) {
+    var input = e.target.closest ? e.target.closest("[data-file]") : null;
+    if (!input) return;
+    var box = input.closest("[data-slot]");
+    if (box && guardedUploadGuard(box)) { input.value = ""; return; }
+    if (box && input.files && input.files[0]) handleFile(box.getAttribute("data-slot"), input.files[0]);
+  });
+  document.addEventListener("dragover", function (e) {
+    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
+    if (!dz) return;
+    e.preventDefault();
+    var box = dz.closest("[data-slot]");
+    if (box && slots[box.getAttribute("data-slot")] && slots[box.getAttribute("data-slot")].get()) { e.dataTransfer.dropEffect = "none"; return; }
+    dz.classList.add("is-drag");
+  });
+  document.addEventListener("dragleave", function (e) {
+    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
+    if (dz) dz.classList.remove("is-drag");
+  });
+  document.addEventListener("drop", function (e) {
+    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
+    if (!dz) return;
+    e.preventDefault();
+    dz.classList.remove("is-drag");
+    var box = dz.closest("[data-slot]");
+    if (!box) return;
+    if (guardedUploadGuard(box)) return;
+    var file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+    if (file) handleFile(box.getAttribute("data-slot"), file);
+  });
+  /* ---------- Path helpers + generic binding ---------- */
+  function getPath(obj, path) {
+    return path.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj);
+  }
+  function setPath(obj, path, value) {
+    var keys = path.split(".");
+    var last = keys.pop();
+    var cur = keys.reduce(function (o, k) { return o[k]; }, obj);
+    cur[last] = value;
+  }
+  function field(label, path, value, opts) {
+    opts = opts || {};
+    var type = opts.type || "text";
+    var id = "f-" + path.replace(/[^a-zA-Z0-9]/g, "-");
+    if (type === "textarea") {
+      return '<div class="ad-field"><label for="' + id + '">' + esc(label) + '</label><textarea class="ad-textarea" id="' + id + '" data-path="' + esc(path) + '" rows="' + (opts.rows || 3) + '">' + esc(value || "") + "</textarea></div>";
+    }
+    return '<div class="ad-field"><label for="' + id + '">' + esc(label) + '</label><input class="ad-input" id="' + id + '" type="' + esc(type) + '" data-path="' + esc(path) + '" value="' + esc(value || "") + '"' + (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + "></div>";
+  }
+  function bindInputs() {
+    document.addEventListener("input", function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      var p = t.getAttribute("data-path");
+      if (!p || !site) return;
+      var v = t.type === "checkbox" ? t.checked : t.value;
+      if (t.getAttribute("data-type") === "number") v = Number(v);
+      setPath(site, p, v);
+    });
+  }
+  function editorHtml(inner) { return '<div class="ad-grid">' + inner + "</div>"; }
+
+  function renderDealsEditor() {
+    var list = site.deals || [];
+    var html = list.map(function (d, i) {
+      return '<div class="ad-item"><div class="ad-item-head"><strong>Deal ' + (i + 1) + '</strong></div>' +
+        editorHtml(
+          field("Tagline", "deals." + i + ".tagline", d.tagline) +
+          field("Discount", "deals." + i + ".discount", d.discount) +
+          field("Validity", "deals." + i + ".validity", d.validity) +
+          field("Description", "deals." + i + ".description", d.description) +
+          field("Background image path", "deals." + i + ".bgImage", d.bgImage) +
+          field("Book Now URL", "deals." + i + ".url", d.url, { type: "url" })
+        ) + "</div>";
+    }).join("");
+    $("#deals-editor").innerHTML = html || '<p class="ad-empty">No deals yet.</p>';
+  }
+  function renderDestEditor() {
+    var cats = site.destinationCategories || ["All"];
+    var html = (site.destinations || []).map(function (dc, i) {
+      var chips = cats.filter(function (c) { return c !== "All"; }).map(function (c) {
+        var on = (dc.categories || []).indexOf(c) !== -1;
+        return '<label class="ad-chip"><input type="checkbox" data-cats="' + i + '" value="' + esc(c) + '"' + (on ? " checked" : "") + ">" + esc(c) + "</label>";
+      }).join("");
+      return '<div class="ad-item"><div class="ad-item-head"><strong>' + esc(dc.title || ("Destination " + (i + 1))) + '</strong><span class="ad-inbox-meta">' + esc(dc.id || "") + '</span></div>' +
+        editorHtml(
+          field("Title", "destinations." + i + ".title", dc.title) +
+          field("Location", "destinations." + i + ".location", dc.location) +
+          field("Rating", "destinations." + i + ".rating", dc.rating) +
+          field("Travel dates", "destinations." + i + ".dateRange", dc.dateRange) +
+          field("Inclusion note", "destinations." + i + ".inclusionNote", dc.inclusionNote) +
+          field("Price", "destinations." + i + ".price", dc.price) +
+          field("Book Now URL", "destinations." + i + ".url", dc.url, { type: "url" })
+        ) +
+        '<div class="ad-field"><span class="ad-label">Image paths (4 lowercase WebP paths, one per line)</span><textarea class="ad-textarea" data-imgs="' + i + '" rows="4">' + esc((dc.images || []).join("\n")) + "</textarea></div>" +
+        '<div class="ad-field"><span class="ad-label">Image alt text (one per line)</span><textarea class="ad-textarea" data-alts="' + i + '" rows="4">' + esc((dc.alts || []).join("\n")) + "</textarea></div>" +
+        '<div class="ad-field"><span class="ad-label">Categories</span><div class="ad-chips">' + chips + "</div></div></div>";
+    }).join("");
+    $("#dest-editor").innerHTML = html || '<p class="ad-empty">No destinations yet.</p>';
+  }
+  function renderWhoEditor() {
+    var w = site.whoWeAre || {}, a = site.achievements || {};
+    var parts = (w.statementParts || []).map(function (p, i) {
+      return '<div class="ad-item"><div class="ad-item-head"><strong>Statement part ' + (i + 1) + '</strong></div>' +
+        editorHtml(field("Text", "whoWeAre.statementParts." + i + ".text", p.text, { type: "textarea" }) + field("Style (muted or bold)", "whoWeAre.statementParts." + i + ".style", p.style)) + "</div>";
+    }).join("");
+    var items = (a.items || []).map(function (it, i) {
+      return '<div class="ad-item"><div class="ad-item-head"><strong>Achievement ' + (i + 1) + '</strong></div>' +
+        editorHtml(field("Value", "achievements.items." + i + ".value", it.value) + field("Label", "achievements.items." + i + ".label", it.label)) + "</div>";
+    }).join("");
+    $("#who-editor").innerHTML =
+      '<div class="ad-card"><h2>Who We Are</h2>' + editorHtml(field("Pill badge", "whoWeAre.pill", w.pill)) + parts + "</div>" +
+      '<div class="ad-card"><h2>Our Achievements</h2>' + editorHtml(field("Pill badge", "achievements.pill", a.pill)) +
+      '<div class="ad-field"><label for="ach-label">Illustrative label</label><textarea class="ad-textarea" id="ach-label" data-path="achievements.illustrativeLabel" rows="2">' + esc(a.illustrativeLabel || "") + "</textarea></div>" + items + "</div>";
+  }
+  function renderTestiEditor() {
+    var t = site.testimonials || {}, fv = t.featuredVideo || {};
+    var revs = (t.reviews || []).map(function (r, i) {
+      return '<div class="ad-item"><div class="ad-item-head"><strong>Review ' + (i + 1) + '</strong></div>' +
+        editorHtml(
+          field("Stars (1 to 5)", "testimonials.reviews." + i + ".stars", r.stars, { type: "number" }) +
+          field("Heading", "testimonials.reviews." + i + ".heading", r.heading) +
+          field("Comment", "testimonials.reviews." + i + ".comment", r.comment, { type: "textarea" }) +
+          field("Reviewer name", "testimonials.reviews." + i + ".name", r.name) +
+          field("Avatar image path", "testimonials.reviews." + i + ".avatar", r.avatar) +
+          field("Editorial label", "testimonials.reviews." + i + ".editorialLabel", r.editorialLabel, { type: "textarea" })
+        ) + "</div>";
+    }).join("");
+    $("#testi-editor").innerHTML =
+      '<div class="ad-card"><h2>Featured story</h2>' + editorHtml(
+        field("Quote", "testimonials.featuredVideo.quote", fv.quote, { type: "textarea" }) +
+        field("Author", "testimonials.featuredVideo.author", fv.author) +
+        field("Role or label", "testimonials.featuredVideo.role", fv.role) +
+        field("Image alt text", "testimonials.featuredVideo.imageAlt", fv.imageAlt)
+      ) + "</div>" +
+      '<div class="ad-card"><h2>Reviews</h2>' + revs + "</div>";
+  }
+  function renderOfferEditor() {
+    var o = site.offerSection || {};
+    $("#offer-editor").innerHTML = editorHtml(
+      field("Label", "offerSection.label", o.label) +
+      field("Headline", "offerSection.headline", o.headline) +
+      field("Discount callout", "offerSection.discountText", o.discountText) +
+      field("Button text", "offerSection.ctaText", o.ctaText) +
+      field("Button URL", "offerSection.ctaUrl", o.ctaUrl, { type: "url" }) +
+      field("Video URL (empty to use image only)", "offerSection.videoUrl", o.videoUrl) +
+      field("Image path", "offerSection.image", o.image)
+    );
+  }
+  function renderAffiliateEditor() {
+    var h = site.hero || {}, s = site.social || {};
+    $("#affiliate-editor").innerHTML = editorHtml(
+      field("Holiday tab link", "hero.affiliateHoliday", h.affiliateHoliday, { type: "url" }) +
+      field("Hotels tab link", "hero.affiliateHotels", h.affiliateHotels, { type: "url" }) +
+      field("Flight tab link", "hero.affiliateFlight", h.affiliateFlight, { type: "url" }) +
+      field("Instagram URL", "social.instagram", s.instagram, { type: "url" }) +
+      field("Facebook URL", "social.facebook", s.facebook, { type: "url" }) +
+      field("TikTok URL", "social.tiktok", s.tiktok, { type: "url" }) +
+      field("WhatsApp URL", "social.whatsapp", s.whatsapp, { type: "url" }) +
+      field("Hero badge", "hero.badge", h.badge) +
+      field("Hero headline", "hero.headline", h.headline) +
+      field("Hero copy", "hero.copy", h.copy, { type: "textarea" })
+    );
+  }
+  function renderBusinessEditor() {
+    var b = site.businessDetails || {}, p = site.policies || {};
+    $("#business-editor").innerHTML = '<div class="ad-card"><h2>Business details</h2>' + editorHtml(
+      field("Business name", "businessDetails.name", b.name) +
+      field("City", "businessDetails.city", b.city) +
+      field("Country", "businessDetails.country", b.country) +
+      field("Email", "businessDetails.email", b.email, { type: "email" }) +
+      field("Hours", "businessDetails.hours", b.hours)
+    ) + '</div><div class="ad-card"><h2>Policy pages</h2>' +
+      field("Privacy policy", "policies.privacy", p.privacy, { type: "textarea", rows: 6 }) +
+      field("Terms of service", "policies.terms", p.terms, { type: "textarea", rows: 6 }) +
+      field("Refund policy", "policies.refund", p.refund, { type: "textarea", rows: 6 }) +
+      field("Cookie policy", "policies.cookies", p.cookies, { type: "textarea", rows: 6 }) + "</div>";
+  }
+  /* ---------- Save handlers (one shared Save pipeline) ---------- */
+  function adminFetch(path, method) {
+    var key = PUB.getKey() || PUB.promptKey(false);
+    if (!key) return Promise.reject(new Error("An Admin Key is required."));
+    return fetch(CFG.workerUrl + path, { method: method, headers: { "X-Admin-Key": key } }).then(function (res) {
+      if (res.status === 401) { PUB.clearKey(); throw new Error("The Admin Key was rejected and cleared. Press Save again to enter the correct key."); }
+      return res.json();
+    });
+  }
+  function loadInbox() {
+    var cBox = $("#inbox-contacts"), pBox = $("#inbox-privacy"), st = $("#inbox-status");
+    st.textContent = "Loading..."; st.className = "ad-status";
+    adminFetch("/contacts", "GET").then(function (cData) {
+      return adminFetch("/privacy-requests", "GET").then(function (pData) { return { c: cData, p: pData }; });
+    }).then(function (r) {
+      var contacts = (r.c && r.c.contacts) || [], privacy = (r.p && r.p.requests) || [];
+      sessionStorage.setItem("gt_inbox_count", String(contacts.length));
+      sessionStorage.setItem("gt_privacy_count", String(privacy.length));
+      renderDashboard();
+      cBox.innerHTML = contacts.length ? contacts.map(function (c) {
+        return '<article class="ad-inbox-item"><header><strong>' + esc(c.name) + '</strong><span class="ad-inbox-meta">' + esc(c.createdAt || "") + '</span></header>' +
+          '<div class="ad-inbox-meta">' + esc(c.email) + ' &middot; consent ' + esc(c.consentTimestamp || "") + ' &middot; age confirmed ' + (c.ageConfirmed ? "yes" : "no") + '</div>' +
+          '<p>' + esc(c.message) + '</p>' +
+          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" href="mailto:' + esc(c.email) + '?subject=Re%3A%20Your%20Globe%20Traveller%20message">mailto Send</a>' +
+          '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-del-contact="' + esc(c.id) + '">Delete</button></div></article>';
+      }).join("") : '<p class="ad-empty">No contact messages yet.</p>';
+      pBox.innerHTML = privacy.length ? privacy.map(function (p) {
+        return '<article class="ad-inbox-item"><header><strong>' + esc(p.type) + '</strong><span class="ad-inbox-meta">' + esc(p.createdAt || "") + '</span></header>' +
+          '<div class="ad-inbox-meta">' + esc(p.email) + '</div>' +
+          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" href="mailto:' + esc(p.email) + '?subject=Your%20privacy%20request">mailto Send</a></div></article>';
+      }).join("") : '<p class="ad-empty">No privacy requests yet.</p>';
+      st.textContent = "Inbox refreshed."; st.className = "ad-status is-ok";
+    }).catch(function (err) {
+      st.textContent = err.message || "Could not load the inbox."; st.className = "ad-status is-error";
+      cBox.innerHTML = '<p class="ad-empty">Enter the admin key to load messages.</p>';
+      pBox.innerHTML = '<p class="ad-empty">Privacy requests appear here.</p>';
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var del = e.target.closest ? e.target.closest("[data-del-contact]") : null;
+    if (!del) return;
+    var id = del.getAttribute("data-del-contact");
+    adminFetch("/contacts?id=" + encodeURIComponent(id), "DELETE").then(function () { loadInbox(); })
+      .catch(function (err) { $("#inbox-status").textContent = err.message; $("#inbox-status").className = "ad-status is-error"; });
+  });
+  $("#inbox-refresh").addEventListener("click", loadInbox);
+
+  function saveSection(key) {
+    var btn = document.querySelector('[data-save="' + key + '"]');
+    if (btn) btn.disabled = true;
+    setStatus(key, "Saving and publishing...", true);
+    site.meta = site.meta || {}; site.meta.updatedAt = new Date().toISOString();
+    PUB.publishSite(site).then(function (res) {
+      setStatus(key, "Published. Public link updated: " + (res.publicUrl || "data/site.json"), true);
+    }).catch(function (err) {
+      setStatus(key, err.message || "Save failed.", false);
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-save]") : null;
+    if (b) saveSection(b.getAttribute("data-save"));
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-imgs") != null && site) {
+      var i = Number(t.getAttribute("data-imgs"));
+      site.destinations[i].images = t.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    if (t.getAttribute("data-alts") != null && site) {
+      var j = Number(t.getAttribute("data-alts"));
+      site.destinations[j].alts = t.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute("data-cats") != null && site) {
+      var i = Number(t.getAttribute("data-cats"));
+      var card = t.closest(".ad-item");
+      if (!card) return;
+      site.destinations[i].categories = $$('input[data-cats="' + i + '"]', card).filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    }
+  });
+
+  /* ---------- Load site data (no reload, no tab reset) ---------- */
+  function paintAll() {
+    renderMediaSlots();
+    renderDealsEditor();
+    renderDestEditor();
+    renderWhoEditor();
+    renderTestiEditor();
+    renderOfferEditor();
+    renderAffiliateEditor();
+    renderBusinessEditor();
+    renderDashboard();
+  }
+  function loadSite(showRing) {
+    var wrap = $("#ad-refresh-wrap"), text = $("#ad-refreshed-text");
+    if (showRing) { wrap.classList.add("is-busy"); text.textContent = "Refreshing"; }
+    return fetch((CFG.dataUrl || "./data/site.json") + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (res) { if (!res.ok) throw new Error("Could not load data/site.json"); return res.json(); })
+      .then(function (data) {
+        site = clone(data);
+        paintAll();
+      })
+      .catch(function (err) {
+        if (!site) { site = {}; }
+        uploadError(err);
+      })
+      .then(function () {
+        wrap.classList.remove("is-busy");
+        text.textContent = "Refreshed";
+      });
+  }
+  function uploadError(err) {
+    var st = document.querySelector('[data-status="media"]');
+    if (st) { st.textContent = err.message || "Refresh failed."; st.className = "ad-status is-error"; }
+  }
+
+  /* ---------- Refresh + clock ---------- */
+  function tickClock() {
+    var el = $("#ad-refreshed-text");
+    if (!el || el.textContent === "Refreshing") return;
+    var d = new Date();
+    el.textContent = "Refreshed " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  $("#ad-refresh").addEventListener("click", function () {
+    loadSite(false);
+    var el = $("#ad-refreshed-text"); if (el) el.textContent = "Refreshed";
+    if (activeTab === "inbox") loadInbox();
+  });
+  setInterval(tickClock, 60000);
+  setInterval(function () {
+    if (site) {
+      fetch((CFG.dataUrl || "./data/site.json") + "?t=" + Date.now(), { method: "HEAD", cache: "no-store" }).catch(function () { /* quiet poll */ });
+    }
+  }, 120000);
+
+  /* ---------- Boot ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    bindInputs();
+    if (!requireLogin()) return;
+    defineSlots();
+    loadSite(false);
+    setTab("dashboard");
+  });
+})();

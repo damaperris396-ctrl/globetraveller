@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://globetraveller.co.ke/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image><image:loc>https://globetraveller.co.ke/images/hero-bg.webp</image:loc><image:title>Globe Traveller hero: handpicked stays in Bali, Peru, Diani Beach and Zanzibar</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/bali-1.webp</image:loc><image:title>Bali rice terrace villa stay</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/bali-2.webp</image:loc><image:title>Bali coastal temple beach stay</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/bali-3.webp</image:loc><image:title>Bali clifftop luxury resort</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/bali-4.webp</image:loc><image:title>Bali highland adventure trek</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/peru-1.webp</image:loc><image:title>Peru Andes mountain lodge</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/peru-2.webp</image:loc><image:title>Peru Cusco heritage street</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/peru-3.webp</image:loc><image:title>Peru Machu Picchu mountain path</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/peru-4.webp</image:loc><image:title>Peru highland trail campsite</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/diani-1.webp</image:loc><image:title>Diani Beach white sand stay</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/diani-2.webp</image:loc><image:title>Diani Beach palm garden cottage</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/diani-3.webp</image:loc><image:title>Diani Beach dhow sunset cruise</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/diani-4.webp</image:loc><image:title>Diani Beach pool villa</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/zanzibar-1.webp</image:loc><image:title>Zanzibar Stone Town rooftop stay</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/zanzibar-2.webp</image:loc><image:title>Zanzibar Nungwi beachfront resort</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/zanzibar-3.webp</image:loc><image:title>Zanzibar boutique pool courtyard</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/zanzibar-4.webp</image:loc><image:title>Zanzibar spice garden old town walk</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/deal-bali.webp</image:loc><image:title>Bali island escape deal</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/deal-peru.webp</image:loc><image:title>Peru Andes explorer deal</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/deal-diani.webp</image:loc><image:title>Diani Beach coastline weekend deal</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/deal-zanzibar.webp</image:loc><image:title>Zanzibar spice island special deal</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/about-main.webp</image:loc><image:title>Globe Traveller guest on a handpicked stay</image:title></image:image>
+    <image:image><image:loc>https://globetraveller.co.ke/images/offer-poster.webp</image:loc><image:title>Globe Traveller special offers showcase</image:title></image:image>
+  </url>
+  <url><loc>https://globetraveller.co.ke/about.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globetraveller.co.ke/contact.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globetraveller.co.ke/privacy.html</loc><lastmod>2026-12-21</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://globetraveller.co.ke/terms.html</loc><lastmod>2026-12-21</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://globetraveller.co.ke/refund.html</loc><lastmod>2026-12-21</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://globetraveller.co.ke/cookies.html</loc><lastmod>2026-12-21</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+</urlset>
