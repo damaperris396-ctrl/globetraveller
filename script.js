@@ -214,6 +214,24 @@
     filteredStore = {};
     applyCategory(state.category, true);
   }
+  function renderTestimonialReviews(d) {
+    var box = $("#testi-reviews"), t = d.testimonials || {};
+    if (!box || !Array.isArray(t.reviews)) return;
+    box.innerHTML = t.reviews.map(function (review) {
+      var stars = Math.max(1, Math.min(5, parseInt(review.stars, 10) || 5));
+      var name = textNoMarks(review.name || "");
+      var avatar = String(review.avatar || "").trim();
+      var avatarHtml = avatar ? '<img class="gt-avatar" src="' + escapeHtml(safeUrl(avatar)) + '" width="46" height="46" loading="lazy" decoding="async" alt="' + escapeHtml("Reviewer avatar for " + name) + '">' : "";
+      return '<article class="gt-review">' +
+        '<div class="gt-stars" aria-label="Rated ' + stars + ' out of 5">' + new Array(stars + 1).join("&#9733;") + "</div>" +
+        "<h3>" + escapeHtml(textNoMarks(review.heading)) + "</h3>" +
+        "<p>" + escapeHtml(textNoMarks(review.comment)) + "</p>" +
+        '<div class="gt-review-foot">' + avatarHtml + "<div>" +
+        (name ? "<strong>" + escapeHtml(name) + "</strong>" : "") +
+        '<span class="gt-editorial">' + escapeHtml(textNoMarks(review.editorialLabel || "")) + "</span>" +
+        "</div></div></article>";
+    }).join("") || '<p class="gt-editorial">No reviews are available yet.</p>';
+  }
   var filteredStore = {};
 
   /* ---------- Achievements counter (single IntersectionObserver) ---------- */
@@ -680,7 +698,9 @@
   /* ---------- Footer + schema sync ---------- */
   function syncDynamic(d) {
     var b = d.businessDetails || {}, s = d.social || {};
+    setText("#footer-about", (d.aboutUs && d.aboutUs.copy) || "Handpicked stays and honest travel advice from our team in Nairobi, Kenya to Bali, Peru, Diani Beach and Zanzibar.");
     setText("#footer-name", b.name); setText("#footer-city", (b.city || "Nairobi") + ", " + (b.country || "Kenya"));
+    setText("#footer-badge", (b.city || "Nairobi") + ", " + (b.country || "Kenya"));
     setText("#footer-hours", b.hours);
     var fe = $("#footer-email"); if (fe && b.email) { fe.textContent = b.email; fe.href = "mailto:" + b.email; }
     setText("#contact-email", b.email); setText("#contact-address", (b.city || "Nairobi") + ", " + (b.country || "Kenya")); setText("#contact-hours", b.hours);
@@ -696,6 +716,24 @@
         brand.textContent = JSON.stringify(ld);
       } catch (err) { /* keep static schema */ }
     }
+  }
+
+  function renderPolicyPage() {
+    var keys = ["privacy", "terms", "refund", "cookies"], target = null, key = "";
+    for (var i = 0; i < keys.length; i += 1) {
+      target = $("#policy-" + keys[i]);
+      if (target) { key = keys[i]; break; }
+    }
+    if (!target) return;
+    fetch((CFG.dataUrl || "./data/site.json") + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (res) { if (!res.ok) throw new Error("Could not load policy content."); return res.json(); })
+      .then(function (d) {
+        var content = d.policies && d.policies[key];
+        if (typeof content !== "string" || !content.trim()) return;
+        target.textContent = content.trim();
+        target.style.whiteSpace = "pre-line";
+      })
+      .catch(function (err) { console.error("Could not load policy content.", err); });
   }
 
   /* ---------- Boot ---------- */
@@ -717,7 +755,7 @@
     }
     updateNavGlass();
     window.addEventListener("scroll", updateNavGlass, { passive: true });
-    if (!isHomePage()) return;
+    if (!isHomePage()) { renderPolicyPage(); return; }
     var acc = storageGet("localStorage", "gt_account"); setLoggedIn(!!acc);
     try {
       var favs = JSON.parse(localStorage.getItem("gt_favourites") || "[]");
@@ -727,7 +765,7 @@
     fetch(url, { cache: "no-store" }).then(function (res) { if (!res.ok) throw new Error("no data"); return res.json(); })
       .then(function (d) {
         state.site = d;
-        renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d); setupAutoSliders();
+        renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d); renderTestimonialReviews(d); setupAutoSliders();
         var a = d.aboutUs || {};
         setText("#about-title", a.heading); setText("#about-copy", a.copy);
         if (a.rightImage) setImageIn("#about-main-img", a.rightImage, a.rightImageAlt);

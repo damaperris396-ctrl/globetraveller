@@ -160,7 +160,7 @@
       '<div class="ad-dropzone" data-dropzone tabindex="0">Drop an image (WebP, PNG, JPG) or video (MP4, WebM) here, or use the button below.</div>' +
       '<input class="ad-input" id="file-' + esc(key) + '" type="file" accept="image/*,video/mp4,video/webm" data-file>' +
       '<div class="ad-media-actions">' +
-      '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete>' + (val ? "Delete" : "Delete") + '</button>' +
+      '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete>Delete</button>' +
       '<button class="ad-btn ad-btn--primary ad-btn--sm" type="button" data-upload>Upload chosen file</button>' +
       '</div>' +
       '<p class="ad-inbox-meta">The preview shows the currently published file. Delete it first to unlock a new upload.</p>' +
@@ -179,6 +179,8 @@
     var key = el.getAttribute("data-slot");
     var slot = slots[key];
     if (slot && slot.get()) {
+      var input = el.querySelector("[data-file]");
+      if (input) input.value = "";
       showPopup("Media slot", "Delete the current media first before uploading a new one.");
       return true;
     }
@@ -216,6 +218,15 @@
     });
   }
   document.addEventListener("click", function (e) {
+    var input = e.target.closest ? e.target.closest("[data-file]") : null;
+    if (!input) return;
+    var box = input.closest("[data-slot]");
+    if (box && guardedUploadGuard(box)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  document.addEventListener("click", function (e) {
     var del = e.target.closest ? e.target.closest("[data-delete]") : null;
     if (del) {
       var box = del.closest("[data-slot]");
@@ -250,23 +261,23 @@
     if (box && input.files && input.files[0]) handleFile(box.getAttribute("data-slot"), input.files[0]);
   });
   document.addEventListener("dragover", function (e) {
-    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
-    if (!dz) return;
+    var target = e.target.closest ? e.target.closest("[data-dropzone], [data-file]") : null;
+    if (!target) return;
     e.preventDefault();
-    var box = dz.closest("[data-slot]");
+    var box = target.closest("[data-slot]");
     if (box && slots[box.getAttribute("data-slot")] && slots[box.getAttribute("data-slot")].get()) { e.dataTransfer.dropEffect = "none"; return; }
-    dz.classList.add("is-drag");
+    if (target.hasAttribute("data-dropzone")) target.classList.add("is-drag");
   });
   document.addEventListener("dragleave", function (e) {
-    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
-    if (dz) dz.classList.remove("is-drag");
+    var target = e.target.closest ? e.target.closest("[data-dropzone], [data-file]") : null;
+    if (target && target.hasAttribute("data-dropzone")) target.classList.remove("is-drag");
   });
   document.addEventListener("drop", function (e) {
-    var dz = e.target.closest ? e.target.closest("[data-dropzone]") : null;
-    if (!dz) return;
+    var target = e.target.closest ? e.target.closest("[data-dropzone], [data-file]") : null;
+    if (!target) return;
     e.preventDefault();
-    dz.classList.remove("is-drag");
-    var box = dz.closest("[data-slot]");
+    if (target.hasAttribute("data-dropzone")) target.classList.remove("is-drag");
+    var box = target.closest("[data-slot]");
     if (!box) return;
     if (guardedUploadGuard(box)) return;
     var file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
@@ -460,7 +471,8 @@
       pBox.innerHTML = privacy.length ? privacy.map(function (p) {
         return '<article class="ad-inbox-item"><header><strong>' + esc(p.type) + '</strong><span class="ad-inbox-meta">' + esc(p.createdAt || "") + '</span></header>' +
           '<div class="ad-inbox-meta">' + esc(p.email) + '</div>' +
-          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" href="mailto:' + esc(p.email) + '?subject=Your%20privacy%20request">mailto Send</a></div></article>';
+          '<div class="ad-inbox-actions"><a class="ad-btn ad-btn--ghost ad-btn--sm" href="mailto:' + esc(p.email) + '?subject=Your%20privacy%20request">mailto Send</a>' +
+          '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-del-privacy="' + esc(p.id) + '">Delete</button></div></article>';
       }).join("") : '<p class="ad-empty">No privacy requests yet.</p>';
       st.textContent = "Inbox refreshed."; st.className = "ad-status is-ok";
     }).catch(function (err) {
@@ -471,9 +483,11 @@
   }
   document.addEventListener("click", function (e) {
     var del = e.target.closest ? e.target.closest("[data-del-contact]") : null;
-    if (!del) return;
-    var id = del.getAttribute("data-del-contact");
-    adminFetch("/contacts?id=" + encodeURIComponent(id), "DELETE").then(function () { loadInbox(); })
+    var privacyDel = e.target.closest ? e.target.closest("[data-del-privacy]") : null;
+    if (!del && !privacyDel) return;
+    var id = (del || privacyDel).getAttribute(del ? "data-del-contact" : "data-del-privacy");
+    var path = del ? "/contacts?id=" : "/privacy-requests?id=";
+    adminFetch(path + encodeURIComponent(id), "DELETE").then(function () { loadInbox(); })
       .catch(function (err) { $("#inbox-status").textContent = err.message; $("#inbox-status").className = "ad-status is-error"; });
   });
   $("#inbox-refresh").addEventListener("click", loadInbox);
@@ -529,12 +543,14 @@
   }
   function loadSite(showRing) {
     var wrap = $("#ad-refresh-wrap"), text = $("#ad-refreshed-text");
+    var succeeded = false;
     if (showRing) { wrap.classList.add("is-busy"); text.textContent = "Refreshing"; }
     return fetch((CFG.dataUrl || "./data/site.json") + "?t=" + Date.now(), { cache: "no-store" })
       .then(function (res) { if (!res.ok) throw new Error("Could not load data/site.json"); return res.json(); })
       .then(function (data) {
         site = clone(data);
         paintAll();
+        succeeded = true;
       })
       .catch(function (err) {
         if (!site) { site = {}; }
@@ -542,7 +558,7 @@
       })
       .then(function () {
         wrap.classList.remove("is-busy");
-        text.textContent = "Refreshed";
+        text.textContent = succeeded ? "Refreshed" : "Refresh failed";
       });
   }
   function uploadError(err) {
@@ -558,8 +574,7 @@
     el.textContent = "Refreshed " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
   $("#ad-refresh").addEventListener("click", function () {
-    loadSite(false);
-    var el = $("#ad-refreshed-text"); if (el) el.textContent = "Refreshed";
+    loadSite(true);
     if (activeTab === "inbox") loadInbox();
   });
   setInterval(tickClock, 60000);

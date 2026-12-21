@@ -1,0 +1,26 @@
+html,
+body {
+  overflow-x: clip;
+}
+.gt-footer-badge {
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+.gt-footer-grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gt-cookie-actions .gt-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+.gt-footer-links button.gt-link-btn {
+  min-height: 36px;
+  padding: 4px 0;
+  color: #e2e8f0;
+  font-weight: 400;
+}
+.gt-footer-bottom p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

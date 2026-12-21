@@ -219,6 +219,19 @@ async function listPrivacyRequests(request, env) {
   return json({ ok: true, requests: Array.isArray(list) ? list : [] }, 200, request);
 }
 
+async function deletePrivacyRequest(request, env, url) {
+  if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized." }, 401, request);
+  const id = url.searchParams.get("id") || "";
+  if (!id) return json({ ok: false, error: "An id query parameter is required." }, 400, request);
+  const raw = await env.GT_KV.get("privacyRequests");
+  const list = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(list)) return json({ ok: false, error: "Stored privacy requests are invalid." }, 500, request);
+  const next = list.filter(function (item) { return item && item.id !== id; });
+  if (next.length === list.length) return json({ ok: false, error: "Privacy request not found." }, 404, request);
+  await env.GT_KV.put("privacyRequests", JSON.stringify(next));
+  return json({ ok: true, removed: id, remaining: next.length }, 200, request);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -230,6 +243,7 @@ export default {
       if (request.method === "DELETE" && url.pathname === "/contacts") return await deleteContact(request, env, url);
       if (request.method === "POST" && url.pathname === "/privacy-request") return await addPrivacyRequest(request, env);
       if (request.method === "GET" && url.pathname === "/privacy-requests") return await listPrivacyRequests(request, env);
+      if (request.method === "DELETE" && url.pathname === "/privacy-requests") return await deletePrivacyRequest(request, env, url);
       if (request.method === "GET" && url.pathname === "/") return json({ ok: true, service: "globe-traveller-publisher" }, 200, request);
       return json({ ok: false, error: "Not found." }, 404, request);
     } catch (e) {

@@ -1,0 +1,32 @@
+.ad-sidebar {
+  padding-bottom: 96px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.ad-refresh-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  line-height: 1;
+  border-radius: 999px;
+}
+.ad-refresh-ring {
+  opacity: 1;
+}
+.ad-chart-wrap {
+  overflow: hidden;
+}
+.ad-chart {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 520 / 220;
+}
+@media (max-width: 1024px) {
+  .ad-menu-btn { display: inline-flex; }
+  .ad-sidebar { padding-bottom: 96px; }
+}
+@media (min-width: 1025px) {
+  .ad-menu-btn { display: none; }
+}
