@@ -342,56 +342,6 @@ a {
   font-size: 0.9rem;
 }
 
-/* Refreshed ring: ring dead-centre around the status text */
-.ad-refresh-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 14px;
-}
-
-.ad-refresh-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 46px;
-  height: 46px;
-  margin: -23px 0 0 -23px;
-  border-radius: 50%;
-  border: 2px solid rgba(29, 78, 216, 0.18);
-  border-top-color: var(--ad-blue);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ad-refresh-wrap.is-busy .ad-refresh-ring {
-  opacity: 1;
-  animation: ad-spin 0.8s linear infinite;
-}
-
-@keyframes ad-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.ad-refreshed-text {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--ad-muted);
-  text-align: center;
-  position: relative;
-  z-index: 1;
-  padding: 2px 6px;
-  border-radius: 8px;
-}
-
-.ad-refresh-wrap.is-busy .ad-refreshed-text {
-  color: transparent;
-}
-
 .ad-content {
   padding: 22px 20px 96px;
   max-width: 1100px;
@@ -532,20 +482,41 @@ a {
 
 .ad-chart-wrap {
   width: 100%;
-  overflow-x: auto;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .ad-chart {
   width: 100%;
-  min-width: 520px;
-  height: 220px;
+  max-width: 100%;
+  min-width: 0;
+  height: 150px;
   display: block;
 }
+
+.ad-record-actions,
+.ad-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ad-record-actions { flex: 0 0 auto; }
+.ad-list-title { min-width: 0; overflow-wrap: anywhere; }
 
 .ad-chart path.ad-line {
   fill: none;
   stroke: var(--ad-blue);
   stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ad-chart path.ad-booking-line {
+  fill: none;
+  stroke: #15803d;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -561,6 +532,8 @@ a {
   stroke: var(--ad-blue);
   stroke-width: 3;
 }
+
+.ad-chart circle.ad-chart-booking-dot { stroke: #15803d; }
 
 .ad-chart text {
   font-size: 11px;
@@ -643,6 +616,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 10px;
 }

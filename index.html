@@ -26,10 +26,10 @@
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/favicon-192.png">
-  <link rel="stylesheet" href="./style.css?v=12">
-  <link rel="stylesheet" href="./home-sections.css?v=12">
-  <link rel="stylesheet" href="./section-polish.css?v=12">
-  <link rel="stylesheet" href="./piece4-site.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="stylesheet" href="./home-sections.css?v=13">
+  <link rel="stylesheet" href="./section-polish.css?v=13">
+  <link rel="stylesheet" href="./piece4-site.css?v=13">
   <script>
     (function () {
       try {
@@ -620,40 +620,33 @@
     <div class="gt-modal-panel">
       <button class="gt-modal-close" type="button" data-close-modal aria-label="Close dialog"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 id="account-title">Welcome to Globe Traveller</h2>
-      <p>Create an account or sign in to manage your Globe Traveller preferences.</p>
       <div class="gt-tabs" role="tablist" aria-label="Account options">
         <button class="gt-tab" type="button" role="tab" id="tab-signup" aria-selected="true" aria-controls="account-signup">Sign Up</button>
         <button class="gt-tab" type="button" role="tab" id="tab-login" aria-selected="false" aria-controls="account-login" tabindex="-1">Login</button>
       </div>
       <form class="gt-form" id="account-signup" role="tabpanel" aria-labelledby="tab-signup" novalidate>
         <div class="gt-field">
-          <label for="signup-name">Full name</label>
+          <label for="signup-name">Full Name</label>
           <input class="gt-input" id="signup-name" name="name" type="text" autocomplete="name" required maxlength="120">
         </div>
         <div class="gt-field">
-          <label for="signup-email">Email address</label>
+          <label for="signup-email">Email</label>
           <input class="gt-input" id="signup-email" name="email" type="email" autocomplete="email" required maxlength="160">
         </div>
         <div class="gt-field">
-          <label for="signup-password">Create password</label>
+          <label for="signup-password">Password</label>
           <div class="gt-pw-wrap">
             <input class="gt-input" id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
             <button class="gt-pw-toggle" type="button" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
         </div>
-        <label class="gt-check"><input type="checkbox" id="signup-consent" required><span>I agree to the Privacy Policy and Terms of Service.</span></label>
-        <label class="gt-check"><input type="checkbox" id="signup-age" required><span>I confirm I am 18 or older, or I have parent or guardian permission.</span></label>
-        <p class="gt-form-msg" id="signup-msg" role="status" aria-live="polite"></p>
+        <p class="gt-form-msg" id="signup-msg" role="status" aria-live="polite" hidden></p>
         <button class="gt-btn gt-btn--primary" type="submit">Create account</button>
-        <div class="gt-privacy-actions">
-          <button class="gt-link-btn" type="button" data-open="privacy-modal" data-privacy="unsubscribe">Unsubscribe from emails</button>
-          <button class="gt-link-btn" type="button" data-open="privacy-modal" data-privacy="delete">Delete My Data</button>
-        </div>
       </form>
       <form class="gt-form" id="account-login" role="tabpanel" aria-labelledby="tab-login" hidden novalidate>
         <div class="gt-field">
-          <label for="login-username">Email or identifier</label>
-          <input class="gt-input" id="login-username" name="identifier" type="text" autocomplete="username" required>
+          <label for="login-email">Email</label>
+          <input class="gt-input" id="login-email" name="email" type="email" autocomplete="username" required>
         </div>
         <div class="gt-field">
           <label for="login-password">Password</label>
@@ -662,7 +655,7 @@
             <button class="gt-pw-toggle" type="button" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><svg class="gt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
           </div>
         </div>
-        <p class="gt-form-msg" id="login-msg" role="status" aria-live="polite"></p>
+        <p class="gt-form-msg" id="login-msg" role="status" aria-live="polite" hidden></p>
         <button class="gt-btn gt-btn--primary" type="submit">Login</button>
       </form>
     </div>
@@ -729,8 +722,8 @@
     </div>
   </div>
 
-  <script src="./config.js?v=12"></script>
-  <script src="./publish.js?v=12"></script>
-  <script src="./script.js?v=12"></script>
+  <script src="./config.js?v=13"></script>
+  <script src="./publish.js?v=13"></script>
+  <script src="./script.js?v=13"></script>
 </body>
 </html>

@@ -183,11 +183,13 @@
   async function prepareUpload(file, kind) {
     var name = (file && file.name) || "media";
     var type = (file && file.type) || "";
-    var isVideo = /\.(mp4|webm)$/i.test(name);
+    var isVideo = /\.(mp4|webm)$/i.test(name) || /^video\/(?:mp4|webm)$/i.test(type);
     if (isVideo) {
       if (file.size > MAX_BINARY) throw new Error("Video is larger than 60 MB. Please compress it first.");
       var raw = await fileToBase64(file);
-      return { path: normalizePath("images/" + name), contentBase64: stripDataUrl(raw.dataUrl), kind: "video", width: 0, height: 0 };
+      var videoExtension = /\.(mp4|webm)$/i.exec(name);
+      var videoName = videoExtension ? name : name + (type.toLowerCase() === "video/webm" ? ".webm" : ".mp4");
+      return { path: normalizePath("images/" + videoName), contentBase64: stripDataUrl(raw.dataUrl), kind: "video", width: 0, height: 0 };
     }
     if (!/^image\//i.test(type) && !/\.(png|jpe?g|webp|gif|avif)$/i.test(name)) {
       throw new Error("Please choose an image (WebP, PNG or JPG) or a video (MP4 or WebM).");

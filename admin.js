@@ -9,6 +9,10 @@
   var activeTab = "dashboard";  /* in memory only, never forces a reload */
   var slots = {};               /* media slot metadata: key -> { label, get(), set(v) } */
   var trafficSeries = [];
+  var dealDraft = null;
+  var editingDealIndex = -1;
+  var destinationDraft = null;
+  var editingDestinationIndex = -1;
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -91,22 +95,34 @@
   function drawChart(series) {
     var svg = $("#ad-chart");
     if (!svg) return;
-    var W = 520, H = 220, pad = 28;
-    var max = Math.max.apply(null, series.map(function (s) { return s.v; })) * 1.15 || 1;
+    var W = 520, H = 150, pad = 28, top = 36, bottom = H - 24;
+    var max = Math.max.apply(null, series.reduce(function (values, point) {
+      values.push(point.v, point.bookings);
+      return values;
+    }, [])) * 1.15 || 1;
     var stepX = (W - pad * 2) / (series.length - 1);
-    var pts = series.map(function (s, i) { return { x: pad + i * stepX, y: H - pad - (s.v / max) * (H - pad * 2) }; });
+    function pointsFor(key) {
+      return series.map(function (point, i) {
+        return { x: pad + i * stepX, y: bottom - (point[key] / max) * (bottom - top) };
+      });
+    }
     function cubic(p0, p1) {
       var c1x = p0.x + (p1.x - p0.x) * 0.45, c1y = p0.y, c2x = p0.x + (p1.x - p0.x) * 0.55, c2y = p1.y;
       return "C " + c1x.toFixed(1) + " " + c1y.toFixed(1) + ", " + c2x.toFixed(1) + " " + c2y.toFixed(1) + ", " + p1.x.toFixed(1) + " " + p1.y.toFixed(1);
     }
-    var line = "M " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
-    for (var i = 1; i < pts.length; i += 1) line += " " + cubic(pts[i - 1], pts[i]);
-    var area = line + " L " + (W - pad) + " " + (H - pad) + " L " + pad + " " + (H - pad) + " Z";
-    var dots = pts.map(function (p) { return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4"></circle>'; }).join("");
-    var labels = series.map(function (s, i) { return '<text x="' + pts[i].x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(s.label) + "</text>"; }).join("");
-    svg.innerHTML = '<defs><linearGradient id="adGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>' +
-      '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" stroke="#e2e8f0" stroke-width="1"/>' +
-      '<path class="ad-area" d="' + area + '"></path><path class="ad-line" d="' + line + '"></path>' + dots + labels;
+    function pathFor(points) {
+      var d = "M " + points[0].x.toFixed(1) + " " + points[0].y.toFixed(1);
+      for (var i = 1; i < points.length; i += 1) d += " " + cubic(points[i - 1], points[i]);
+      return d;
+    }
+    var views = pointsFor("v"), bookings = pointsFor("bookings");
+    var viewDots = views.map(function (point) { return '<circle class="ad-chart-view-dot" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="3"></circle>'; }).join("");
+    var bookingDots = bookings.map(function (point) { return '<circle class="ad-chart-booking-dot" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="3"></circle>'; }).join("");
+    var labels = series.map(function (point, i) { return '<text x="' + (pad + i * stepX).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle">' + esc(point.label) + "</text>"; }).join("");
+    svg.innerHTML = '<line x1="' + pad + '" y1="' + bottom + '" x2="' + (W - pad) + '" y2="' + bottom + '" stroke="#e2e8f0" stroke-width="1"/>' +
+      '<text x="' + pad + '" y="14">Page Views</text><text x="' + (pad + 104) + '" y="14">Book Now Clicks</text>' +
+      '<path class="ad-line" d="' + pathFor(views) + '"></path><path class="ad-booking-line" d="' + pathFor(bookings) + '"></path>' +
+      viewDots + bookingDots + labels;
   }
   function renderDashboard() {
     if (!site) return;
@@ -137,7 +153,7 @@
   function refreshTraffic() {
     var status = $("#ad-traffic-status");
     if (status) { status.textContent = "Loading live traffic..."; status.className = "ad-status"; }
-    window.GT_API.metrics().then(function (data) {
+    return window.GT_API.metrics().then(function (data) {
       if (!data || !Array.isArray(data.days) || data.days.length !== 7) throw new Error("The Worker returned invalid traffic data.");
       trafficSeries = data.days.map(function (day) {
         return { label: day.label, v: Number(day.views) || 0, bookings: Number(day.bookings) || 0 };
@@ -205,12 +221,20 @@
         };
       });
     });
+    (Array.isArray(site.testimonials.reviews) ? site.testimonials.reviews : []).forEach(function (review, i) {
+      slots["reviewAvatar-" + i] = {
+        label: (review.name || "Review " + (i + 1)) + " photo", kind: "card", mediaType: "image",
+        statusKey: "testimonials", field: "testimonials.reviews." + i + ".avatar",
+        get: function () { return review.avatar || ""; },
+        set: function (v) { review.avatar = v; }
+      };
+    });
   }
   function isVideoPath(p) { return /\.(mp4|webm)$/i.test(String(p || "")); }
   function slotMarkup(key, slot) {
     var val = slot.get();
     var preview = val ? (isVideoPath(val) ? '<video src="' + esc(val) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(val) + '" alt="' + esc(slot.label) + ' live preview">') : "";
-    var accept = slot.mediaType === "video" ? "video/mp4,video/webm" : slot.mediaType === "mixed" ? "image/webp,image/png,image/jpeg,image/avif,video/mp4,video/webm" : "image/webp,image/png,image/jpeg,image/avif";
+    var accept = slot.mediaType === "video" ? "video/mp4,video/webm" : slot.mediaType === "mixed" ? "image/*,video/mp4,video/webm" : "image/*";
     var dropText = slot.mediaType === "video" ? "Drop an MP4 or WebM video here, or use the button below." : slot.mediaType === "image" ? "Drop a WebP, PNG, JPG or AVIF image here, or use the button below." : "Drop an image or MP4/WebM video here, or use the button below.";
     var disabled = slot.busy ? " disabled" : "";
     return '<div class="ad-item" data-slot="' + esc(key) + '" data-field="' + esc(slot.field) + '">' +
@@ -231,7 +255,7 @@
   function renderMediaSlots() {
     defineSlots();
     var box = $("#media-slots");
-    box.innerHTML = ["heroPhoto", "heroVideo", "aboutImage", "testiImage", "offerMedia"].map(function (k) { return slotMarkup(k, slots[k]); }).join("");
+    box.innerHTML = ["heroPhoto", "heroVideo", "aboutImage"].map(function (k) { return slotMarkup(k, slots[k]); }).join("");
   }
   function refreshSlot(key) {
     var el = document.querySelector('[data-slot="' + key + '"]');
@@ -286,9 +310,7 @@
     slot.set("");
     var input = document.querySelector('#file-' + key);
     if (input) input.value = "";
-    if (key === "heroPhoto") {
-      try { localStorage.removeItem("gt_hero_bg_cache"); } catch (e) { /* ignore */ }
-    }
+    clearSiteCache();
     refreshSlot(key);
     setStatus(slot.statusKey, slot.label + " cleared. Publishing change...", true);
     Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function () {
@@ -407,47 +429,136 @@
       if (!p || !site) return;
       var v = t.type === "checkbox" ? t.checked : t.value;
       if (t.getAttribute("data-type") === "number") v = Number(v);
-      setPath(site, p, v);
+      if (p.indexOf("dealDraft.") === 0) setPath(dealDraft, p.slice("dealDraft.".length), v);
+      else if (p.indexOf("destinationDraft.") === 0) setPath(destinationDraft, p.slice("destinationDraft.".length), v);
+      else setPath(site, p, v);
     });
   }
   function editorHtml(inner) { return '<div class="ad-grid">' + inner + "</div>"; }
 
+  function emptyDeal() {
+    return { id: "", tagline: "", discount: "", validity: "", description: "", url: "", bgImage: "" };
+  }
+  function emptyDestination() {
+    return { id: "", categories: [], title: "", images: [""], alts: [""], rating: "", location: "", dateRange: "", inclusionNote: "", price: "", url: "" };
+  }
   function renderDealsEditor() {
-    var list = site.deals || [];
-    var html = list.map(function (d, i) {
-      return '<div class="ad-item"><div class="ad-item-head"><strong>Deal ' + (i + 1) + '</strong></div>' +
-        editorHtml(
-          field("Tagline", "deals." + i + ".tagline", d.tagline) +
-          field("Discount", "deals." + i + ".discount", d.discount) +
-          field("Validity", "deals." + i + ".validity", d.validity) +
-          field("Description", "deals." + i + ".description", d.description, { type: "textarea" }) +
-          field("Book Now URL", "deals." + i + ".url", d.url, { type: "url" })
-        ) + slotMarkup("dealPhoto-" + i, slots["dealPhoto-" + i]) + "</div>";
+    site.deals = Array.isArray(site.deals) ? site.deals : [];
+    if (!dealDraft) dealDraft = emptyDeal();
+    var title = editingDealIndex < 0 ? "Add a Deal" : "Edit Deal";
+    var form = '<div class="ad-item" id="deal-form"><div class="ad-item-head"><strong>' + title + '</strong></div>' +
+      editorHtml(
+        field("Tagline", "dealDraft.tagline", dealDraft.tagline) +
+        field("Discount", "dealDraft.discount", dealDraft.discount) +
+        field("Validity", "dealDraft.validity", dealDraft.validity) +
+        field("Description", "dealDraft.description", dealDraft.description, { type: "textarea" }) +
+        field("Book Now URL", "dealDraft.url", dealDraft.url, { type: "url" })
+      ) + '<div class="ad-form-actions"><button class="ad-btn ad-btn--primary" type="button" data-save-deal>Save</button>' +
+      (editingDealIndex >= 0 ? '<button class="ad-btn ad-btn--ghost" type="button" data-cancel-deal>Cancel</button>' : "") + "</div></div>";
+    var list = site.deals.map(function (deal, i) {
+      return '<div class="ad-item"><div class="ad-item-head"><strong class="ad-list-title">' + esc(deal.tagline || ("Deal " + (i + 1))) +
+        '</strong><div class="ad-record-actions"><button class="ad-btn ad-btn--ghost ad-btn--sm" type="button" data-edit-deal="' + i + '">Edit</button>' +
+        '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete-deal="' + i + '">Delete</button></div></div>' +
+        slotMarkup("dealPhoto-" + i, slots["dealPhoto-" + i]) + "</div>";
     }).join("");
-    $("#deals-editor").innerHTML = html || '<p class="ad-empty">No deals yet.</p>';
+    $("#deals-editor").innerHTML = form + (list || '<p class="ad-empty">No deals yet.</p>');
   }
   function renderDestEditor() {
-    var cats = site.destinationCategories || ["All"];
-    var html = (site.destinations || []).map(function (dc, i) {
-      var chips = cats.filter(function (c) { return c !== "All"; }).map(function (c) {
-        var on = (dc.categories || []).indexOf(c) !== -1;
-        return '<label class="ad-chip"><input type="checkbox" data-cats="' + i + '" value="' + esc(c) + '"' + (on ? " checked" : "") + ">" + esc(c) + "</label>";
-      }).join("");
-      return '<div class="ad-item"><div class="ad-item-head"><strong>' + esc(dc.title || ("Destination " + (i + 1))) + '</strong><span class="ad-inbox-meta">' + esc(dc.id || "") + '</span></div>' +
-        editorHtml(
-          field("Title", "destinations." + i + ".title", dc.title) +
-          field("Location", "destinations." + i + ".location", dc.location) +
-          field("Rating", "destinations." + i + ".rating", dc.rating) +
-          field("Travel dates", "destinations." + i + ".dateRange", dc.dateRange) +
-          field("Inclusion note", "destinations." + i + ".inclusionNote", dc.inclusionNote) +
-          field("Price", "destinations." + i + ".price", dc.price) +
-          field("Book Now URL", "destinations." + i + ".url", dc.url, { type: "url" })
-        ) +
-        '<div class="ad-field"><span class="ad-label">Destination photos</span>' + (dc.images || []).map(function (_, j) { return slotMarkup("destinationPhoto-" + i + "-" + j, slots["destinationPhoto-" + i + "-" + j]); }).join("") + "</div>" +
-        '<div class="ad-field"><span class="ad-label">Image alt text (one per line)</span><textarea class="ad-textarea" data-alts="' + i + '" rows="4">' + esc((dc.alts || []).join("\n")) + "</textarea></div>" +
-        '<div class="ad-field"><span class="ad-label">Categories</span><div class="ad-chips">' + chips + "</div></div></div>";
+    site.destinations = Array.isArray(site.destinations) ? site.destinations : [];
+    if (!destinationDraft) destinationDraft = emptyDestination();
+    var cats = (site.destinationCategories || ["All"]).filter(function (category) { return category !== "All"; });
+    var title = editingDestinationIndex < 0 ? "Add a Destination" : "Edit Destination";
+    var chips = cats.map(function (category) {
+      var on = (destinationDraft.categories || []).indexOf(category) !== -1;
+      return '<label class="ad-chip"><input type="checkbox" data-draft-cats value="' + esc(category) + '"' + (on ? " checked" : "") + ">" + esc(category) + "</label>";
     }).join("");
-    $("#dest-editor").innerHTML = html || '<p class="ad-empty">No destinations yet.</p>';
+    var form = '<div class="ad-item" id="destination-form"><div class="ad-item-head"><strong>' + title + '</strong></div>' +
+      editorHtml(
+        field("Title", "destinationDraft.title", destinationDraft.title) +
+        field("Location", "destinationDraft.location", destinationDraft.location) +
+        field("Rating", "destinationDraft.rating", destinationDraft.rating) +
+        field("Travel dates", "destinationDraft.dateRange", destinationDraft.dateRange) +
+        field("Inclusion note", "destinationDraft.inclusionNote", destinationDraft.inclusionNote) +
+        field("Price", "destinationDraft.price", destinationDraft.price) +
+        field("Book Now URL", "destinationDraft.url", destinationDraft.url, { type: "url" }) +
+        '<div class="ad-field"><span class="ad-label">Categories</span><div class="ad-chips">' + chips + "</div></div>" +
+        '<div class="ad-field"><label class="ad-label" for="destination-draft-alts">Image alt text, one per line</label><textarea class="ad-textarea" id="destination-draft-alts" data-draft-alts rows="3">' + esc((destinationDraft.alts || []).join("\n")) + "</textarea></div>"
+      ) + '<div class="ad-form-actions"><button class="ad-btn ad-btn--primary" type="button" data-save-destination>Save</button>' +
+      (editingDestinationIndex >= 0 ? '<button class="ad-btn ad-btn--ghost" type="button" data-cancel-destination>Cancel</button>' : "") + "</div></div>";
+    var list = site.destinations.map(function (destination, i) {
+      return '<div class="ad-item"><div class="ad-item-head"><strong class="ad-list-title">' + esc(destination.title || ("Destination " + (i + 1))) +
+        '</strong><div class="ad-record-actions"><button class="ad-btn ad-btn--ghost ad-btn--sm" type="button" data-edit-destination="' + i + '">Edit</button>' +
+        '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete-destination="' + i + '">Delete</button></div></div>' +
+        '<div class="ad-field"><span class="ad-label">Destination photos</span>' + (destination.images || []).map(function (_, j) {
+          return slotMarkup("destinationPhoto-" + i + "-" + j, slots["destinationPhoto-" + i + "-" + j]);
+        }).join("") + "</div></div>";
+    }).join("");
+    $("#dest-editor").innerHTML = form + (list || '<p class="ad-empty">No destinations yet.</p>');
+  }
+  function makeRecordId(prefix) {
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+  function isHttpsUrl(value) {
+    try { return new URL(String(value || "")).protocol === "https:"; } catch (e) { return false; }
+  }
+  function clearSiteCache() {
+    try {
+      localStorage.removeItem("gt_site_cache");
+      localStorage.removeItem("gt_hero_bg_cache");
+    } catch (e) {}
+  }
+  function publishListUpdate(key, message) {
+    clearSiteCache();
+    site.meta = site.meta || {};
+    site.meta.updatedAt = new Date().toISOString();
+    setStatus(key, message + " Publishing...", true);
+    return Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function (result) {
+      setStatus(key, message + " Published " + (result.publicUrl || "data/site.json") + ".", true);
+    }).catch(function (err) {
+      setStatus(key, err.message || "Could not publish the list update.", false);
+    });
+  }
+  function saveDealDraft() {
+    if (!dealDraft || !String(dealDraft.tagline || "").trim() || !isHttpsUrl(dealDraft.url)) {
+      setStatus("deals", "Add a deal tagline and a valid HTTPS booking link.", false);
+      return;
+    }
+    var record = clone(dealDraft);
+    if (editingDealIndex >= 0 && site.deals[editingDealIndex]) {
+      var previous = site.deals[editingDealIndex];
+      record.id = previous.id || record.id || makeRecordId("deal");
+      record.bgImage = previous.bgImage || "";
+      site.deals.splice(editingDealIndex, 1, record);
+    } else {
+      record.id = record.id || makeRecordId("deal");
+      record.bgImage = "";
+      site.deals.unshift(record);
+    }
+    dealDraft = emptyDeal();
+    editingDealIndex = -1;
+    paintAll();
+    publishListUpdate("deals", "Deal saved.");
+  }
+  function saveDestinationDraft() {
+    if (!destinationDraft || !String(destinationDraft.title || "").trim() || !isHttpsUrl(destinationDraft.url)) {
+      setStatus("destinations", "Add a destination title and a valid HTTPS booking link.", false);
+      return;
+    }
+    var record = clone(destinationDraft);
+    if (editingDestinationIndex >= 0 && site.destinations[editingDestinationIndex]) {
+      var previous = site.destinations[editingDestinationIndex];
+      record.id = previous.id || record.id || makeRecordId("destination");
+      record.images = previous.images || [""];
+      site.destinations.splice(editingDestinationIndex, 1, record);
+    } else {
+      record.id = record.id || makeRecordId("destination");
+      record.images = Array.isArray(record.images) && record.images.length ? record.images : [""];
+      site.destinations.unshift(record);
+    }
+    destinationDraft = emptyDestination();
+    editingDestinationIndex = -1;
+    paintAll();
+    publishListUpdate("destinations", "Destination saved.");
   }
   function renderWhoEditor() {
     var w = site.whoWeAre || {}, a = site.achievements || {};
@@ -472,9 +583,8 @@
           field("Heading", "testimonials.reviews." + i + ".heading", r.heading) +
           field("Comment", "testimonials.reviews." + i + ".comment", r.comment, { type: "textarea" }) +
           field("Reviewer name", "testimonials.reviews." + i + ".name", r.name) +
-          field("Avatar image path", "testimonials.reviews." + i + ".avatar", r.avatar) +
           field("Editorial label", "testimonials.reviews." + i + ".editorialLabel", r.editorialLabel, { type: "textarea" })
-        ) + "</div>";
+        ) + slotMarkup("reviewAvatar-" + i, slots["reviewAvatar-" + i]) + "</div>";
     }).join("");
     $("#testi-editor").innerHTML =
       '<div class="ad-card"><h2>Featured story</h2>' + editorHtml(
@@ -482,7 +592,7 @@
         field("Author", "testimonials.featuredVideo.author", fv.author) +
         field("Role or label", "testimonials.featuredVideo.role", fv.role) +
         field("Image alt text", "testimonials.featuredVideo.imageAlt", fv.imageAlt)
-      ) + "</div>" +
+      ) + slotMarkup("testiImage", slots.testiImage) + "</div>" +
       '<div class="ad-card"><h2>Reviews</h2>' + revs + "</div>";
   }
   function renderOfferEditor() {
@@ -492,10 +602,8 @@
       field("Headline", "offerSection.headline", o.headline) +
       field("Discount callout", "offerSection.discountText", o.discountText) +
       field("Button text", "offerSection.ctaText", o.ctaText) +
-      field("Button URL", "offerSection.ctaUrl", o.ctaUrl, { type: "url" }) +
-      field("Video URL (empty to use image only)", "offerSection.videoUrl", o.videoUrl) +
-      field("Image path", "offerSection.image", o.image)
-    );
+      field("Button URL", "offerSection.ctaUrl", o.ctaUrl, { type: "url" })
+    ) + slotMarkup("offerMedia", slots.offerMedia);
   }
   function renderAffiliateEditor() {
     var h = site.hero || {}, s = site.social || {};
@@ -533,7 +641,7 @@
   function loadInbox(successMessage) {
     var cBox = $("#inbox-contacts"), pBox = $("#inbox-privacy"), st = $("#inbox-status");
     st.textContent = "Loading..."; st.className = "ad-status";
-    adminFetch("/contacts", "GET").then(function (cData) {
+    return adminFetch("/contacts", "GET").then(function (cData) {
       return adminFetch("/privacy-requests", "GET").then(function (pData) { return { c: cData, p: pData }; });
     }).then(function (r) {
       var contacts = (r.c && r.c.contacts) || [], privacy = (r.p && r.p.requests) || [];
@@ -596,25 +704,68 @@
     var b = e.target.closest ? e.target.closest("[data-save]") : null;
     if (b) saveSection(b.getAttribute("data-save"));
   });
+  document.addEventListener("click", function (e) {
+    var target = e.target.closest ? e.target.closest("[data-save-deal], [data-cancel-deal], [data-edit-deal], [data-delete-deal], [data-save-destination], [data-cancel-destination], [data-edit-destination], [data-delete-destination]") : null;
+    if (!target || !site) return;
+    if (target.hasAttribute("data-save-deal")) { saveDealDraft(); return; }
+    if (target.hasAttribute("data-cancel-deal")) {
+      dealDraft = emptyDeal(); editingDealIndex = -1; renderDealsEditor(); return;
+    }
+    if (target.hasAttribute("data-edit-deal")) {
+      editingDealIndex = Number(target.getAttribute("data-edit-deal"));
+      dealDraft = clone(site.deals[editingDealIndex] || emptyDeal());
+      renderDealsEditor();
+      var dealForm = $("#deal-form");
+      if (dealForm) {
+        dealForm.scrollIntoView({ behavior: "smooth", block: "start" });
+        var dealInput = dealForm.querySelector("input, textarea");
+        if (dealInput) dealInput.focus();
+      }
+      return;
+    }
+    if (target.hasAttribute("data-delete-deal")) {
+      var dealIndex = Number(target.getAttribute("data-delete-deal"));
+      if (!site.deals[dealIndex]) return;
+      site.deals.splice(dealIndex, 1);
+      dealDraft = emptyDeal(); editingDealIndex = -1;
+      paintAll();
+      publishListUpdate("deals", "Deal deleted.");
+      return;
+    }
+    if (target.hasAttribute("data-save-destination")) { saveDestinationDraft(); return; }
+    if (target.hasAttribute("data-cancel-destination")) {
+      destinationDraft = emptyDestination(); editingDestinationIndex = -1; renderDestEditor(); return;
+    }
+    if (target.hasAttribute("data-edit-destination")) {
+      editingDestinationIndex = Number(target.getAttribute("data-edit-destination"));
+      destinationDraft = clone(site.destinations[editingDestinationIndex] || emptyDestination());
+      renderDestEditor();
+      var destinationForm = $("#destination-form");
+      if (destinationForm) {
+        destinationForm.scrollIntoView({ behavior: "smooth", block: "start" });
+        var destinationInput = destinationForm.querySelector("input, textarea");
+        if (destinationInput) destinationInput.focus();
+      }
+      return;
+    }
+    if (target.hasAttribute("data-delete-destination")) {
+      var destinationIndex = Number(target.getAttribute("data-delete-destination"));
+      if (!site.destinations[destinationIndex]) return;
+      site.destinations.splice(destinationIndex, 1);
+      destinationDraft = emptyDestination(); editingDestinationIndex = -1;
+      paintAll();
+      publishListUpdate("destinations", "Destination deleted.");
+    }
+  });
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (!t || !t.getAttribute) return;
-    if (t.getAttribute("data-imgs") != null && site) {
-      var i = Number(t.getAttribute("data-imgs"));
-      site.destinations[i].images = t.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-    }
-    if (t.getAttribute("data-alts") != null && site) {
-      var j = Number(t.getAttribute("data-alts"));
-      site.destinations[j].alts = t.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-    }
+    if (t.hasAttribute("data-draft-alts") && destinationDraft) destinationDraft.alts = t.value.split(/\r?\n/).map(function (s) { return s.trim(); });
   });
   document.addEventListener("change", function (e) {
     var t = e.target;
-    if (t && t.getAttribute && t.getAttribute("data-cats") != null && site) {
-      var i = Number(t.getAttribute("data-cats"));
-      var card = t.closest(".ad-item");
-      if (!card) return;
-      site.destinations[i].categories = $$('input[data-cats="' + i + '"]', card).filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    if (t && t.hasAttribute && t.hasAttribute("data-draft-cats") && destinationDraft) {
+      destinationDraft.categories = $$('input[data-draft-cats]', $("#dest-editor")).filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
     }
   });
 
@@ -630,54 +781,42 @@
     renderBusinessEditor();
     renderDashboard();
   }
-  function loadSite(showRing) {
-    var wrap = $("#ad-refresh-wrap"), text = $("#ad-refreshed-text");
-    var succeeded = false;
-    if (showRing) { wrap.classList.add("is-busy"); text.textContent = "Refreshing"; }
+  function loadSite() {
     return fetch((CFG.dataUrl || "./data/site.json") + "?t=" + Date.now(), { cache: "no-store" })
       .then(function (res) { if (!res.ok) throw new Error("Could not load data/site.json"); return res.json(); })
       .then(function (data) {
         site = clone(data);
         paintAll();
-        succeeded = true;
+        if (activeTab === "dashboard") renderDashboard();
+        return data;
       })
       .catch(function (err) {
         uploadError(err);
-      })
-      .then(function () {
-        wrap.classList.remove("is-busy");
-        text.textContent = succeeded ? "Refreshed" : "Refresh failed";
+        throw err;
       });
   }
   function uploadError(err) {
-    var st = document.querySelector('[data-status="media"]');
+    var st = $("#ad-traffic-status");
     if (st) { st.textContent = err.message || "Refresh failed."; st.className = "ad-status is-error"; }
   }
 
-  /* ---------- Refresh + clock ---------- */
-  function tickClock() {
-    var el = $("#ad-refreshed-text");
-    if (!el || el.textContent === "Refreshing") return;
-    var d = new Date();
-    el.textContent = "Refreshed " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  }
+  /* ---------- Refresh ---------- */
   $("#ad-refresh").addEventListener("click", function () {
-    loadSite(true);
-    if (activeTab === "inbox") loadInbox();
-    if (activeTab === "dashboard") refreshTraffic();
+    var button = $("#ad-refresh");
+    if (button.disabled) return;
+    button.disabled = true;
+    Promise.all([loadSite(), refreshTraffic(), loadInbox()]).catch(function (err) {
+      uploadError(err);
+    }).finally(function () {
+      button.disabled = false;
+    });
   });
-  setInterval(tickClock, 60000);
-  setInterval(function () {
-    if (site) {
-      fetch((CFG.dataUrl || "./data/site.json") + "?t=" + Date.now(), { method: "HEAD", cache: "no-store" }).catch(function () { /* quiet poll */ });
-    }
-  }, 120000);
 
   /* ---------- Boot ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     bindInputs();
     if (!requireLogin()) return;
-    loadSite(false);
+    loadSite().catch(function (err) { console.error("Could not load site data.", err); });
     setTab("dashboard");
   });
 })();

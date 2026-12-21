@@ -534,6 +534,7 @@
   function setMsg(el, msg, ok) {
     if (!el) return;
     el.textContent = msg;
+    el.hidden = !msg;
     el.classList.toggle("is-error", !ok && !!msg);
     el.classList.toggle("is-ok", !!ok);
   }
@@ -604,8 +605,6 @@
         var name = $("#signup-name").value.trim(), email = $("#signup-email").value.trim(), pw = $("#signup-password").value;
         if (!name || !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) { setMsg(msg, "Please add your name and a valid email address.", false); return; }
         if (pw.length < 8) { setMsg(msg, "Please use a password of at least 8 characters.", false); return; }
-        if (!$("#signup-consent").checked) { setMsg(msg, "Please tick the consent box to continue.", false); return; }
-        if (!$("#signup-age").checked) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
         var salt = "";
         if (window.crypto && window.crypto.getRandomValues) {
           var random = new Uint8Array(16);
@@ -626,7 +625,7 @@
       login.addEventListener("submit", function (e) {
         e.preventDefault();
         var msg = $("#login-msg");
-        var identifier = $("#login-username").value.trim();
+        var identifier = $("#login-email").value.trim();
         var password = $("#login-password").value;
         if (!identifier || !password) { setMsg(msg, "Enter your email or identifier and password.", false); return; }
         Promise.all([window.GT_SHA256(identifier), window.GT_SHA256(password)]).then(function (hashes) {
