@@ -598,6 +598,7 @@
       if (login) login.hidden = which !== "login";
     }
     tabs.forEach(function (t) { t.addEventListener("click", function () { showPane(t.id === "tab-login" ? "login" : "signup"); }); });
+    showPane("signup");
     if (signup) {
       signup.addEventListener("submit", function (e) {
         e.preventDefault();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="admin-page">
 
 <head>
   <meta charset="UTF-8">
@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Globe Traveller Admin Panel</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./admin.css?v=20261221ui">
-  <link rel="stylesheet" href="./admin-piece4.css?v=20261221ui">
+  <link rel="stylesheet" href="./admin.css?v=20261222ui">
+  <link rel="stylesheet" href="./admin-piece4.css?v=20261222ui">
 </head>
 
 <body>
@@ -95,6 +95,10 @@
             <h2 id="h-dashboard">Dashboard</h2>
             <p class="ad-hint">A calm overview of your published content and inbox activity.</p>
             <div class="ad-stats" id="ad-stats"></div>
+            <div class="ad-chart-legend" aria-label="Chart legend">
+              <span class="ad-chart-legend-item"><span class="ad-chart-legend-dot ad-chart-legend-dot--views" aria-hidden="true"></span>Page Views</span>
+              <span class="ad-chart-legend-item"><span class="ad-chart-legend-dot ad-chart-legend-dot--bookings" aria-hidden="true"></span>Book Now Clicks</span>
+            </div>
             <div class="ad-chart-wrap">
               <svg class="ad-chart" id="ad-chart" viewBox="0 0 520 150" role="img"
                 aria-label="Page Views and Book Now Clicks over the last seven days"></svg>
@@ -220,10 +224,10 @@
     </div>
   </div>
 
-  <script src="./config.js?v=20261221ui"></script>
-  <script src="./publish.js?v=20261221ui"></script>
-  <script src="./api.js?v=20261221ui"></script>
-  <script src="./admin.js?v=20261221ui"></script>
+  <script src="./config.js?v=20261222ui"></script>
+  <script src="./publish.js?v=20261222ui"></script>
+  <script src="./api.js?v=20261222ui"></script>
+  <script src="./admin.js?v=20261222ui"></script>
 </body>
 
 </html>

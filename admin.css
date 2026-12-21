@@ -13,7 +13,7 @@
   --ad-font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
-html,
+html.admin-page,
 body,
 main,
 header,
@@ -235,6 +235,8 @@ a {
   top: 0;
   z-index: 50;
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
@@ -276,6 +278,8 @@ a {
 
 .ad-top-actions {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
@@ -494,6 +498,32 @@ a {
   display: block;
 }
 
+.ad-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0 4px;
+}
+
+.ad-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ad-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.ad-chart-legend-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+}
+
+.ad-chart-legend-dot--views { background: #2563eb; }
+.ad-chart-legend-dot--bookings { background: #16a34a; }
+
 .ad-record-actions,
 .ad-form-actions {
   display: flex;
@@ -507,7 +537,7 @@ a {
 
 .ad-chart path.ad-line {
   fill: none;
-  stroke: var(--ad-blue);
+  stroke: #2563eb;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -515,7 +545,7 @@ a {
 
 .ad-chart path.ad-booking-line {
   fill: none;
-  stroke: #15803d;
+  stroke: #16a34a;
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -529,11 +559,11 @@ a {
 
 .ad-chart circle {
   fill: #fff;
-  stroke: var(--ad-blue);
+  stroke: #2563eb;
   stroke-width: 3;
 }
 
-.ad-chart circle.ad-chart-booking-dot { stroke: #15803d; }
+.ad-chart circle.ad-chart-booking-dot { stroke: #16a34a; }
 
 .ad-chart text {
   font-size: 11px;
@@ -560,7 +590,7 @@ a {
   gap: 14px;
   align-items: start;
   padding: 14px;
-  border: 1px dashed #cbd5e1;
+  border: 1px solid var(--ad-line);
   border-radius: 14px;
   margin-bottom: 14px;
   background: #f8fafc;
@@ -603,20 +633,35 @@ a {
   min-height: 44px;
 }
 
-.ad-dropzone {
-  border: 2px dashed #94a3b8;
-  border-radius: 12px;
-  padding: 14px;
-  text-align: center;
-  color: var(--ad-muted);
-  font-size: 0.86rem;
-  font-weight: 600;
-  background: #fff;
+.ad-draft-photo-previews {
+  display: flex;
+  flex: 1 1 180px;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 10px;
 }
 
-.ad-dropzone.is-drag {
-  border-color: var(--ad-blue);
-  background: #eef2ff;
+.ad-draft-photo-previews img {
+  width: 88px;
+  height: 66px;
+  border: 1px solid var(--ad-line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.ad-draft-photo-upload {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: #f8fafc;
 }
 
 /* ---------- Repeater cards ---------- */

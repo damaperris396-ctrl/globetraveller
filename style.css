@@ -960,3 +960,24 @@ body .gt-offer-label { background: rgba(255, 255, 255, 0.18); }
 @media (max-width: 768px) {
   .gt-dest-grid .gt-slider { min-height: 245px; aspect-ratio: auto; }
 }
+
+#account-modal {
+  z-index: 1200;
+  padding: 16px;
+  background: rgba(12, 27, 42, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+#account-modal.is-open {
+  display: grid;
+  place-items: center;
+}
+#account-modal .gt-modal-panel {
+  width: min(92vw, 430px);
+  max-width: 430px;
+  padding: 24px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(12, 27, 42, 0.35);
+}
+#account-modal [role="tabpanel"][hidden] { display: none !important; }

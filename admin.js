@@ -119,7 +119,6 @@
     var bookingDots = bookings.map(function (point) { return '<circle class="ad-chart-booking-dot" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="3"></circle>'; }).join("");
     var labels = series.map(function (point, i) { return '<text x="' + (pad + i * stepX).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle">' + esc(point.label) + "</text>"; }).join("");
     svg.innerHTML = '<line x1="' + pad + '" y1="' + bottom + '" x2="' + (W - pad) + '" y2="' + bottom + '" stroke="#e2e8f0" stroke-width="1"/>' +
-      '<text x="' + pad + '" y="14">Page Views</text><text x="' + (pad + 104) + '" y="14">Book Now Clicks</text>' +
       '<path class="ad-line" d="' + pathFor(views) + '"></path><path class="ad-booking-line" d="' + pathFor(bookings) + '"></path>' +
       viewDots + bookingDots + labels;
   }
@@ -234,7 +233,6 @@
     var val = slot.get();
     var preview = val ? (isVideoPath(val) ? '<video src="' + esc(val) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(val) + '" alt="' + esc(slot.label) + ' live preview">') : "";
     var accept = slot.mediaType === "video" ? "video/mp4,video/webm" : slot.mediaType === "mixed" ? "image/*,video/mp4,video/webm" : "image/*";
-    var dropText = slot.mediaType === "video" ? "Drop an MP4 or WebM video here." : slot.mediaType === "image" ? "Drop a WebP, PNG, JPG or AVIF image here." : "Drop an image or MP4/WebM video here.";
     var uploadLabel = slot.mediaType === "video" || (slot.mediaType === "mixed" && isVideoPath(val)) ? "Upload Video" : "Upload Photo";
     var disabled = slot.busy ? " disabled" : "";
     return '<div class="ad-item" data-slot="' + esc(key) + '" data-field="' + esc(slot.field) + '">' +
@@ -242,14 +240,80 @@
       '<div class="ad-media">' +
       '<div class="ad-media-preview' + (val ? "" : " is-empty") + '" data-preview>' + preview + '</div>' +
       '<div>' +
-      '<div class="ad-dropzone" data-dropzone>' + dropText + "</div>" +
       '<input class="sr-only" id="file-' + esc(key) + '" type="file" accept="' + accept + '" aria-label="' + uploadLabel + '" data-file' + disabled + ">" +
       '<div class="ad-media-actions">' +
       '<button class="ad-btn ad-btn--primary ad-upload-button" type="button" data-upload' + disabled + '>' + uploadLabel + '</button>' +
       (val ? '<button class="ad-btn ad-btn--danger ad-btn--sm" type="button" data-delete' + disabled + '>Delete</button>' : "") +
       '</div>' +
-      '<p class="ad-inbox-meta">The preview shows the currently published file. Delete it first to unlock a new upload.</p>' +
       '</div></div></div>';
+  }
+  function draftPhotoMarkup(kind) {
+    var isDeal = kind === "deal";
+    var inputId = isDeal ? "deal-draft-photo" : "destination-draft-photos";
+    var label = isDeal ? "Upload Deal Photo" : "Upload Destination Photos";
+    var paths = isDeal ? (dealDraft && dealDraft.bgImage ? [dealDraft.bgImage] : []) :
+      (destinationDraft && Array.isArray(destinationDraft.images) ? destinationDraft.images.filter(Boolean) : []);
+    var previews = paths.map(function (path) {
+      return '<img src="' + esc(path) + '" alt="' + (isDeal ? "Deal photo preview" : "Destination photo preview") + '">';
+    }).join("");
+    var emptyLabel = isDeal ? "No deal photo selected yet." : "No destination photos selected yet.";
+    return '<div class="ad-draft-photo-upload"><div class="ad-draft-photo-previews">' +
+      (previews || '<span class="ad-inbox-meta">' + emptyLabel + '</span>') + '</div>' +
+      '<input class="sr-only" id="' + inputId + '" type="file" accept="image/*"' +
+      (isDeal ? "" : " multiple") + ' data-draft-photo="' + kind + '" aria-label="' + label + '">' +
+      '<button class="ad-btn ad-btn--primary" type="button" data-open-draft-photo="' + kind + '">' + label + '</button></div>';
+  }
+  function uploadDraftPhotos(kind, files) {
+    var selected = Array.prototype.slice.call(files || []);
+    var input = document.querySelector('[data-draft-photo="' + kind + '"]');
+    if (input) input.value = "";
+    if (!selected.length) return;
+    var isDeal = kind === "deal";
+    var accepted = selected.every(function (file) {
+      return /^image\//i.test(file.type || "") || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || "");
+    });
+    if (!accepted) {
+      setStatus(isDeal ? "deals" : "destinations", "Choose image files for this upload.", false);
+      return;
+    }
+    var button = document.querySelector('[data-open-draft-photo="' + kind + '"]');
+    if (!button || !input || button.disabled) return;
+    button.disabled = true;
+    input.disabled = true;
+    var form = document.getElementById(isDeal ? "deal-form" : "destination-form");
+    if (form) {
+      Array.prototype.forEach.call(form.querySelectorAll(isDeal ? "[data-save-deal], [data-cancel-deal]" : "[data-save-destination], [data-cancel-destination]"), function (control) {
+        control.disabled = true;
+      });
+    }
+    var statusKey = isDeal ? "deals" : "destinations";
+    setStatus(statusKey, "Preparing " + selected.length + (isDeal ? " deal photo..." : " destination photos..."), true);
+    var uploaded = 0;
+    function uploadAt(index) {
+      if (index >= selected.length) return Promise.resolve();
+      return PUB.prepareUpload(selected[index], "card").then(function (prepared) {
+        return PUB.publish({ path: prepared.path, contentBase64: prepared.contentBase64 }).then(function () {
+          if (isDeal) {
+            dealDraft.bgImage = prepared.path;
+          } else {
+            destinationDraft.images = (Array.isArray(destinationDraft.images) ? destinationDraft.images : []).filter(Boolean);
+            destinationDraft.images.push(prepared.path);
+          }
+          uploaded += 1;
+          return uploadAt(index + 1);
+        });
+      });
+    }
+    uploadAt(0).then(function () {
+      if (isDeal) renderDealsEditor();
+      else renderDestEditor();
+      setStatus(statusKey, (isDeal ? "Deal photo" : uploaded + " destination photo(s)") + " uploaded. Press Save to publish the site data.", true);
+    }).catch(function (err) {
+      if (isDeal) renderDealsEditor();
+      else renderDestEditor();
+      var partial = uploaded ? uploaded + " photo(s) uploaded. " : "";
+      setStatus(statusKey, partial + (err.message || "Photo upload failed."), false);
+    });
   }
   function renderMediaSlots() {
     defineSlots();
@@ -352,35 +416,23 @@
       if (input && !input.disabled) input.click();
     }
   });
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest ? e.target.closest("[data-open-draft-photo]") : null;
+    if (!button || button.disabled) return;
+    var input = document.querySelector('[data-draft-photo="' + button.getAttribute("data-open-draft-photo") + '"]');
+    if (input && !input.disabled) input.click();
+  });
   document.addEventListener("change", function (e) {
+    var draftInput = e.target.closest ? e.target.closest("[data-draft-photo]") : null;
+    if (draftInput) {
+      uploadDraftPhotos(draftInput.getAttribute("data-draft-photo"), draftInput.files);
+      return;
+    }
     var input = e.target.closest ? e.target.closest("[data-file]") : null;
     if (!input) return;
     var box = input.closest("[data-slot]");
     if (box && guardedUploadGuard(box)) { input.value = ""; return; }
     if (box && input.files && input.files[0]) handleFile(box.getAttribute("data-slot"), input.files[0]);
-  });
-  document.addEventListener("dragover", function (e) {
-    var target = e.target.closest ? e.target.closest("[data-dropzone], [data-file]") : null;
-    if (!target) return;
-    e.preventDefault();
-    var box = target.closest("[data-slot]");
-    if (box && slots[box.getAttribute("data-slot")] && (slots[box.getAttribute("data-slot")].busy || slots[box.getAttribute("data-slot")].get())) { e.dataTransfer.dropEffect = "none"; return; }
-    if (target.hasAttribute("data-dropzone")) target.classList.add("is-drag");
-  });
-  document.addEventListener("dragleave", function (e) {
-    var target = e.target.closest ? e.target.closest("[data-dropzone], [data-file]") : null;
-    if (target && target.hasAttribute("data-dropzone")) target.classList.remove("is-drag");
-  });
-  document.addEventListener("drop", function (e) {
-    var target = e.target.closest ? e.target.closest("[data-dropzone], [data-file]") : null;
-    if (!target) return;
-    e.preventDefault();
-    if (target.hasAttribute("data-dropzone")) target.classList.remove("is-drag");
-    var box = target.closest("[data-slot]");
-    if (!box) return;
-    if (guardedUploadGuard(box)) return;
-    var file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
-    if (file) handleFile(box.getAttribute("data-slot"), file);
   });
   /* ---------- Path helpers + generic binding ---------- */
   function getPath(obj, path) {
@@ -433,7 +485,7 @@
         field("Validity", "dealDraft.validity", dealDraft.validity) +
         field("Description", "dealDraft.description", dealDraft.description, { type: "textarea" }) +
         field("Book Now URL", "dealDraft.url", dealDraft.url, { type: "url" })
-      ) + '<div class="ad-form-actions"><button class="ad-btn ad-btn--primary" type="button" data-save-deal>Save</button>' +
+      ) + draftPhotoMarkup("deal") + '<div class="ad-form-actions"><button class="ad-btn ad-btn--primary" type="button" data-save-deal>Save</button>' +
       (editingDealIndex >= 0 ? '<button class="ad-btn ad-btn--ghost" type="button" data-cancel-deal>Cancel</button>' : "") + "</div></div>";
     var list = site.deals.map(function (deal, i) {
       return '<div class="ad-item"><div class="ad-item-head"><strong class="ad-list-title">' + esc(deal.tagline || ("Deal " + (i + 1))) +
@@ -463,7 +515,7 @@
         field("Book Now URL", "destinationDraft.url", destinationDraft.url, { type: "url" }) +
         '<div class="ad-field"><span class="ad-label">Categories</span><div class="ad-chips">' + chips + "</div></div>" +
         '<div class="ad-field"><label class="ad-label" for="destination-draft-alts">Image alt text, one per line</label><textarea class="ad-textarea" id="destination-draft-alts" data-draft-alts rows="3">' + esc((destinationDraft.alts || []).join("\n")) + "</textarea></div>"
-      ) + '<div class="ad-form-actions"><button class="ad-btn ad-btn--primary" type="button" data-save-destination>Save</button>' +
+      ) + draftPhotoMarkup("destination") + '<div class="ad-form-actions"><button class="ad-btn ad-btn--primary" type="button" data-save-destination>Save</button>' +
       (editingDestinationIndex >= 0 ? '<button class="ad-btn ad-btn--ghost" type="button" data-cancel-destination>Cancel</button>' : "") + "</div></div>";
     var list = site.destinations.map(function (destination, i) {
       return '<div class="ad-item"><div class="ad-item-head"><strong class="ad-list-title">' + esc(destination.title || ("Destination " + (i + 1))) +
@@ -507,11 +559,11 @@
     if (editingDealIndex >= 0 && site.deals[editingDealIndex]) {
       var previous = site.deals[editingDealIndex];
       record.id = previous.id || record.id || makeRecordId("deal");
-      record.bgImage = previous.bgImage || "";
+      record.bgImage = record.bgImage || previous.bgImage || "";
       site.deals.splice(editingDealIndex, 1, record);
     } else {
       record.id = record.id || makeRecordId("deal");
-      record.bgImage = "";
+      record.bgImage = record.bgImage || "";
       site.deals.unshift(record);
     }
     dealDraft = emptyDeal();
@@ -528,7 +580,7 @@
     if (editingDestinationIndex >= 0 && site.destinations[editingDestinationIndex]) {
       var previous = site.destinations[editingDestinationIndex];
       record.id = previous.id || record.id || makeRecordId("destination");
-      record.images = previous.images || [""];
+      record.images = Array.isArray(record.images) && record.images.length ? record.images : previous.images || [""];
       site.destinations.splice(editingDestinationIndex, 1, record);
     } else {
       record.id = record.id || makeRecordId("destination");
