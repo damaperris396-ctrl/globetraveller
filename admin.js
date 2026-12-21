@@ -8,6 +8,9 @@
   var site = null;              /* working copy of data/site.json */
   var activeTab = "dashboard";  /* in memory only, never forces a reload */
   var slots = {};               /* media slot metadata: key -> { label, get(), set(v) } */
+  var apiReady = null;
+  var loginGate = $("#ad-login-gate");
+  if (loginGate) loginGate.remove();
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -37,36 +40,13 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") hidePopup(); });
 
   /* ---------- Auth (SHA-256 only) ---------- */
-  /* Store only the SHA-256 hex of the admin password in the constant below. */
-  var ADMIN_HASH = (window.GT_ADMIN_HASH || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
   function requireLogin() {
-    var gate = $("#ad-login-gate");
-    if (sessionStorage.getItem("gt_admin_ok") === "1") { gate.classList.remove("is-open"); gate.setAttribute("aria-hidden", "true"); return true; }
-    gate.classList.add("is-open"); gate.setAttribute("aria-hidden", "false");
-    var pw = $("#ad-login-password"); if (pw) pw.focus();
+    if (sessionStorage.getItem("gt_admin_auth") === "true") return true;
+    window.location.replace("./index.html");
     return false;
   }
-  $("#ad-login-form").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var pw = $("#ad-login-password").value;
-    var msg = $("#ad-login-msg");
-    if (!pw) { msg.textContent = "Please enter the admin password."; return; }
-    window.GT_SHA256(pw).then(function (hash) {
-      if (hash === ADMIN_HASH) {
-        sessionStorage.setItem("gt_admin_ok", "1");
-        sessionStorage.setItem("gt_admin_hash", hash);
-        msg.textContent = "";
-        $("#ad-login-password").value = "";
-        requireLogin();
-        loadSite(true);
-      } else {
-        msg.textContent = "That password did not match. Please try again.";
-      }
-    });
-  });
   $("#ad-logout").addEventListener("click", function () {
-    sessionStorage.removeItem("gt_admin_ok");
-    sessionStorage.removeItem("gt_admin_hash");
+    sessionStorage.removeItem("gt_admin_auth");
     location.href = "./index.html";
   });
 
@@ -441,13 +421,24 @@
       field("Cookie policy", "policies.cookies", p.cookies, { type: "textarea", rows: 6 }) + "</div>";
   }
   /* ---------- Save handlers (one shared Save pipeline) ---------- */
+  function loadAdminApi() {
+    if (window.GT_API) return Promise.resolve(window.GT_API);
+    if (!apiReady) {
+      apiReady = new Promise(function (resolve, reject) {
+        var apiScript = document.createElement("script");
+        apiScript.src = "./api.js";
+        apiScript.onload = function () {
+          if (window.GT_API) resolve(window.GT_API);
+          else reject(new Error("The admin API did not initialize."));
+        };
+        apiScript.onerror = function () { reject(new Error("Could not load the admin API.")); };
+        document.head.appendChild(apiScript);
+      });
+    }
+    return apiReady;
+  }
   function adminFetch(path, method) {
-    var key = PUB.getKey() || PUB.promptKey(false);
-    if (!key) return Promise.reject(new Error("An Admin Key is required."));
-    return fetch(CFG.workerUrl + path, { method: method, headers: { "X-Admin-Key": key } }).then(function (res) {
-      if (res.status === 401) { PUB.clearKey(); throw new Error("The Admin Key was rejected and cleared. Press Save again to enter the correct key."); }
-      return res.json();
-    });
+    return loadAdminApi().then(function (api) { return api.request(path, method); });
   }
   function loadInbox() {
     var cBox = $("#inbox-contacts"), pBox = $("#inbox-privacy"), st = $("#inbox-status");

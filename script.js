@@ -124,7 +124,13 @@
   }
 
   /* ---------- Renderers ---------- */
-  function setText(sel, value) { var n = $(sel); if (n && value != null) n.textContent = textNoMarks(value); }
+  function setText(sel, value) {
+    var n = $(sel);
+    if (!n || value == null) return;
+    var badgeText = $(".gt-badge-text", n);
+    if (badgeText) badgeText.textContent = textNoMarks(value);
+    else n.textContent = textNoMarks(value);
+  }
 
   function renderHero(d) {
     var h = d.hero || {};
@@ -470,17 +476,23 @@
       login.addEventListener("submit", function (e) {
         e.preventDefault();
         var msg = $("#login-msg");
-        var pw = $("#login-password").value;
-        if (!pw) { setMsg(msg, "Please enter the admin password.", false); return; }
-        if (!$("#login-age").checked) { setMsg(msg, "Please confirm you are 18 or older, or have parent or guardian permission.", false); return; }
-        window.GT_SHA256(pw).then(function (hash) {
-          storageSet("sessionStorage", "gt_admin_hash", hash);
-          var target = CFG.adminPage || "./admin.html";
-          login.reset(); setMsg(msg, "", true);
-          window.location.href = target;
+        var username = $("#login-username").value.trim();
+        var password = $("#login-password").value;
+        if (!username || !password) { setMsg(msg, "Enter your admin username and password.", false); return; }
+        Promise.all([window.GT_SHA256(username), window.GT_SHA256(password)]).then(function (hashes) {
+          if (hashes[0] !== "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9" ||
+              hashes[1] !== "cced4bc35cb3441c550b23c8106f1598d84718b111e54e6a2a6886b5018d37ed") {
+            setMsg(msg, "Those admin credentials did not match. Please try again.", false);
+            return;
+          }
+          storageSet("sessionStorage", "gt_admin_auth", "true");
+          login.reset();
+          setMsg(msg, "", true);
+          window.location.href = "./admin.html";
         });
       });
     }
+    setLoggedIn(!!storageGet("localStorage", "gt_account"));
   }
   function setLoggedIn(on) {
     var btn = $("#gt-account-btn");
@@ -594,6 +606,22 @@
   /* ---------- Boot ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     setupBooking(); setupDeals(); setupCounters(); setupContact(); setupAccount(); setupPrivacy(); setupCookies();
+    var navShell = $("#site-header");
+    var brand = $(".gt-brand", navShell || document);
+    if (brand) {
+      brand.addEventListener("click", function (event) {
+        if (window.location.pathname === "/" || /\/index\.html$/i.test(window.location.pathname)) {
+          event.preventDefault();
+          window.history.replaceState(null, "", "./index.html");
+          window.scrollTo(0, 0);
+        }
+      });
+    }
+    function updateNavGlass() {
+      if (navShell) navShell.classList.toggle("is-scrolled", window.scrollY > 8);
+    }
+    updateNavGlass();
+    window.addEventListener("scroll", updateNavGlass, { passive: true });
     if (!isHomePage()) return;
     var acc = storageGet("localStorage", "gt_account"); setLoggedIn(!!acc);
     try {

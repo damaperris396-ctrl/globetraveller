@@ -195,20 +195,23 @@
     try {
       res = await fetch(workerUrl() + "/publish", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Admin-Key": key },
+        headers: { "Content-Type": "application/json", "X-Admin-Key": key.trim() },
         body: JSON.stringify(body)
       });
     } catch (e) {
       throw new Error("Could not reach the publishing service. Check your connection and try again.");
     }
+    var data = null, responseText = "";
+    try {
+      responseText = await res.text();
+      data = responseText ? JSON.parse(responseText) : null;
+    } catch (e) { data = null; }
     if (res.status === 401) {
       clearKey();
-      throw new Error("The Admin Key was rejected. It has been cleared for this session. Press Save again to enter the correct key.");
+      throw new Error((data && (data.error || data.message)) || responseText || "The Admin Key was rejected and cleared for this session.");
     }
-    var data = null;
-    try { data = await res.json(); } catch (e) { data = null; }
     if (!res.ok || !data || !data.ok) {
-      throw new Error((data && data.error) || ("Publish failed (HTTP " + res.status + ")."));
+      throw new Error((data && (data.error || data.message)) || responseText || ("Publish failed (HTTP " + res.status + ")."));
     }
     return data;
   }
