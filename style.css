@@ -1275,3 +1275,106 @@ body .gt-offer-label { background: rgba(255, 255, 255, 0.18); }
   .gt-nav-links li { flex: 0 0 auto; }
   .gt-nav-links a { width: auto; padding-inline: 3px; font-size: 11px; }
 }
+
+/* Yatra Way navbar and hero proportions */
+.gt-nav .gt-brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.gt-nav .gt-brand {
+  font-size: 17px;
+  font-weight: 600;
+}
+.gt-nav-links {
+  gap: 6px;
+  padding: 5px 8px;
+  background: #ffffff;
+}
+.gt-nav-links a {
+  padding: 7px 14px;
+  font-size: 13.5px;
+}
+.gt-nav-cta .gt-btn {
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.gt-nav-cta .gt-btn:hover { background: #171717; color: #ffffff; }
+.gt-nav-shell.is-scrolled .gt-nav {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.gt-nav-shell.is-scrolled .gt-brand {
+  color: #0a0a0a !important;
+  text-shadow: none;
+}
+
+@media (min-width: 1025px) {
+  .gt-hero-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 440px);
+    align-items: end;
+    padding-bottom: 36px;
+  }
+  .gt-hero-copy { max-width: 590px; }
+  .gt-hero-copy p {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+  body .gt-booking {
+    width: 100%;
+    max-width: 440px;
+    justify-self: end;
+    padding: 22px 24px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+  .gt-booking h2 {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 500;
+  }
+  .gt-booking .gt-field label { color: rgba(255, 255, 255, 0.92); font-size: 12px; }
+  .gt-destination-control,
+  .gt-date-trigger,
+  .gt-guest-trigger { height: 44px; min-height: 44px; border-radius: 12px; }
+  .gt-destination-control { padding-inline: 12px; }
+  .gt-destination-control .gt-input { min-height: 42px; }
+  .gt-book-actions #book-explore {
+    height: 46px;
+    min-height: 46px;
+    border-radius: 12px;
+    background: #0a0a0a;
+    color: #ffffff;
+  }
+  .gt-book-actions #book-explore:hover { background: #171717; color: #ffffff; }
+  .gt-shimmer { border-radius: 12px; }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .gt-nav-links { gap: 4px; }
+  .gt-nav-links a { padding: 6px 9px; font-size: 12px; }
+}
+@media (max-width: 768px) {
+  .gt-nav-shell.is-scrolled .gt-nav {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .gt-nav-links { gap: 0; }
+  .gt-nav-links a { padding: 5px 1px; font-size: clamp(11px, 3vw, 13px); }
+}
+@media (max-width: 380px) {
+  .gt-nav .gt-brand { font-size: 14px; }
+  .gt-nav-links a { width: auto; padding: 5px 3px; font-size: 11px; }
+}
