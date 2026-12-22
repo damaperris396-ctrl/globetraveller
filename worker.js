@@ -70,9 +70,29 @@ function utf8ToBase64(text) {
   return bytesToBase64(new TextEncoder().encode(text));
 }
 
+function githubConfig(env) {
+  return {
+    token: String(env.GITHUB_TOKEN || "").trim(),
+    owner: String(env.GITHUB_OWNER || "").trim(),
+    repo: String(env.GITHUB_REPO || "").trim(),
+    branch: String(env.GITHUB_BRANCH || "").trim() || "main"
+  };
+}
+
+async function githubErrorMessage(response) {
+  const body = await response.text();
+  if (!body) return "";
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed && typeof parsed.message === "string") return parsed.message;
+  } catch (e) {}
+  return body.trim();
+}
+
 async function publish(request, env) {
   if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized. A valid admin key is required." }, 401, request);
-  if (!env.GITHUB_TOKEN || !env.GITHUB_OWNER || !env.GITHUB_REPO) {
+  const github = githubConfig(env);
+  if (!github.token || !github.owner || !github.repo) {
     return json({ ok: false, error: "Server is missing GitHub configuration secrets." }, 500, request);
   }
   const body = await readJson(request);
@@ -113,12 +133,12 @@ async function publish(request, env) {
     }
   }
 
-  const owner = env.GITHUB_OWNER;
-  const repo = env.GITHUB_REPO;
-  const branch = env.GITHUB_BRANCH || "main";
+  const owner = github.owner;
+  const repo = github.repo;
+  const branch = github.branch;
   const apiBase = "https://api.github.com/repos/" + owner + "/" + repo + "/contents/" + path;
   const ghHeaders = {
-    "Authorization": "Bearer " + env.GITHUB_TOKEN,
+    "Authorization": "Bearer " + github.token,
     "Accept": "application/vnd.github+json",
     "User-Agent": "globe-traveller-publisher",
     "X-GitHub-Api-Version": "2022-11-28"
@@ -130,7 +150,8 @@ async function publish(request, env) {
     const meta = await existing.json();
     sha = meta && meta.sha ? meta.sha : null;
   } else if (existing.status !== 404) {
-    return json({ ok: false, error: "Could not read existing file from GitHub (status " + existing.status + ")." }, 502, request);
+    const detail = await githubErrorMessage(existing);
+    return json({ ok: false, error: "Could not read existing file from GitHub (status " + existing.status + ")" + (detail ? ": " + detail : ".") }, 502, request);
   }
 
   const payload = { message: "Update " + path + " via Globe Traveller Admin", content: contentB64, branch: branch };
@@ -138,9 +159,8 @@ async function publish(request, env) {
 
   const commit = await fetch(apiBase, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders), body: JSON.stringify(payload) });
   if (!commit.ok) {
-    let detail = "";
-    try { const err = await commit.json(); detail = err && err.message ? ": " + err.message : ""; } catch (e) { detail = ""; }
-    return json({ ok: false, error: "GitHub commit failed (status " + commit.status + ")" + detail }, 502, request);
+    const detail = await githubErrorMessage(commit);
+    return json({ ok: false, error: "GitHub commit failed (status " + commit.status + ")" + (detail ? ": " + detail : ".") }, 502, request);
   }
   const result = await commit.json();
   const now = Date.now();
@@ -154,24 +174,28 @@ async function publish(request, env) {
 
 async function deleteMedia(request, env, url) {
   if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized. A valid admin key is required." }, 401, request);
-  if (!env.GITHUB_TOKEN || !env.GITHUB_OWNER || !env.GITHUB_REPO) {
+  const github = githubConfig(env);
+  if (!github.token || !github.owner || !github.repo) {
     return json({ ok: false, error: "Server is missing GitHub configuration secrets." }, 500, request);
   }
   const path = url.searchParams.get("path") || "";
   if (!BINARY_PATH.test(path)) return json({ ok: false, error: "Only uploaded image and video files can be deleted." }, 400, request);
-  const owner = env.GITHUB_OWNER;
-  const repo = env.GITHUB_REPO;
-  const branch = env.GITHUB_BRANCH || "main";
+  const owner = github.owner;
+  const repo = github.repo;
+  const branch = github.branch;
   const apiBase = "https://api.github.com/repos/" + owner + "/" + repo + "/contents/" + path;
   const ghHeaders = {
-    "Authorization": "Bearer " + env.GITHUB_TOKEN,
+    "Authorization": "Bearer " + github.token,
     "Accept": "application/vnd.github+json",
     "User-Agent": "globe-traveller-publisher",
     "X-GitHub-Api-Version": "2022-11-28"
   };
   const existing = await fetch(apiBase + "?ref=" + encodeURIComponent(branch), { headers: ghHeaders });
   if (existing.status === 404) return json({ ok: true, path: path, deleted: false }, 200, request);
-  if (!existing.ok) return json({ ok: false, error: "Could not read media from GitHub (status " + existing.status + ")." }, 502, request);
+  if (!existing.ok) {
+    const detail = await githubErrorMessage(existing);
+    return json({ ok: false, error: "Could not read media from GitHub (status " + existing.status + ")" + (detail ? ": " + detail : ".") }, 502, request);
+  }
   const meta = await existing.json();
   if (!meta || !meta.sha) return json({ ok: false, error: "GitHub did not return a file revision for this media." }, 502, request);
   const response = await fetch(apiBase, {
@@ -180,9 +204,8 @@ async function deleteMedia(request, env, url) {
     body: JSON.stringify({ message: "Delete " + path + " via Globe Traveller Admin", sha: meta.sha, branch: branch })
   });
   if (!response.ok) {
-    let detail = "";
-    try { const error = await response.json(); detail = error && error.message ? ": " + error.message : ""; } catch (e) {}
-    return json({ ok: false, error: "GitHub media delete failed (status " + response.status + ")" + detail }, 502, request);
+    const detail = await githubErrorMessage(response);
+    return json({ ok: false, error: "GitHub media delete failed (status " + response.status + ")" + (detail ? ": " + detail : ".") }, 502, request);
   }
   return json({ ok: true, path: path, deleted: true }, 200, request);
 }
