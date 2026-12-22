@@ -228,7 +228,13 @@
       };
     });
   }
-  function isVideoPath(p) { return /\.(mp4|webm)$/i.test(String(p || "")); }
+  function isVideoPath(p) { return /\.(mp4|webm)$/i.test(String(p || "").split(/[?#]/, 1)[0]); }
+  function isUploadedMediaPath(path) {
+    try {
+      var url = new URL(String(path || ""), "https://globetraveller.co.ke/");
+      return url.origin === "https://globetraveller.co.ke" && /^\/images\/[a-z0-9-]+\.(?:webp|mp4|webm)$/i.test(url.pathname);
+    } catch (e) { return false; }
+  }
   function slotMarkup(key, slot) {
     var val = slot.get();
     var preview = val ? (isVideoPath(val) ? '<video src="' + esc(val) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(val) + '" alt="' + esc(slot.label) + ' live preview">') : "";
@@ -276,6 +282,14 @@
       setStatus(isDeal ? "deals" : "destinations", "Choose image files for this upload.", false);
       return;
     }
+    if (isDeal && (!dealDraft || !String(dealDraft.tagline || "").trim() || !isHttpsUrl(dealDraft.url))) {
+      setStatus("deals", "Add a deal tagline and valid HTTPS booking link before uploading its photo.", false);
+      return;
+    }
+    if (!isDeal && (!destinationDraft || !String(destinationDraft.title || "").trim() || !isHttpsUrl(destinationDraft.url))) {
+      setStatus("destinations", "Add a destination title and valid HTTPS booking link before uploading photos.", false);
+      return;
+    }
     var button = document.querySelector('[data-open-draft-photo="' + kind + '"]');
     if (!button || !input || button.disabled) return;
     button.disabled = true;
@@ -292,12 +306,13 @@
     function uploadAt(index) {
       if (index >= selected.length) return Promise.resolve();
       return PUB.prepareUpload(selected[index], "card").then(function (prepared) {
-        return PUB.publish({ path: prepared.path, contentBase64: prepared.contentBase64 }).then(function () {
+        return PUB.publish({ path: prepared.path, contentBase64: prepared.contentBase64 }).then(function (result) {
+          if (!result || !result.publicUrl) throw new Error("The Worker uploaded the file but did not return its public URL.");
           if (isDeal) {
-            dealDraft.bgImage = prepared.path;
+            dealDraft.bgImage = result.publicUrl;
           } else {
             destinationDraft.images = (Array.isArray(destinationDraft.images) ? destinationDraft.images : []).filter(Boolean);
-            destinationDraft.images.push(prepared.path);
+            destinationDraft.images.push(result.publicUrl);
           }
           uploaded += 1;
           return uploadAt(index + 1);
@@ -305,9 +320,19 @@
       });
     }
     uploadAt(0).then(function () {
-      if (isDeal) renderDealsEditor();
-      else renderDestEditor();
-      setStatus(statusKey, (isDeal ? "Deal photo" : uploaded + " destination photo(s)") + " uploaded. Press Save to publish the site data.", true);
+      var previousSite = clone(site);
+      var previousDraft = clone(isDeal ? dealDraft : destinationDraft);
+      var previousIndex = isDeal ? editingDealIndex : editingDestinationIndex;
+      var saveResult = isDeal ? saveDealDraft() : saveDestinationDraft();
+      return Promise.resolve(saveResult).then(function (result) {
+        if (!result || !result.ok) {
+          site = previousSite;
+          if (isDeal) { dealDraft = previousDraft; editingDealIndex = previousIndex; renderDealsEditor(); }
+          else { destinationDraft = previousDraft; editingDestinationIndex = previousIndex; renderDestEditor(); }
+          throw (result && result.error) || new Error("The uploaded file could not be published with the site data.");
+        }
+        setStatus(statusKey, (isDeal ? "Deal photo and deal" : uploaded + " destination photo(s)") + " uploaded and published.", true);
+      });
     }).catch(function (err) {
       if (isDeal) renderDealsEditor();
       else renderDestEditor();
@@ -348,16 +373,25 @@
       setStatus(slot.statusKey, slot.mediaType === "video" ? "Choose an MP4 or WebM video for this slot." : "Choose an image for this slot.", false);
       return;
     }
+    var previousPath = slot.get();
     slot.busy = true;
     refreshSlot(key);
     setStatus(slot.statusKey, "Preparing " + slot.label + "...", true);
     Promise.resolve().then(function () { return PUB.prepareUpload(file, slot.kind); }).then(function (prep) {
       return PUB.publish({ path: prep.path, contentBase64: prep.contentBase64 }).then(function (res) {
-        slot.set(prep.path);
-        slot.busy = false;
-        refreshSlot(key);
-        setStatus(slot.statusKey, slot.label + " uploaded. Press Save to publish the site data.", true);
-        return res;
+        if (!res || !res.publicUrl) throw new Error("The Worker uploaded the file but did not return its public URL.");
+        slot.set(res.publicUrl);
+        site.meta = site.meta || {};
+        site.meta.updatedAt = new Date().toISOString();
+        return PUB.publishSite(site).then(function () {
+          clearSiteCache();
+          slot.busy = false;
+          refreshSlot(key);
+          setStatus(slot.statusKey, slot.label + " uploaded and published.", true);
+        }, function (err) {
+          slot.set(previousPath);
+          throw new Error("Media uploaded, but site data could not be published: " + err.message);
+        });
       });
     }).catch(function (err) {
       setStatus(slot.statusKey, err.message || "Upload failed.", false);
@@ -373,18 +407,21 @@
     slot.set("");
     var input = document.querySelector('#file-' + key);
     if (input) input.value = "";
-    clearSiteCache();
     refreshSlot(key);
     setStatus(slot.statusKey, slot.label + " cleared. Publishing change...", true);
+    var sitePublished = false;
     Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function () {
-      if (/^(?:\.\/)?images\/[a-z0-9-]+\.(?:webp|mp4|webm)$/i.test(previousPath)) {
+      sitePublished = true;
+      clearSiteCache();
+      if (isUploadedMediaPath(previousPath)) {
         return PUB.deleteMedia(previousPath);
       }
       return null;
     }).then(function () {
       setStatus(slot.statusKey, slot.label + " deleted and published. You can upload a new file now.", true);
     }).catch(function (err) {
-      setStatus(slot.statusKey, (err.message || "Publish failed") + " Site data is cleared; retry cleanup if the media file remains.", false);
+      if (!sitePublished) slot.set(previousPath);
+      setStatus(slot.statusKey, (err.message || "Publish failed") + (sitePublished ? " Site data is cleared; retry cleanup if the media file remains." : " The existing media remains published."), false);
     }).then(function () {
       slot.busy = false;
       refreshSlot(key);
@@ -536,18 +573,22 @@
   function clearSiteCache() {
     try {
       localStorage.removeItem("gt_site_cache");
+      localStorage.removeItem("gt_site_cache_v1");
+      localStorage.removeItem("gt_site_data_v1");
       localStorage.removeItem("gt_hero_bg_cache");
     } catch (e) {}
   }
   function publishListUpdate(key, message) {
-    clearSiteCache();
     site.meta = site.meta || {};
     site.meta.updatedAt = new Date().toISOString();
     setStatus(key, message + " Publishing...", true);
     return Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function (result) {
+      clearSiteCache();
       setStatus(key, message + " Published " + (result.publicUrl || "data/site.json") + ".", true);
+      return { ok: true, result: result };
     }).catch(function (err) {
       setStatus(key, err.message || "Could not publish the list update.", false);
+      return { ok: false, error: err };
     });
   }
   function saveDealDraft() {
@@ -555,6 +596,10 @@
       setStatus("deals", "Add a deal tagline and a valid HTTPS booking link.", false);
       return;
     }
+    var previousDeals = clone(site.deals || []);
+    var previousMeta = clone(site.meta || {});
+    var previousDraft = clone(dealDraft);
+    var previousIndex = editingDealIndex;
     var record = clone(dealDraft);
     if (editingDealIndex >= 0 && site.deals[editingDealIndex]) {
       var previous = site.deals[editingDealIndex];
@@ -569,13 +614,26 @@
     dealDraft = emptyDeal();
     editingDealIndex = -1;
     paintAll();
-    publishListUpdate("deals", "Deal saved.");
+    return publishListUpdate("deals", "Deal saved.").then(function (result) {
+      if (!result.ok) {
+        site.deals = previousDeals;
+        site.meta = previousMeta;
+        dealDraft = previousDraft;
+        editingDealIndex = previousIndex;
+        paintAll();
+      }
+      return result;
+    });
   }
   function saveDestinationDraft() {
     if (!destinationDraft || !String(destinationDraft.title || "").trim() || !isHttpsUrl(destinationDraft.url)) {
       setStatus("destinations", "Add a destination title and a valid HTTPS booking link.", false);
       return;
     }
+    var previousDestinations = clone(site.destinations || []);
+    var previousMeta = clone(site.meta || {});
+    var previousDraft = clone(destinationDraft);
+    var previousIndex = editingDestinationIndex;
     var record = clone(destinationDraft);
     if (editingDestinationIndex >= 0 && site.destinations[editingDestinationIndex]) {
       var previous = site.destinations[editingDestinationIndex];
@@ -590,13 +648,22 @@
     destinationDraft = emptyDestination();
     editingDestinationIndex = -1;
     paintAll();
-    publishListUpdate("destinations", "Destination saved.");
+    return publishListUpdate("destinations", "Destination saved.").then(function (result) {
+      if (!result.ok) {
+        site.destinations = previousDestinations;
+        site.meta = previousMeta;
+        destinationDraft = previousDraft;
+        editingDestinationIndex = previousIndex;
+        paintAll();
+      }
+      return result;
+    });
   }
   function renderWhoEditor() {
     var w = site.whoWeAre || {}, a = site.achievements || {};
     var parts = (w.statementParts || []).map(function (p, i) {
       return '<div class="ad-item"><div class="ad-item-head"><strong>Statement part ' + (i + 1) + '</strong></div>' +
-        editorHtml(field("Text", "whoWeAre.statementParts." + i + ".text", p.text, { type: "textarea" }) + field("Style (muted or bold)", "whoWeAre.statementParts." + i + ".style", p.style)) + "</div>";
+        editorHtml(field("Text", "whoWeAre.statementParts." + i + ".text", p.text, { type: "textarea" }) + field("Style (muted or dark)", "whoWeAre.statementParts." + i + ".style", p.style)) + "</div>";
     }).join("");
     var items = (a.items || []).map(function (it, i) {
       return '<div class="ad-item"><div class="ad-item-head"><strong>Achievement ' + (i + 1) + '</strong></div>' +
@@ -727,6 +794,7 @@
     setStatus(key, "Saving and publishing...", true);
     site.meta = site.meta || {}; site.meta.updatedAt = new Date().toISOString();
     Promise.resolve().then(function () { return PUB.publishSite(site); }).then(function (res) {
+      clearSiteCache();
       setStatus(key, "Published. Public link updated: " + (res.publicUrl || "data/site.json"), true);
     }).catch(function (err) {
       setStatus(key, err.message || "Save failed.", false);

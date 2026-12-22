@@ -16,7 +16,7 @@
         try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
         if (response.status === 401) publisher.clearKey();
         if (!response.ok) {
-          throw new Error((data && (data.error || data.message)) || text || ("Worker request failed (HTTP " + response.status + ")."));
+          throw new Error("Worker HTTP " + response.status + ": " + ((data && (data.error || data.message)) || text || "Request failed."));
         }
         if (!data) throw new Error(text || "The Worker returned an empty response.");
         return data;

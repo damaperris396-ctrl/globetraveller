@@ -97,18 +97,24 @@
   /* ---------- Strict media isolation ---------- */
   /* ---------- Video playback: visible-only play + ended loop fallback ---------- */
   var gtVideoIO = null, gtVideos = [];
-  function gtPlayVideo(v) { if (!v || v.hidden || !v.getAttribute("src") || v._gtVisible === false) return; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  function gtPlayVideo(v) {
+    if (!v || v.hidden || v._gtVisible === false) return;
+    var source = v.getAttribute("src") || (v.querySelector("source") && v.querySelector("source").getAttribute("src"));
+    if (!source) return;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () {});
+  }
   function gtRegisterVideo(v) {
     if (!v) return;
     if (!v._gtVid) {
       v._gtVid = true; v._gtVisible = false; gtVideos.push(v);
-      v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} v.play().catch(function () {}); }, { passive: true });
+      v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} gtPlayVideo(v); }, { passive: true });
       v.addEventListener("stalled", function () { if (v.readyState < 3) gtPlayVideo(v); }, { passive: true });
     }
     if (!("IntersectionObserver" in window)) { v._gtVisible = true; gtPlayVideo(v); return; }
     if (!gtVideoIO) gtVideoIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { en.target._gtVisible = en.isIntersecting; if (en.isIntersecting) gtPlayVideo(en.target); else if (!en.target.paused) en.target.pause(); });
-    }, { rootMargin: "0px", threshold: 0.15 });
+    }, { rootMargin: "120px 0px", threshold: 0.05 });
     if (!v._gtObserved) { v._gtObserved = true; gtVideoIO.observe(v); }
     if (v._gtVisible) gtPlayVideo(v);
   }
@@ -133,15 +139,14 @@
   }
   function applyHeroVideo(src) {
     var hero = $("#home");
-    var v = hero && $("#hero-video", hero);
+    var v = hero && ($("#hero-bg-video", hero) || $("#hero-video", hero));
     if (!v) return;
     var clean = String(src || "").trim();
     if (!clean) {
-      var cached2 = null; try { cached2 = localStorage.getItem("gt_hero_bg_cache"); } catch (e) {}
-      if (cached2 !== "__DELETED__") return;
       v.hidden = true; v.classList.remove("is-ready"); v.pause(); v.querySelectorAll("source").forEach(function (s) { s.removeAttribute("src"); }); v.removeAttribute("src"); v.load(); gtUnregisterVideo(v); return;
     }
-    v.hidden = false; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+    v.hidden = false; v.autoplay = true; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+    v.setAttribute("autoplay", ""); v.setAttribute("muted", ""); v.setAttribute("loop", ""); v.setAttribute("preload", "auto"); v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
     v.poster = "./images/diani-1.webp";
     var curSrc = v.getAttribute("src") || "";
     var inlineSrc = v.getAttribute("data-live-src") || "";
@@ -150,11 +155,6 @@
       if (srcEl) { srcEl.setAttribute("src", clean); v.load(); }
       else { v.src = clean; v.load(); }
       v.oncanplay = function () { v.classList.add("is-ready"); };
-      if (!v._gtEnded) {
-        v._gtEnded = true;
-        v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} v.play().catch(function () {}); }, { passive: true });
-      }
-      if (v._gtVisible !== false) { var pp = v.play(); if (pp && pp.catch) pp.catch(function () {}); }
     } else if (v.readyState >= 2) { v.classList.add("is-ready"); }
     gtRegisterVideo(v);
   }
@@ -209,9 +209,9 @@
     var w = d.whoWeAre || {};
     setText("#who-pill", "Who we are?");
     var title = $("#who-title");
-    if (title && Array.isArray(w.statementParts) && w.statementParts.length) {
+    if (title && Array.isArray(w.statementParts)) {
       title.innerHTML = w.statementParts.map(function (p) {
-        var cls = p.style === "dark" ? "gt-strong" : "gt-muted-part";
+        var cls = p.style === "dark" || p.style === "bold" ? "gt-strong" : "gt-muted-part";
         return '<span class="' + cls + '">' + escapeHtml(textNoMarks(p.text)) + "</span>";
       }).join("");
     }
@@ -220,7 +220,7 @@
     var a = d.achievements || {};
     setText("#achieve-pill", a.pill);
     var grid = $("#achieve-grid");
-    if (grid && Array.isArray(a.items) && a.items.length) {
+    if (grid && Array.isArray(a.items)) {
       grid.innerHTML = a.items.map(function (it) {
         return '<li class="gt-achieve-item"><span class="gt-achieve-num" data-value="' + escapeHtml(it.value) + '">' + escapeHtml(it.value) + '</span><span class="gt-achieve-label">' + escapeHtml(textNoMarks(it.label)) + "</span></li>";
       }).join("");
@@ -481,13 +481,17 @@
   function syncBookingLinks() {
     var h = (state.site && state.site.hero) || {};
     var url = state.bookTab === "flight" ? h.affiliateFlight : state.bookTab === "hotels" ? h.affiliateHotels : h.affiliateHoliday;
-    if (!url) return;
-    var href = safeUrl(url);
     var link = $("#book-explore");
     if (!link) return;
-    link.href = href;
-    link.target = "_blank";
-    link.rel = "sponsored noopener noreferrer";
+    if (url) {
+      link.href = safeUrl(url);
+      link.target = "_blank";
+      link.rel = "sponsored noopener noreferrer";
+    } else {
+      link.removeAttribute("href");
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
+    }
   }
   function formatBookingDate(input) {
     if (!input.value) return "Choose date";
@@ -829,15 +833,25 @@
   /* ---------- Footer + schema sync ---------- */
   function syncDynamic(d) {
     var b = d.businessDetails || {}, s = d.social || {};
-    setText("#footer-about", (d.aboutUs && d.aboutUs.copy) || "Handpicked stays and honest travel advice from our team in Nairobi, Kenya to Bali, Peru, Diani Beach and Zanzibar.");
-    setText("#footer-name", b.name); setText("#footer-city", (b.city || "Nairobi") + ", " + (b.country || "Kenya"));
-    setText("#footer-badge", (b.city || "Nairobi") + ", " + (b.country || "Kenya"));
+    var aboutCopy = d.aboutUs && typeof d.aboutUs.copy === "string" ? d.aboutUs.copy : "Handpicked stays and honest travel advice from our team in Nairobi, Kenya to Bali, Peru, Diani Beach and Zanzibar.";
+    var city = typeof b.city === "string" ? b.city : "Nairobi";
+    var country = typeof b.country === "string" ? b.country : "Kenya";
+    var location = [city, country].filter(Boolean).join(", ");
+    setText("#footer-about", aboutCopy);
+    setText("#footer-name", b.name); setText("#footer-city", location);
+    setText("#footer-badge", location);
     setText("#footer-hours", b.hours);
-    var fe = $("#footer-email"); if (fe && b.email) { fe.textContent = b.email; fe.href = "mailto:" + b.email; }
-    setText("#contact-email", b.email); setText("#contact-address", (b.city || "Nairobi") + ", " + (b.country || "Kenya")); setText("#contact-hours", b.hours);
+    var fe = $("#footer-email");
+    if (fe) {
+      fe.textContent = b.email || "";
+      if (b.email) { fe.href = "mailto:" + b.email; fe.hidden = false; }
+      else { fe.removeAttribute("href"); fe.hidden = true; }
+    }
+    setText("#contact-email", b.email); setText("#contact-address", location); setText("#contact-hours", b.hours);
     $$("#footer-social [data-social]").forEach(function (a) {
       var key = a.getAttribute("data-social");
-      if (s[key]) a.href = safeUrl(s[key]);
+      if (s[key]) { a.href = safeUrl(s[key]); a.hidden = false; }
+      else { a.removeAttribute("href"); a.hidden = true; }
     });
     var brand = document.getElementById("gtBrandSchema");
     if (brand && "textContent" in brand) {
@@ -860,8 +874,7 @@
       .then(function (res) { if (!res.ok) throw new Error("Could not load policy content."); return res.json(); })
       .then(function (d) {
         var content = d.policies && d.policies[key];
-        if (typeof content !== "string" || !content.trim()) return;
-        target.textContent = content.trim();
+        target.textContent = typeof content === "string" ? content.trim() : "";
         target.style.whiteSpace = "pre-line";
       })
       .catch(function (err) { console.error("Could not load policy content.", err); });
@@ -906,16 +919,16 @@
         renderHero(d); renderWho(d); renderAchievements(d); renderDeals(d); renderDestinations(d); renderTestimonialReviews(d); setupAutoSliders();
         var a = d.aboutUs || {};
         setText("#about-title", a.heading); setText("#about-copy", a.copy);
-        if (a.rightImage) setImageIn("#about-main-img", a.rightImage, a.rightImageAlt);
-        if (a.ratingCard) { var sc = $("#about-rating-score"); if (sc) sc.textContent = (a.ratingCard.score || "4.9") + " " + (a.ratingCard.outOf || "/ 5"); setText("#about-rating-label", a.ratingCard.label); }
+        setImageIn("#about-main-img", a.rightImage, a.rightImageAlt);
+        if (a.ratingCard) { var sc = $("#about-rating-score"); if (sc) sc.textContent = [a.ratingCard.score, a.ratingCard.outOf].filter(Boolean).join(" "); setText("#about-rating-label", a.ratingCard.label); }
         if (a.featuredStayCard) { setText("#about-stay-title", a.featuredStayCard.title); setText("#about-stay-price", (a.featuredStayCard.price || "") + " " + (a.featuredStayCard.unit || "")); }
         var t = d.testimonials || {}, fv = t.featuredVideo || {};
-        if (fv.image) setImageIn("#testi-video-bg", fv.image, fv.imageAlt);
+        setImageIn("#testi-video-bg", fv.image, fv.imageAlt);
         setText("#testi-quote", fv.quote); setText("#testi-author", fv.author); setText("#testi-role", fv.role);
         var o = d.offerSection || {};
-        setText("#offer-badge", o.label || "Special Offers"); setText("#offer-title", o.headline); setText("#offer-discount", o.discountText);
+        setText("#offer-badge", typeof o.label === "string" ? o.label : "Special Offers"); setText("#offer-title", o.headline); setText("#offer-discount", o.discountText);
         var cta = $("#offer-cta-text"), arrow = $("#offer-cta-arrow");
-        if (cta) { cta.textContent = o.ctaText || "View Offers"; cta.href = safeUrl(o.ctaUrl); }
+        if (cta) { cta.textContent = typeof o.ctaText === "string" ? textNoMarks(o.ctaText) : "View Offers"; cta.href = safeUrl(o.ctaUrl); }
         if (arrow) arrow.href = safeUrl(o.ctaUrl);
         applyOfferMedia(o);
         syncDynamic(d);

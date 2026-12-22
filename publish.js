@@ -52,6 +52,11 @@
     return "images/" + slug + "." + ext;
   }
 
+  function uniqueUploadPath(name, extension) {
+    var suffix = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    return "images/" + slugify(name).slice(0, 42) + "-" + suffix + "." + extension;
+  }
+
   function normalizeBase64(value) {
     var cleaned = String(value || "").replace(/^data:[^,]*;base64,/i, "").replace(/\s+/g, "");
     if (!cleaned || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned) || cleaned.indexOf("=") > -1 && cleaned.length % 4 !== 0) {
@@ -189,14 +194,15 @@
       var raw = await fileToBase64(file);
       var videoExtension = /\.(mp4|webm)$/i.exec(name);
       var videoName = videoExtension ? name : name + (type.toLowerCase() === "video/webm" ? ".webm" : ".mp4");
-      return { path: normalizePath("images/" + videoName), contentBase64: stripDataUrl(raw.dataUrl), kind: "video", width: 0, height: 0 };
+      var videoFormat = videoExtension ? videoExtension[1].toLowerCase() : type.toLowerCase() === "video/webm" ? "webm" : "mp4";
+      return { path: uniqueUploadPath(videoName, videoFormat), contentBase64: stripDataUrl(raw.dataUrl), kind: "video", width: 0, height: 0 };
     }
     if (!/^image\//i.test(type) && !/\.(png|jpe?g|webp|gif|avif)$/i.test(name)) {
       throw new Error("Please choose an image (WebP, PNG or JPG) or a video (MP4 or WebM).");
     }
     var maxWidth = kind === "hero" ? 1600 : 1200;
     var out = await compressImage(file, maxWidth, 0.82);
-    return { path: normalizePath("images/" + name.replace(/\.(png|jpe?g|gif|avif)$/i, ".webp")), contentBase64: stripDataUrl(out.dataUrl), kind: "image", width: out.width, height: out.height };
+    return { path: uniqueUploadPath(name, "webp"), contentBase64: stripDataUrl(out.dataUrl), kind: "image", width: out.width, height: out.height };
   }
 
   async function publish(payload) {
@@ -240,10 +246,10 @@
     } catch (e) { data = null; }
     if (res.status === 401) {
       clearKey();
-      throw new Error((data && (data.error || data.message)) || responseText || "The Admin Key was rejected and cleared for this session.");
+      throw new Error("Worker HTTP 401: " + ((data && (data.error || data.message)) || responseText || "The Admin Key was rejected and cleared for this session."));
     }
     if (!res.ok || !data || !data.ok) {
-      throw new Error((data && (data.error || data.message)) || responseText || ("Publish failed (HTTP " + res.status + ")."));
+      throw new Error("Worker HTTP " + res.status + ": " + ((data && (data.error || data.message)) || responseText || "Publish failed."));
     }
     return data;
   }
@@ -254,7 +260,11 @@
   async function deleteMedia(path) {
     var key = promptKey(false);
     if (!key) throw new Error("An Admin Key is required to delete media.");
-    var cleanPath = String(path || "").replace(/^\.\//, "");
+    var mediaUrl;
+    try { mediaUrl = new URL(String(path || ""), "https://globetraveller.co.ke/"); }
+    catch (e) { throw new Error("Only uploaded image and video files can be deleted."); }
+    var cleanPath = decodeURIComponent(mediaUrl.pathname).replace(/^\/+/, "");
+    if (mediaUrl.origin !== "https://globetraveller.co.ke") throw new Error("Only uploaded image and video files can be deleted.");
     if (!/^images\/[a-z0-9-]+\.(webp|mp4|webm)$/i.test(cleanPath)) {
       throw new Error("Only uploaded image and video files can be deleted.");
     }
@@ -271,10 +281,10 @@
     try { data = text ? JSON.parse(text) : null; } catch (e) {}
     if (response.status === 401) {
       clearKey();
-      throw new Error((data && (data.error || data.message)) || text || "The Admin Key was rejected and cleared for this session.");
+      throw new Error("Worker HTTP 401: " + ((data && (data.error || data.message)) || text || "The Admin Key was rejected and cleared for this session."));
     }
     if (!response.ok || !data || !data.ok) {
-      throw new Error((data && (data.error || data.message)) || text || ("Delete failed (HTTP " + response.status + ")."));
+      throw new Error("Worker HTTP " + response.status + ": " + ((data && (data.error || data.message)) || text || "Delete failed."));
     }
     return data;
   }
