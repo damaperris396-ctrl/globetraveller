@@ -1401,3 +1401,199 @@ body .gt-offer-label { background: rgba(255, 255, 255, 0.18); }
   .gt-nav-shell.is-scrolled { top: 10px; width: auto; margin: 0; }
   .gt-nav-shell.is-scrolled .gt-nav { border-radius: 22px; }
 }
+
+/* ============ Yatra Way editorial polish layer (2026-12-22) ============ */
+:root {
+  --gt-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --gt-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --gt-ink: #0a0a0a;
+  --gt-slate-2: #717b8c;
+}
+html, body { overflow-x: clip; max-width: 100%; }
+body { font-family: var(--gt-font); -webkit-font-smoothing: antialiased; }
+.gt-btn, .gt-nav, .gt-nav-links a, .gt-pill, .gt-badge, .gt-booking, .gt-tabs, .gt-tab,
+.gt-field, .gt-input, .gt-date-trigger, .gt-guest-trigger, .gt-cat, .gt-deal-link,
+.gt-see-all, .gt-card-body, .gt-card-foot, .gt-footer, .gt-price, .gt-rate-card,
+.gt-stay-card, .gt-reviews, .gt-review, .gt-offer-discount, .gt-arrow-btn,
+.gt-achieve-label, .gt-footer-watermark { font-family: var(--gt-font); }
+.gt-achieve-num, .gt-price, .gt-dates, .gt-stay-price, .gt-deal-valid, .gt-book-valid,
+.gt-rate-score, .gt-testi-author span { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.gt-achieve-num {
+  font-family: var(--gt-serif); font-weight: 400; letter-spacing: -0.02em; color: var(--gt-ink);
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+.gt-price { font-family: var(--gt-font); font-weight: 700; font-size: 1.12rem; }
+
+/* Editorial display headings */
+.gt-hero h1, .gt-who-statement, #deals-title, #dest-title, #about-title, #testi-title,
+#offer-title, #faq-title, #contact-title {
+  font-family: var(--gt-serif); font-weight: 400; letter-spacing: -0.02em;
+}
+.gt-hero h1 { font-size: clamp(2.15rem, 5vw, 3.9rem); line-height: 1.07; }
+.gt-who h2.gt-who-statement { font-weight: 400; max-width: 1020px; line-height: 1.38; margin-inline: auto; }
+.gt-who h2.gt-who-statement .gt-muted-part { color: var(--gt-slate-2); font-weight: 400; }
+.gt-who h2.gt-who-statement .gt-strong { color: #0f172a; font-weight: 400; }
+#deals-title, #dest-title, #about-title, #testi-title { line-height: 1.12; }
+#deals-title { font-size: clamp(1.9rem, 3.6vw, 2.9rem); }
+.gt-deal h3, .gt-offer h2 { font-family: var(--gt-serif); font-weight: 400; letter-spacing: -0.02em; }
+.gt-deal h3 span { font-weight: 500; }
+.gt-testi-feature blockquote { font-family: var(--gt-serif); font-weight: 400; letter-spacing: -0.02em; }
+
+/* Centered green-dot eyebrow pills */
+.gt-badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; }
+#deals .gt-badge, #about .gt-badge, #contact .gt-badge,
+.gt-deals-head > .gt-pill, .gt-deals-head > .gt-badge {
+  display: flex; width: fit-content; margin-left: auto; margin-right: auto; margin-bottom: 14px;
+}
+.gt-deals-head { flex-direction: column; align-items: center; text-align: center; }
+.gt-deals-head p { margin-inline: auto; }
+.gt-pulse-dot, .gt-badge .gt-pulse-dot { background: #16a34a !important; box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); animation: gtGreenPulse 2s ease-out infinite; }
+@keyframes gtGreenPulse { 0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); } }
+
+/* Navbar (transparent at top, frosted pill when scrolled) */
+.gt-nav-shell { font-family: var(--gt-font); }
+.gt-nav-shell:not(.is-scrolled) .gt-nav { background: transparent !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.gt-nav-shell:not(.is-scrolled) .gt-brand { color: #ffffff; }
+.gt-nav-links { padding: 5px 8px; }
+.gt-nav-links a { font-size: 13.5px; font-weight: 500; }
+.gt-nav-cta .gt-btn, .gt-nav-cta .gt-btn--primary { background: #0a0a0a !important; color: #ffffff !important; border-radius: 999px; }
+.gt-nav-cta .gt-btn:hover { background: #1c1c1c !important; }
+.gt-nav-shell.is-scrolled { width: min(94%, 1180px); margin: 10px auto 0; }
+.gt-nav-shell.is-scrolled .gt-nav {
+  border: 1px solid rgba(255, 255, 255, 0.55) !important; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(165%) !important; backdrop-filter: blur(18px) saturate(165%) !important;
+  box-shadow: 0 12px 32px rgba(12, 27, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+.gt-nav-shell.is-scrolled .gt-brand, .gt-nav-shell.is-scrolled .gt-brand-text { color: #0a0a0a !important; }
+.gt-brand-logo { width: 28px; height: 28px; border-radius: 50%; }
+.gt-nav-shell.is-scrolled .gt-nav-links { background: rgba(255, 255, 255, 0.55); }
+
+/* Hero: dark bottom scrim + bottom-aligned split */
+.gt-hero::after { background: linear-gradient(180deg, rgba(10, 12, 18, 0.24) 0%, rgba(10, 12, 18, 0.18) 38%, rgba(10, 12, 18, 0.82) 100%) !important; }
+.gt-hero-inner { align-items: stretch; justify-content: flex-end; padding-bottom: clamp(28px, 5vh, 64px); }
+.gt-hero-copy { text-align: left; margin: 0 0 22px; width: 100%; max-width: 780px; margin-right: auto; }
+.gt-hero-copy p { margin: 0; color: #ffffff; }
+.gt-hero-badge { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.32); font-family: var(--gt-font); font-weight: 500; letter-spacing: 0.06em; text-transform: none; }
+@media (min-width: 1025px) {
+  .gt-hero-inner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 440px); align-items: end; gap: 40px; }
+  .gt-hero-copy { align-self: end; margin-bottom: 0; }
+  .gt-hero .gt-booking { align-self: end; justify-self: end; width: 100%; }
+}
+.gt-booking {
+  border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 26px;
+  background: rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 24px 56px rgba(6, 10, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.gt-booking h2, .gt-book-head h2 { font-family: var(--gt-serif); font-weight: 500; font-size: 22px; color: #ffffff; letter-spacing: -0.01em; }
+.gt-booking .gt-book-tabs { width: 100%; display: flex; }
+.gt-booking .gt-book-tabs .gt-tab { flex: 1 1 0; text-align: center; }
+.gt-booking .gt-input, .gt-booking .gt-date-trigger, .gt-booking .gt-guest-trigger { border-radius: 999px; }
+.gt-booking #book-explore { width: 100%; background: #0a0a0a !important; color: #ffffff !important; min-height: 50px; font-weight: 600; }
+.gt-booking #book-explore:hover { background: #171717 !important; }
+
+/* Deals */
+.gt-deal { border-radius: 24px; min-height: clamp(290px, 32vw, 340px); }
+.gt-deal::after { background: linear-gradient(180deg, rgba(8, 12, 22, 0.12) 0%, rgba(8, 12, 22, 0.82) 100%); }
+.gt-deal-link { border-radius: 999px; font-family: var(--gt-font); font-weight: 600; }
+.gt-see-all { min-height: 44px; border-radius: 999px; padding: 10px 26px; font-family: var(--gt-font); font-weight: 600; }
+
+/* Destination cards */
+.gt-card { border-radius: 22px; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08); }
+.gt-cat { border-radius: 999px; font-family: var(--gt-font); font-weight: 500; }
+.gt-cat.is-active, .gt-cat[aria-pressed="true"] { background: #0a0a0a; color: #ffffff; }
+.gt-heart { border-radius: 50%; background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.gt-slider-arrow { border-radius: 50%; background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.gt-slides { scroll-snap-type: x mandatory; }
+.gt-slide { scroll-snap-align: start; }
+
+/* About overlays stay inside photo bounds */
+.gt-about-photo { position: relative; overflow: hidden; border-radius: 26px; }
+.gt-about-overlays { position: absolute; inset: 0; transform: none; width: auto; height: auto; display: block; z-index: 2; pointer-events: none; max-width: none; }
+.gt-about-overlays .gt-glass-card { position: absolute; pointer-events: auto; border-radius: 16px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 14px 30px rgba(2, 8, 23, 0.22); }
+.gt-about-overlays .gt-rate-card { top: 14px; left: 14px; padding: 10px 14px; }
+.gt-about-overlays .gt-stay-card { bottom: 14px; right: 14px; max-width: min(72%, 250px); }
+@media (max-width: 560px) {
+  .gt-about-overlays .gt-rate-card { top: 10px; left: 10px; padding: 8px 10px; }
+  .gt-about-overlays .gt-stay-card { bottom: 10px; right: 10px; max-width: 78%; padding: 10px 12px; font-size: 0.8rem; }
+}
+
+/* Testimonials */
+.gt-play {
+  width: 56px; height: 56px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.26); color: #ffffff;
+  -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%);
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 26px rgba(2, 8, 23, 0.3); transition: transform 0.25s var(--gt-ease), background-color 0.25s ease;
+}
+.gt-play:hover { transform: scale(1.07); background: rgba(255, 255, 255, 0.42); color: #ffffff; }
+.gt-rate-stars { color: #eab308; letter-spacing: 0.08em; }
+.gt-avatar { border-radius: 50%; }
+
+/* Special offers arrow-outward button */
+.gt-arrow-btn { width: 48px; height: 48px; border-radius: 50%; background: #ffffff; color: #0a0a0a; display: inline-flex; align-items: center; justify-content: center; }
+.gt-arrow-btn:hover { transform: translate(2px, -2px); }
+.gt-offer::after { background: linear-gradient(180deg, rgba(6, 10, 20, 0.08) 0%, rgba(6, 10, 20, 0.86) 100%); }
+.gt-offer-content { display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(300px, 36vw, 420px); }
+.gt-offer-cta .gt-btn, .gt-offer .gt-btn { border-radius: 999px; }
+
+/* Footer watermark */
+.gt-footer { position: relative; overflow: hidden; }
+.gt-footer-watermark {
+  display: block; width: 100%; margin-top: 28px; text-align: center; white-space: nowrap;
+  font-family: var(--gt-font); font-weight: 700; letter-spacing: 0.02em; line-height: 0.86;
+  font-size: clamp(2.1rem, 10.6vw, 12.4rem);
+  color: rgba(255, 255, 255, 0.07); user-select: none; pointer-events: none;
+}
+.gt-footer-grid, .gt-footer-bottom { position: relative; z-index: 2; }
+
+@media (max-width: 768px) {
+  .gt-nav-shell { left: 8px; right: 8px; top: 8px; padding: 0; }
+  .gt-nav-shell.is-scrolled { left: 8px; right: 8px; top: 8px; width: auto; margin: 0; }
+  .gt-nav-shell.is-scrolled .gt-nav {
+    background: rgba(255, 255, 255, 0.28) !important; border: 1px solid rgba(255, 255, 255, 0.55) !important; border-radius: 22px;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important; backdrop-filter: blur(18px) saturate(165%) !important;
+  }
+  .gt-nav-links { display: flex; flex-wrap: nowrap; width: 100%; justify-content: space-between; gap: 0; }
+  .gt-nav-links li { flex: 0 0 auto; }
+  .gt-nav-links a { font-size: clamp(11px, 3.1vw, 13px); white-space: nowrap; padding: 6px 4px; }
+  .gt-hero-copy { text-align: left; margin-inline: 0; }
+  .gt-hero-copy p { margin: 0; }
+  .gt-offer-content { min-height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gt-pulse-dot, .gt-badge .gt-pulse-dot { animation: none; }
+}
+
+/* ============ Layout unlock overrides ============ */
+body .gt-hero-copy { text-align: left; margin-left: 0; margin-right: auto; width: 100%; max-width: 780px; margin-bottom: 22px; }
+body .gt-hero-copy p { margin-left: 0; margin-right: 0; }
+body .gt-booking { width: 100%; max-width: none; justify-self: stretch; margin: 0; }
+@media (max-width: 1024px) {
+  body .gt-hero-inner { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; }
+  body .gt-hero-copy { margin: 0 0 22px; max-width: 720px; text-align: left; }
+  body .gt-booking { max-width: 560px; margin: 0; }
+}
+@media (max-width: 768px) {
+  body .gt-hero-copy { margin: 0 0 18px; max-width: 100%; }
+  body .gt-booking { max-width: 100%; padding: 18px; }
+  body .gt-hero { padding: 112px 0 30px; min-height: 100svh; }
+  .gt-nav-links { position: static !important; transform: none !important; width: 100%; background: transparent !important; border: 0 !important; padding: 2px 4px !important; }
+  .gt-nav-shell.is-scrolled .gt-nav-links { background: transparent !important; }
+  .gt-nav-links a { background: transparent !important; }
+  .gt-nav-cta .gt-btn { white-space: nowrap; }
+}
+@media (min-width: 1025px) {
+  body .gt-hero-inner {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 440px);
+    align-items: end; justify-content: stretch; gap: 40px;
+  }
+  body .gt-hero-copy { align-self: end; max-width: 720px; margin: 0; }
+  body .gt-booking { align-self: end; justify-self: end; width: 100%; max-width: 440px; }
+  .gt-hero h1 { max-width: 14ch; }
+}
+/* Section eyebrow badges always centered with green dot */
+.gt-section .gt-badge, .gt-deals-head .gt-badge, .gt-deals-head > .gt-pill { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }
+.gt-deals-head { flex-direction: column; align-items: center; text-align: center; }
+.gt-pulse-dot::after { background: #16a34a !important; border-color: rgba(22, 163, 74, 0.6) !important; }

@@ -306,7 +306,7 @@
           });
         }
       });
-    }, { threshold: 0.35 });
+    }, { threshold: 0.45 });
     counterIO.observe(section);
   }
 
@@ -369,7 +369,7 @@
       var count = slides.children.length;
       var current = Math.round(slides.scrollLeft / (slides.clientWidth || 1));
       slideTo(slides, (current + 1) % count);
-    }, 4000);
+    }, 3800);
   }
   function setAutoSliderPause(slides, reason, paused) {
     slides._gtAutoPause = slides._gtAutoPause || {};
