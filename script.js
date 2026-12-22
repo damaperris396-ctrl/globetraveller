@@ -97,30 +97,36 @@
   /* ---------- Strict media isolation ---------- */
   /* ---------- Video playback: visible-only play + ended loop fallback ---------- */
   var gtVideoIO = null, gtVideos = [];
-  function gtPlayVideo(v) { if (!v || v.hidden || !v.getAttribute("src")) return; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  function gtPlayVideo(v) { if (!v || v.hidden || !v.getAttribute("src") || v._gtVisible === false) return; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
   function gtRegisterVideo(v) {
-    if (!v || v._gtVid) { gtPlayVideo(v); return; }
-    v._gtVid = true; gtVideos.push(v);
-    v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} gtPlayVideo(v); }, { passive: true });
-    v.addEventListener("stalled", function () { if (v.readyState < 3) gtPlayVideo(v); }, { passive: true });
-    if (!("IntersectionObserver" in window)) { gtPlayVideo(v); return; }
+    if (!v) return;
+    if (!v._gtVid) {
+      v._gtVid = true; v._gtVisible = false; gtVideos.push(v);
+      v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} gtPlayVideo(v); }, { passive: true });
+      v.addEventListener("stalled", function () { if (v.readyState < 3) gtPlayVideo(v); }, { passive: true });
+    }
+    if (!("IntersectionObserver" in window)) { v._gtVisible = true; gtPlayVideo(v); return; }
     if (!gtVideoIO) gtVideoIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) gtPlayVideo(en.target); else if (!en.target.paused) en.target.pause(); });
+      entries.forEach(function (en) { en.target._gtVisible = en.isIntersecting; if (en.isIntersecting) gtPlayVideo(en.target); else if (!en.target.paused) en.target.pause(); });
     }, { rootMargin: "120px 0px", threshold: 0.05 });
-    gtVideoIO.observe(v);
+    if (!v._gtObserved) { v._gtObserved = true; gtVideoIO.observe(v); }
+    if (v._gtVisible) gtPlayVideo(v);
   }
-  function gtUnregisterVideo(v) { if (!v) return; if (gtVideoIO) gtVideoIO.unobserve(v); }
+  function gtUnregisterVideo(v) { if (!v) return; if (gtVideoIO && v._gtObserved) gtVideoIO.unobserve(v); v._gtObserved = false; v._gtVisible = false; }
   function applyHeroImage(src) {
     var hero = $("#home");
     if (!hero) return;
     var img = $(".gt-hero-crawl-img", hero);
     var clean = String(src || "").trim();
     if (!clean) {
+      document.documentElement.classList.remove("gt-hero-cache-background");
+      document.documentElement.classList.add("gt-hero-cache-deleted");
       hero.style.setProperty("--gt-hero-bg", "none");
       if (img) { img.hidden = true; img.removeAttribute("src"); }
       try { localStorage.setItem("gt_hero_bg_cache", "__DELETED__"); } catch (e) { /* ignore */ }
       return;
     }
+    document.documentElement.classList.remove("gt-hero-cache-deleted");
     hero.style.setProperty("--gt-hero-bg", 'url("' + clean.replace(/"/g, "") + '")');
     if (img) { img.src = clean; img.hidden = false; }
     try { localStorage.setItem("gt_hero_bg_cache", clean); } catch (e) { /* ignore */ }
@@ -185,8 +191,6 @@
     var h = d.hero || {};
     setText("#hero-badge", h.badge); setText("#hero-title", h.headline); setText("#hero-copy", h.copy);
     var backgroundImage = Object.prototype.hasOwnProperty.call(h, "backgroundImage") ? h.backgroundImage : "./images/diani-1.webp";
-    var heroCached = null; try { heroCached = localStorage.getItem("gt_hero_bg_cache"); } catch (e) {}
-    if (heroCached === "__DELETED__" && !String(backgroundImage || "").trim()) backgroundImage = "./images/diani-1.webp";
     applyHeroImage(backgroundImage); applyHeroVideo(h.backgroundVideo);
   }
   function renderWho(d) {
@@ -453,7 +457,7 @@
   document.addEventListener("scroll", function (e) {
     var t = e.target;
     if (t && t.classList && t.classList.contains("gt-slides")) syncDots(t.closest(".gt-card"));
-  }, true);
+  }, { capture: true, passive: true });
 
   /* ---------- Booking card ---------- */
   function todayIso() {

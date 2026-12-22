@@ -30,22 +30,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="./style.css?v=20261223perf">
-  <link rel="stylesheet" href="./home-sections.css?v=20261223perf">
-  <link rel="stylesheet" href="./section-polish.css?v=20261223perf">
-  <link rel="stylesheet" href="./piece4-site.css?v=20261222whostatement">
+  <link rel="stylesheet" href="./style.css?v=20261223perfhero">
+  <link rel="stylesheet" href="./home-sections.css?v=20261223perfhero">
+  <link rel="stylesheet" href="./section-polish.css?v=20261223perfhero">
+  <link rel="stylesheet" href="./piece4-site.css?v=20261223perfhero">
   <script>
     (function () {
       try {
         var cached = localStorage.getItem("gt_hero_bg_cache");
         if (cached === "__DELETED__") {
           document.documentElement.style.setProperty("--gt-hero-bg", "none");
+          document.documentElement.classList.add("gt-hero-cache-deleted");
         } else if (cached) {
           document.documentElement.style.setProperty("--gt-hero-bg", 'url("' + cached.replace(/"/g, "") + '")');
+          document.documentElement.classList.add("gt-hero-cache-background");
         } else {
           document.documentElement.style.setProperty("--gt-hero-bg", 'url("./images/diani-1.webp")');
         }
-      } catch (e) { /* storage unavailable */ }
+      } catch (e) {
+        document.documentElement.style.setProperty("--gt-hero-bg", 'url("./images/diani-1.webp")');
+      }
     })();
   </script>
   <script type="application/ld+json" id="gtBrandSchema">
@@ -748,8 +752,8 @@
     </div>
   </div>
 
-  <script src="./config.js?v=20261222whostatement"></script>
-  <script src="./publish.js?v=20261222whostatement"></script>
-  <script src="./script.js?v=20261223perf"></script>
+  <script src="./config.js?v=20261223perfhero"></script>
+  <script src="./publish.js?v=20261223perfhero"></script>
+  <script src="./script.js?v=20261223perfhero"></script>
 </body>
 </html>
