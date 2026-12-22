@@ -136,15 +136,25 @@
     var v = hero && $("#hero-video", hero);
     if (!v) return;
     var clean = String(src || "").trim();
-    if (!clean) { v.hidden = true; v.classList.remove("is-ready"); v.pause(); v.removeAttribute("src"); v.load(); gtUnregisterVideo(v); return; }
+    if (!clean) {
+      var cached2 = null; try { cached2 = localStorage.getItem("gt_hero_bg_cache"); } catch (e) {}
+      if (cached2 !== "__DELETED__") return;
+      v.hidden = true; v.classList.remove("is-ready"); v.pause(); v.querySelectorAll("source").forEach(function (s) { s.removeAttribute("src"); }); v.removeAttribute("src"); v.load(); gtUnregisterVideo(v); return;
+    }
     v.hidden = false; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
     v.poster = "./images/diani-1.webp";
     var curSrc = v.getAttribute("src") || "";
     var inlineSrc = v.getAttribute("data-live-src") || "";
     if (curSrc !== clean && !(inlineSrc && (clean === inlineSrc || clean === "./" + inlineSrc.replace(/^\.\//, "")))) {
-      v.classList.remove("is-ready");
+      var srcEl = v.querySelector("source");
+      if (srcEl) { srcEl.setAttribute("src", clean); v.load(); }
+      else { v.src = clean; v.load(); }
       v.oncanplay = function () { v.classList.add("is-ready"); };
-      v.src = clean; v.load();
+      if (!v._gtEnded) {
+        v._gtEnded = true;
+        v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} v.play().catch(function () {}); }, { passive: true });
+      }
+      if (v._gtVisible !== false) { var pp = v.play(); if (pp && pp.catch) pp.catch(function () {}); }
     } else if (v.readyState >= 2) { v.classList.add("is-ready"); }
     gtRegisterVideo(v);
   }
@@ -887,7 +897,7 @@
       var favs = JSON.parse(localStorage.getItem("gt_favourites") || "[]");
       $$(".gt-heart").forEach(function (h) { if (favs.indexOf(h.getAttribute("data-heart")) !== -1) h.setAttribute("aria-pressed", "true"); });
     } catch (err) {}
-    gtRegisterVideo($("#hero-video")); gtRegisterVideo($("#offer-video"));
+    gtRegisterVideo($("#hero-bg-video") || $("#hero-video")); gtRegisterVideo($("#offer-video"));
     var url = (CFG.dataUrl || "./data/site.json") + "?t=" + Date.now();
     fetch(url, { cache: "no-store" }).then(function (res) { if (!res.ok) throw new Error("no data"); return res.json(); })
       .then(function (d) {

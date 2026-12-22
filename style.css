@@ -1685,3 +1685,30 @@ body .gt-offer-content { position: relative; z-index: 2; margin-top: 0; max-widt
 @media (min-width: 1025px) {
   body .gt-offer-wrap, body .gt-offer { border-radius: 0 !important; min-height: 100svh; }
 }
+
+/* ============ Bottom-left Special Offers content & live Hero video (20261222v2) ============ */
+/* Remove flat hero dark base so poster/video paints immediately */
+.gt-hero, .gt-hero-media, .gt-hero.gt-hero { background: transparent !important; background-color: transparent !important; }
+.gt-hero::before { background-color: #111315; background-image: var(--gt-hero-bg, url("./images/diani-1.webp")); background-size: cover; background-position: 50% 42%; background-repeat: no-repeat; }
+.hero-bg-video, #hero-bg-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%;
+  z-index: 0; display: block; opacity: 1; visibility: visible !important; background: #111315;
+}
+.gt-hero-media .hero-bg-video, .gt-hero-media #hero-bg-video { z-index: 1; }
+html.gt-hero-cache-deleted .hero-bg-video { display: none !important; }
+/* Special Offers: content anchored bottom-left on phone and laptop */
+body .gt-offer-wrap, body .gt-offer {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+  text-align: left; padding: clamp(24px, 5vw, 56px); min-height: 100svh;
+}
+body .gt-offer-wrap > .gt-wrap { justify-content: flex-end; align-items: flex-start; min-height: 100svh; display: flex; flex-direction: column; text-align: left; }
+body .gt-offer { justify-content: flex-end; align-items: flex-start; text-align: left; }
+body .gt-offer-content {
+  margin: 0 !important; margin-top: auto !important; margin-right: auto; align-items: flex-start; text-align: left;
+  max-width: 620px; position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end;
+}
+body .gt-offer-content > .gt-badge, body .gt-offer-content .gt-badge, body #offer-badge, body .gt-offer-label {
+  margin-inline: 0 !important; margin-left: 0 !important; margin-right: 0 !important; align-self: flex-start; justify-content: flex-start; width: fit-content;
+}
+body .gt-offer h2, body #offer-title, body .gt-offer-discount { text-align: left; }
+body .gt-offer-cta { justify-content: flex-start; }
