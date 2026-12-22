@@ -344,15 +344,19 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 /* ---------- Who We Are ---------- */
 .gt-who { text-align: center; background: var(--gt-white); }
-.gt-who-statement {
-  font-family: var(--gt-serif);
-  font-size: clamp(1.6rem, 3.2vw, 2.75rem);
-  line-height: 1.28;
-  max-width: 920px;
-  margin: 0 auto;
-  color: var(--gt-slate);
+.gt-who h2.gt-who-statement {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.5rem, 2.9vw, 2.45rem);
+  font-weight: 400;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  max-width: 1020px;
+  margin: 22px auto 0;
+  text-align: center;
+  color: #717b8c;
 }
-.gt-who-statement .gt-strong { color: var(--gt-navy); font-weight: 700; }
+.gt-who h2.gt-who-statement .gt-muted-part { color: #717b8c; font-weight: 400; }
+.gt-who h2.gt-who-statement .gt-strong { color: #0f172a; font-weight: 400; }
 
 /* ---------- Achievements ---------- */
 .gt-achieve { background: var(--gt-white); padding-top: 24px; }

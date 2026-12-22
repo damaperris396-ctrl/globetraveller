@@ -16,15 +16,23 @@
     "pill": "Who We Are",
     "statementParts": [
       {
-        "text": "We're a Nairobi travel studio, and we know the questions that don't fit on a booking page. ",
+        "text": "We're a Nairobi travel studio, and we know the questions ",
         "style": "muted"
       },
       {
-        "text": "Dates, transfers, what's included, and who to call if plans change. ",
-        "style": "bold"
+        "text": "that don't fit on a booking page. ",
+        "style": "dark"
       },
       {
-        "text": "Ask us before you book and we'll help you compare the details.",
+        "text": "Dates, transfers, what's included, and ",
+        "style": "muted"
+      },
+      {
+        "text": "who to call if plans change. Ask us before you book ",
+        "style": "dark"
+      },
+      {
+        "text": "and we'll help you compare the details.",
         "style": "muted"
       }
     ]

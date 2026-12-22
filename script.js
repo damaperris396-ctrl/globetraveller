@@ -171,7 +171,7 @@
     var title = $("#who-title");
     if (title && Array.isArray(w.statementParts) && w.statementParts.length) {
       title.innerHTML = w.statementParts.map(function (p) {
-        var cls = p.style === "bold" ? "gt-strong" : "gt-muted-part";
+        var cls = p.style === "dark" ? "gt-strong" : "gt-muted-part";
         return '<span class="' + cls + '">' + escapeHtml(textNoMarks(p.text)) + "</span>";
       }).join("");
     }
