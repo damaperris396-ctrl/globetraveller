@@ -847,7 +847,7 @@
       });
     }
     function updateNavGlass() {
-      if (navShell) navShell.classList.toggle("is-scrolled", window.scrollY > 8);
+      if (navShell) navShell.classList.toggle("is-scrolled", window.scrollY > 40);
     }
     updateNavGlass();
     window.addEventListener("scroll", updateNavGlass, { passive: true });
