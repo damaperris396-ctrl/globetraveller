@@ -980,4 +980,5 @@ body .gt-offer-label { background: rgba(255, 255, 255, 0.18); }
   background: #ffffff;
   box-shadow: 0 24px 60px rgba(12, 27, 42, 0.35);
 }
+[hidden] { display: none !important; }
 #account-modal [role="tabpanel"][hidden] { display: none !important; }

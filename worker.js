@@ -92,8 +92,16 @@ async function githubErrorMessage(response) {
 async function publish(request, env) {
   if (!isAdmin(request, env)) return json({ ok: false, error: "Unauthorized. A valid admin key is required." }, 401, request);
   const github = githubConfig(env);
-  if (!github.token || !github.owner || !github.repo) {
-    return json({ ok: false, error: "Server is missing GitHub configuration secrets." }, 500, request);
+  const missingConfig = [];
+  if (!github.owner) missingConfig.push({ name: "GITHUB_OWNER", label: "GitHub owner" });
+  if (!github.repo) missingConfig.push({ name: "GITHUB_REPO", label: "GitHub repository" });
+  if (!github.token) missingConfig.push({ name: "GITHUB_TOKEN", label: "GitHub token" });
+  if (missingConfig.length) {
+    return json({
+      ok: false,
+      error: "Server is missing required configuration: " + missingConfig.map(function (item) { return item.label; }).join(", ") + ".",
+      missingVariables: missingConfig.map(function (item) { return item.name; })
+    }, 500, request);
   }
   const body = await readJson(request);
   if (!body || typeof body.path !== "string") return json({ ok: false, error: "Request body must include a path." }, 400, request);
