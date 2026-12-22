@@ -1,7 +1,7 @@
 /* Globe Traveller Admin Panel logic. Part 1: state, login, tabs, chart, popup helpers. */
 (function () {
   "use strict";
-  var CFG = window.GT_CONFIG || { workerUrl: "https://gt-publish.damaperris396.workers.dev", dataUrl: "./data/site.json" };
+  var CFG = window.GT_CONFIG || { workerUrl: "https://gt-publish.damaperris396.workers.dev/", dataUrl: "./data/site.json" };
   var PUB = window.GT_PUBLISH;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
