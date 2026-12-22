@@ -128,7 +128,7 @@
     }
     document.documentElement.classList.remove("gt-hero-cache-deleted");
     hero.style.setProperty("--gt-hero-bg", 'url("' + clean.replace(/"/g, "") + '")');
-    if (img) { img.src = clean; img.hidden = false; }
+    if (img) { if (img.getAttribute("src") !== clean) img.src = clean; img.hidden = false; }
     try { localStorage.setItem("gt_hero_bg_cache", clean); } catch (e) { /* ignore */ }
   }
   function applyHeroVideo(src) {
@@ -139,11 +139,13 @@
     if (!clean) { v.hidden = true; v.classList.remove("is-ready"); v.pause(); v.removeAttribute("src"); v.load(); gtUnregisterVideo(v); return; }
     v.hidden = false; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
     v.poster = "./images/diani-1.webp";
-    if (v.getAttribute("src") !== clean) {
+    var curSrc = v.getAttribute("src") || "";
+    var inlineSrc = v.getAttribute("data-live-src") || "";
+    if (curSrc !== clean && !(inlineSrc && (clean === inlineSrc || clean === "./" + inlineSrc.replace(/^\.\//, "")))) {
       v.classList.remove("is-ready");
-      v.oncanplay = function () { if (v.getAttribute("src") === clean) v.classList.add("is-ready"); };
+      v.oncanplay = function () { v.classList.add("is-ready"); };
       v.src = clean; v.load();
-    }
+    } else if (v.readyState >= 2) { v.classList.add("is-ready"); }
     gtRegisterVideo(v);
   }
   function setImageIn(containerSel, src, alt) {

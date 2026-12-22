@@ -1663,3 +1663,25 @@ body .gt-offer-content { position: relative; z-index: 2; margin-top: auto; }
   body .gt-offer-wrap { width: min(96%, 1400px); max-width: 1400px; margin-left: auto; margin-right: auto; margin-inline: auto; }
   body .gt-offer { border-radius: 28px; min-height: clamp(460px, 58vh, 640px); }
 }
+
+/* ============ Neutral Hero base & full-screen edge-to-edge Special Offers (20261222full) ============ */
+.gt-hero, .gt-hero-media { background: #111315 !important; }
+.gt-hero { background-color: #111315 !important; }
+html, body { overflow-x: clip; }
+body .gt-offer-wrap, body .gt-offer {
+  width: 100vw; max-width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw);
+  min-height: 100svh; border-radius: 0 !important; padding-inline: clamp(20px, 6vw, 80px);
+  display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden;
+}
+body .gt-offer-wrap { padding-block: clamp(32px, 6vh, 72px); }
+body .gt-offer-wrap > .gt-wrap { width: 100vw; max-width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); padding: 0; }
+body .gt-offer { padding-block: clamp(32px, 6vh, 72px); }
+body .gt-offer > #offer-media { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 0 !important; }
+body .gt-offer #offer-image, body .gt-offer #offer-video, body #offer-video, body .gt-offer-media {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; z-index: 0 !important;
+}
+body .gt-offer::after { z-index: 1 !important; }
+body .gt-offer-content { position: relative; z-index: 2; margin-top: 0; max-width: 640px; }
+@media (min-width: 1025px) {
+  body .gt-offer-wrap, body .gt-offer { border-radius: 0 !important; min-height: 100svh; }
+}
