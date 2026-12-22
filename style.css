@@ -1597,3 +1597,48 @@ body .gt-booking { width: 100%; max-width: none; justify-self: stretch; margin: 
 .gt-section .gt-badge, .gt-deals-head .gt-badge, .gt-deals-head > .gt-pill { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }
 .gt-deals-head { flex-direction: column; align-items: center; text-align: center; }
 .gt-pulse-dot::after { background: #16a34a !important; border-color: rgba(22, 163, 74, 0.6) !important; }
+
+/* ============ Performance, Hero & Offer video (2026-12-23) ============ */
+.gt-hero { background: linear-gradient(135deg, #1b3b4b 0%, #2c5364 55%, #0f2027 100%); }
+.gt-hero-media { background: linear-gradient(135deg, #1b3b4b 0%, #2c5364 55%, #0f2027 100%); }
+.gt-hero-crawl-img, .gt-hero-video { object-fit: cover; object-position: 50% 42%; }
+.gt-hero-video { display: block; width: 100%; height: 100%; }
+/* Lightweight scrolling cards: no backdrop-filter while scrolling */
+.gt-card .gt-heart, .gt-card .gt-slider-arrow, .gt-cat { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.gt-heart { background: rgba(255, 255, 255, 0.92); }
+.gt-slider-arrow { background: rgba(255, 255, 255, 0.92); }
+/* Full-width Offer showcase video */
+.gt-offer-wrap { padding: 40px 0 72px; }
+.gt-offer-wrap > .gt-wrap { width: 100%; max-width: 100%; padding: 0; margin: 0; }
+.gt-offer {
+  position: relative; overflow: hidden; isolation: isolate; width: 100%; max-width: 100%; border-radius: 0;
+  min-height: clamp(440px, 56vh, 620px); display: flex; align-items: flex-end;
+  padding: clamp(24px, 5vw, 64px); color: #ffffff; background: #0f2027;
+}
+.gt-offer-media, #offer-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+#offer-video { z-index: 0; }
+.gt-offer::after { background: linear-gradient(180deg, rgba(6, 10, 20, 0.10) 0%, rgba(6, 10, 20, 0.86) 100%); }
+.gt-offer-content { position: relative; z-index: 2; max-width: 640px; min-height: 0; }
+@media (min-width: 1025px) {
+  .gt-offer-wrap > .gt-wrap { width: min(96%, 1360px); max-width: 1360px; margin: 0 auto; }
+  .gt-offer { border-radius: 28px; min-height: clamp(440px, 56vh, 620px); }
+}
+@media (max-width: 768px) {
+  .gt-hero { padding-top: clamp(132px, 24vh, 176px); }
+  .gt-offer { min-height: clamp(440px, 62vh, 540px); padding: 26px 20px; }
+}
+
+/* Offer: single stacked full-bleed media layer inside the banner */
+body .gt-offer { padding: clamp(24px, 5vw, 64px); }
+body .gt-offer > #offer-media { position: absolute !important; inset: 0 !important; z-index: 0 !important; width: 100% !important; height: 100% !important; }
+body #offer-video, body .gt-offer-media { z-index: 0 !important; }
+body .gt-offer::after { z-index: 1 !important; }
+body .gt-offer-content { z-index: 2; margin-top: auto; }
+@media (min-width: 1025px) {
+  body .gt-offer-wrap > .gt-wrap { width: min(96%, 1360px); max-width: 1360px; margin: 0 auto; padding-left: 0; padding-right: 0; }
+  body .gt-offer { border-radius: 28px; min-height: clamp(440px, 56vh, 620px); }
+}
+@media (max-width: 768px) {
+  body .gt-offer-wrap > .gt-wrap { padding-left: 0; padding-right: 0; }
+  body .gt-offer { border-radius: 0; min-height: clamp(440px, 56vh, 620px); }
+}
