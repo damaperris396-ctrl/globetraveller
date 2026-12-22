@@ -72,10 +72,10 @@ function utf8ToBase64(text) {
 
 function githubConfig(env) {
   return {
-    token: String(env.GITHUB_TOKEN || "").trim(),
-    owner: String(env.GITHUB_OWNER || "").trim(),
-    repo: String(env.GITHUB_REPO || "").trim(),
-    branch: String(env.GITHUB_BRANCH || "").trim() || "main"
+    token: String(env.GITHUB_TOKEN || env.GH_TOKEN || env["GITHUB-TOKEN"] || "").trim(),
+    owner: String(env.GITHUB_OWNER || "damaperris396-ctrl").trim(),
+    repo: String(env.GITHUB_REPO || "globetraveller").trim(),
+    branch: String(env.GITHUB_BRANCH || "main").trim()
   };
 }
 
