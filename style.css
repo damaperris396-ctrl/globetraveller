@@ -982,3 +982,296 @@ body .gt-offer-label { background: rgba(255, 255, 255, 0.18); }
 }
 [hidden] { display: none !important; }
 #account-modal [role="tabpanel"][hidden] { display: none !important; }
+
+/* Yatra Way hero and open navbar */
+.gt-nav {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.gt-nav-shell.is-scrolled .gt-nav {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.gt-brand {
+  grid-column: 1;
+  justify-self: start;
+  color: #ffffff !important;
+  text-shadow: 0 2px 12px rgba(12, 27, 42, 0.48);
+}
+.gt-brand:hover { color: #ffffff !important; }
+.gt-nav-links {
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 280px);
+}
+.gt-nav-links a { color: #0f172a; }
+.gt-nav-links a.is-active { background: transparent; color: #0f172a; }
+.gt-nav-cta {
+  grid-column: 3;
+  justify-self: end;
+}
+.gt-nav-cta .gt-btn {
+  background: #0f172a;
+  color: #ffffff;
+}
+.gt-nav-cta .gt-btn:hover { background: #1e293b; color: #ffffff; }
+
+.gt-hero h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.4rem, 4.6vw, 4.1rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+.gt-hero-copy p {
+  color: #fff8ed;
+  text-shadow: 0 2px 14px rgba(12, 27, 42, 0.42);
+}
+.gt-booking {
+  width: 100%;
+  max-width: 490px;
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 24px 54px rgba(12, 27, 42, 0.25);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.gt-book-head { margin-bottom: 14px; }
+.gt-booking h2 { color: #0f172a; font-size: 1.25rem; }
+.gt-booking .gt-book-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.2);
+}
+.gt-booking .gt-tab {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 6px;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gt-booking .gt-tab:hover { color: #ffffff; }
+.gt-booking .gt-tab[aria-selected="true"] {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+}
+.gt-book-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.gt-book-grid .gt-field--dest,
+.gt-book-grid .gt-field--guests,
+.gt-book-actions { grid-column: 1 / -1; }
+.gt-booking .gt-field label {
+  color: #334155;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.gt-destination-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #475569;
+}
+.gt-destination-control .gt-icon { width: 18px; height: 18px; }
+.gt-destination-control .gt-input {
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.gt-destination-control .gt-input:focus { box-shadow: none; }
+.gt-date-control { position: relative; }
+.gt-date-trigger,
+.gt-guest-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  text-align: left;
+}
+.gt-date-trigger { justify-content: flex-start; }
+.gt-date-control:focus-within .gt-date-trigger,
+.gt-guest-trigger:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); }
+.gt-date-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.gt-field--guests { position: relative; }
+.gt-guest-trigger { gap: 10px; }
+.gt-guest-trigger > span { flex: 1; }
+.gt-guest-trigger .gt-icon { width: 19px; height: 19px; }
+.gt-guest-chevron {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.18s ease;
+}
+.gt-guest-trigger[aria-expanded="true"] .gt-guest-chevron { transform: rotate(180deg); }
+.gt-guest-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 10;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 36px rgba(12, 27, 42, 0.2);
+}
+.gt-guest-popover[hidden] { display: none !important; }
+.gt-guest-popover .gt-counters { flex-direction: column; gap: 8px; }
+.gt-guest-popover .gt-counter {
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.gt-guest-popover .gt-counter > span { flex: 1; font-weight: 600; }
+.gt-guest-popover .gt-counter output { min-width: 24px; }
+.gt-book-actions { display: block; }
+.gt-book-actions #book-explore {
+  display: flex;
+  width: 100%;
+  height: 50px;
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 600;
+}
+.gt-book-actions #book-explore:hover { background: #1e293b; color: #ffffff; }
+.gt-shimmer { border-radius: 14px; }
+
+@media (min-width: 1025px) {
+  .gt-nav-shell { top: 16px; width: min(94%, 1180px); padding: 0; }
+  .gt-hero { min-height: 100svh; padding: 0; }
+  .gt-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 490px);
+    align-items: end;
+    gap: clamp(24px, 4vw, 56px);
+    min-height: min(92vh, 820px);
+    padding: 128px clamp(20px, 4vw, 56px) 44px;
+  }
+  .gt-hero-copy { max-width: 640px; margin: 0; align-self: end; text-align: left; }
+  .gt-hero-badge.gt-badge { margin: 0 0 20px; }
+  body .gt-booking { max-width: 490px; justify-self: end; align-self: end; margin: 0; }
+  .gt-nav-shell.is-scrolled .gt-brand {
+    color: #0f172a !important;
+    text-shadow: none;
+  }
+}
+@media (max-width: 1024px) {
+  .gt-hero { min-height: 100svh; padding: 142px 0 40px; }
+  .gt-hero-inner { display: flex; flex-direction: column; align-items: center; padding: 0 20px; }
+  .gt-hero-copy { width: 100%; max-width: 720px; margin: 0 auto 24px; text-align: center; }
+  .gt-hero-copy p { margin-inline: auto; }
+  body .gt-booking { width: 100%; max-width: 490px; margin: 0 auto; padding: 22px; }
+  .gt-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .gt-nav-shell { top: 10px; left: 10px; right: 10px; width: auto; padding: 0; transform: none; }
+  .gt-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand cta" "links links";
+    gap: 9px;
+    padding: 10px;
+    border-radius: 22px;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .gt-nav-shell.is-scrolled .gt-nav {
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    background: rgba(15, 23, 42, 0.62) !important;
+    box-shadow: 0 12px 30px rgba(12, 27, 42, 0.2) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .gt-nav-shell:not(.is-scrolled) .gt-nav {
+    padding: 10px;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .gt-brand { grid-area: brand; min-width: 0; gap: 8px; }
+  .gt-nav-cta { grid-area: cta; }
+  .gt-nav-cta .gt-btn { min-height: 40px; padding: 7px 13px; font-size: 0.88rem; }
+  .gt-nav-links {
+    position: static;
+    grid-area: links;
+    width: 100%;
+    max-width: none;
+    transform: none;
+    justify-content: space-between;
+    gap: 0;
+    padding: 3px;
+    overflow: hidden;
+  }
+  .gt-nav-links li { flex: 1 1 0; min-width: 0; text-align: center; }
+  .gt-nav-links a {
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 1px;
+    font-size: clamp(11px, 3vw, 13px);
+    white-space: nowrap;
+  }
+  .gt-hero { min-height: 100svh; padding: 166px 0 32px; }
+  .gt-hero h1 { font-size: clamp(2.25rem, 9vw, 3.2rem); }
+  .gt-book-head { margin-bottom: 12px; }
+  body .gt-booking { padding: 17px; }
+  .gt-book-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .gt-book-grid .gt-field--dest,
+  .gt-book-grid .gt-field--guests,
+  .gt-book-actions { grid-column: 1; }
+}
+@media (max-width: 380px) {
+  .gt-brand { gap: 6px; font-size: 0.88rem; }
+  .gt-brand-logo { width: 30px; height: 30px; }
+  .gt-brand span.gt-brand-text { max-width: none; overflow: visible; text-overflow: clip; }
+  .gt-nav-links li { flex: 0 0 auto; }
+  .gt-nav-links a { width: auto; padding-inline: 3px; font-size: 11px; }
+}

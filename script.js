@@ -162,7 +162,8 @@
   function renderHero(d) {
     var h = d.hero || {};
     setText("#hero-badge", h.badge); setText("#hero-title", h.headline); setText("#hero-copy", h.copy);
-    applyHeroImage(h.backgroundImage); applyHeroVideo(h.backgroundVideo);
+    var backgroundImage = Object.prototype.hasOwnProperty.call(h, "backgroundImage") ? h.backgroundImage : "./images/bali-1.webp";
+    applyHeroImage(backgroundImage); applyHeroVideo(h.backgroundVideo);
   }
   function renderWho(d) {
     var w = d.whoWeAre || {};
@@ -442,13 +443,17 @@
     var url = state.bookTab === "flight" ? h.affiliateFlight : state.bookTab === "hotels" ? h.affiliateHotels : h.affiliateHoliday;
     if (!url) return;
     var href = safeUrl(url);
-    ["#book-apply", "#book-explore"].forEach(function (selector) {
-      var link = $(selector);
-      if (!link) return;
-      link.href = href;
-      link.target = "_blank";
-      link.rel = "sponsored noopener noreferrer";
-    });
+    var link = $("#book-explore");
+    if (!link) return;
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "sponsored noopener noreferrer";
+  }
+  function formatBookingDate(input) {
+    if (!input.value) return "Choose date";
+    var parts = input.value.split("-");
+    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(date);
   }
   function setupBooking() {
     var dep = $("#book-departure"), ret = $("#book-return");
@@ -456,20 +461,51 @@
       var t = todayIso();
       dep.min = t; ret.min = t;
       [dep, ret].forEach(function (input) {
-        input.addEventListener("click", function () {
+        var trigger = $("#" + input.id + "-trigger");
+        var updateLabel = function () {
+          if (trigger) trigger.textContent = formatBookingDate(input);
+        };
+        updateLabel();
+        if (trigger) trigger.addEventListener("click", function () {
           if (typeof input.showPicker === "function") {
-            try { input.showPicker(); } catch (e) { input.focus(); }
+            try { input.showPicker(); } catch (e) { input.focus(); input.click(); }
+          } else {
+            input.focus(); input.click();
           }
         });
+        input.addEventListener("change", updateLabel);
       });
       dep.addEventListener("change", function () {
         if (dep.value && dep.value < t) dep.value = "";
         ret.min = dep.value || t;
         if (ret.value && dep.value && ret.value < dep.value) ret.value = "";
+        var trigger = $("#book-departure-trigger");
+        if (trigger) trigger.textContent = formatBookingDate(dep);
       });
       ret.addEventListener("change", function () {
         if (ret.value && ret.value < t) ret.value = "";
         if (dep.value && ret.value && ret.value < dep.value) ret.value = "";
+        var trigger = $("#book-return-trigger");
+        if (trigger) trigger.textContent = formatBookingDate(ret);
+      });
+    }
+    var guestTrigger = $("#guest-trigger"), guestPopover = $("#guest-popover");
+    if (guestTrigger && guestPopover) {
+      guestTrigger.addEventListener("click", function () {
+        guestPopover.hidden = !guestPopover.hidden;
+        guestTrigger.setAttribute("aria-expanded", guestPopover.hidden ? "false" : "true");
+      });
+      document.addEventListener("click", function (event) {
+        if (!guestPopover.contains(event.target) && !guestTrigger.contains(event.target)) {
+          guestPopover.hidden = true;
+          guestTrigger.setAttribute("aria-expanded", "false");
+        }
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          guestPopover.hidden = true;
+          guestTrigger.setAttribute("aria-expanded", "false");
+        }
       });
     }
     $$(".gt-counter button").forEach(function (b) {
@@ -481,6 +517,8 @@
         state[key] = Math.min(max, Math.max(min, state[key] + step));
         var out = $("#count-" + key);
         if (out) out.textContent = state[key];
+        var summary = $("#guest-summary");
+        if (summary) summary.textContent = state.adults + " Adults, " + state.children + " Children";
         $$('.gt-counter button[data-count="' + key + '"]').forEach(function (x) {
           var s = parseInt(x.getAttribute("data-step"), 10);
           x.disabled = (s < 0 && state[key] <= min) || (s > 0 && state[key] >= max);
