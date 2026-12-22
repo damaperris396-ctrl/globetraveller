@@ -102,13 +102,13 @@
     if (!v) return;
     if (!v._gtVid) {
       v._gtVid = true; v._gtVisible = false; gtVideos.push(v);
-      v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} gtPlayVideo(v); }, { passive: true });
+      v.addEventListener("ended", function () { try { v.currentTime = 0; } catch (e) {} v.play().catch(function () {}); }, { passive: true });
       v.addEventListener("stalled", function () { if (v.readyState < 3) gtPlayVideo(v); }, { passive: true });
     }
     if (!("IntersectionObserver" in window)) { v._gtVisible = true; gtPlayVideo(v); return; }
     if (!gtVideoIO) gtVideoIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { en.target._gtVisible = en.isIntersecting; if (en.isIntersecting) gtPlayVideo(en.target); else if (!en.target.paused) en.target.pause(); });
-    }, { rootMargin: "120px 0px", threshold: 0.05 });
+    }, { rootMargin: "0px", threshold: 0.15 });
     if (!v._gtObserved) { v._gtObserved = true; gtVideoIO.observe(v); }
     if (v._gtVisible) gtPlayVideo(v);
   }

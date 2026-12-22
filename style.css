@@ -1644,3 +1644,22 @@ body .gt-offer-content { z-index: 2; margin-top: auto; }
   body .gt-offer-wrap > .gt-wrap { padding-left: 0; padding-right: 0; }
   body .gt-offer { border-radius: 0; min-height: clamp(440px, 56vh, 620px); }
 }
+
+/* ============ Final Hero clearance & full-viewport Offer video (20261222live) ============ */
+.gt-hero { background: linear-gradient(135deg, #1b3b4b 0%, #2c5364 55%, #0f2027 100%); }
+body #home { padding-top: clamp(148px, 26vh, 190px) !important; }
+/* Offer showcase: full viewport width on phones, wide rounded banner on desktop */
+body .gt-offer-wrap { width: 100vw; max-width: 100%; margin-left: calc(50% - 50vw); border-radius: 0; overflow: hidden; }
+body .gt-offer-wrap > .gt-wrap { width: 100%; max-width: 100%; padding: 0; margin: 0; }
+body .gt-offer {
+  position: relative; overflow: hidden; isolation: isolate; width: 100%; max-width: 100%;
+  margin: 0; border-radius: 0; min-height: clamp(460px, 58vh, 640px);
+}
+body #offer-media { position: absolute !important; inset: 0 !important; z-index: 0 !important; width: 100% !important; height: 100% !important; }
+body #offer-video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; z-index: 0; }
+body .gt-offer::after { z-index: 1; }
+body .gt-offer-content { position: relative; z-index: 2; margin-top: auto; }
+@media (min-width: 1025px) {
+  body .gt-offer-wrap { width: min(96%, 1400px); max-width: 1400px; margin-left: auto; margin-right: auto; margin-inline: auto; }
+  body .gt-offer { border-radius: 28px; min-height: clamp(460px, 58vh, 640px); }
+}
