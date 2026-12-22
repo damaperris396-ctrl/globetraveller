@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updatedAt": "2026-12-21T00:00:00.000Z"
+    "updatedAt": "2026-12-22T05:08:46.268Z"
   },
   "hero": {
     "badge": "From coast to highlands",
@@ -15,19 +15,43 @@
   "whoWeAre": {
     "pill": "Who We Are",
     "statementParts": [
-      { "text": "We're a Nairobi travel studio, and we know the questions that don't fit on a booking page. ", "style": "muted" },
-      { "text": "Dates, transfers, what's included, and who to call if plans change. ", "style": "bold" },
-      { "text": "Ask us before you book and we'll help you compare the details.", "style": "muted" }
+      {
+        "text": "We're a Nairobi travel studio, and we know the questions that don't fit on a booking page. ",
+        "style": "muted"
+      },
+      {
+        "text": "Dates, transfers, what's included, and who to call if plans change. ",
+        "style": "bold"
+      },
+      {
+        "text": "Ask us before you book and we'll help you compare the details.",
+        "style": "muted"
+      }
     ]
   },
   "achievements": {
     "pill": "Our Achievements",
     "items": [
-      { "value": "1.5M+", "label": "Nights Reserved" },
-      { "value": "85K+", "label": "Happy Travelers" },
-      { "value": "120+", "label": "Destinations" },
-      { "value": "99%", "label": "Positive Reviews" },
-      { "value": "15+", "label": "Years Experience" }
+      {
+        "value": "1.5M+",
+        "label": "Nights Reserved"
+      },
+      {
+        "value": "85K+",
+        "label": "Happy Travelers"
+      },
+      {
+        "value": "120+",
+        "label": "Destinations"
+      },
+      {
+        "value": "99%",
+        "label": "Positive Reviews"
+      },
+      {
+        "value": "15+",
+        "label": "Years Experience"
+      }
     ]
   },
   "deals": [
@@ -85,9 +109,18 @@
   "destinations": [
     {
       "id": "bali",
-      "categories": ["Beach", "Luxury Stays", "Adventure Treks"],
+      "categories": [
+        "Beach",
+        "Luxury Stays",
+        "Adventure Treks"
+      ],
       "title": "Ubud villa breakfasts and island temples",
-      "images": ["./images/bali-1.webp", "./images/bali-2.webp", "./images/bali-3.webp", "./images/bali-4.webp"],
+      "images": [
+        "./images/bali-1.webp",
+        "./images/bali-2.webp",
+        "./images/bali-3.webp",
+        "./images/bali-4.webp"
+      ],
       "alts": [
         "Ubud rice terraces and pool villa stay in Bali",
         "Coastal temple and beach stay in Bali",
@@ -103,9 +136,18 @@
     },
     {
       "id": "peru",
-      "categories": ["Mountain", "Heritage", "Adventure Treks"],
+      "categories": [
+        "Mountain",
+        "Heritage",
+        "Adventure Treks"
+      ],
       "title": "Sacred Valley stays with Machu Picchu by rail",
-      "images": ["./images/peru-1.webp", "./images/peru-2.webp", "./images/peru-3.webp", "./images/peru-4.webp"],
+      "images": [
+        "./images/peru-1.webp",
+        "./images/peru-2.webp",
+        "./images/peru-3.webp",
+        "./images/peru-4.webp"
+      ],
       "alts": [
         "Andes mountain lodge view in Peru for adventure treks",
         "Stone heritage streets of Cusco in Peru",
@@ -121,9 +163,18 @@
     },
     {
       "id": "diani-beach",
-      "categories": ["Beach", "Budget Travels", "Luxury Stays"],
+      "categories": [
+        "Beach",
+        "Budget Travels",
+        "Luxury Stays"
+      ],
       "title": "Diani cottages and early-morning tides",
-      "images": ["./images/diani-1.webp", "./images/diani-2.webp", "./images/diani-3.webp", "./images/diani-4.webp"],
+      "images": [
+        "./images/diani-1.webp",
+        "./images/diani-2.webp",
+        "./images/diani-3.webp",
+        "./images/diani-4.webp"
+      ],
       "alts": [
         "White sand beach stay in Diani Beach Kenya",
         "Palm garden cottage in Diani Beach",
@@ -139,9 +190,20 @@
     },
     {
       "id": "zanzibar",
-      "categories": ["Beach", "Heritage", "City", "Spiritual Places", "Wildlife Safaris"],
+      "categories": [
+        "Beach",
+        "Heritage",
+        "City",
+        "Spiritual Places",
+        "Wildlife Safaris"
+      ],
       "title": "Stone Town's spice lanes and Nungwi shores",
-      "images": ["./images/zanzibar-1.webp", "./images/zanzibar-2.webp", "./images/zanzibar-3.webp", "./images/zanzibar-4.webp"],
+      "images": [
+        "./images/zanzibar-1.webp",
+        "./images/zanzibar-2.webp",
+        "./images/zanzibar-3.webp",
+        "./images/zanzibar-4.webp"
+      ],
       "alts": [
         "Stone Town heritage rooftop stay in Zanzibar",
         "Nungwi beachfront resort view in Zanzibar",
@@ -160,15 +222,39 @@
     "heading": "A Nairobi team to help you choose well",
     "copy": "We help travellers compare stays in Bali, Peru, Diani Beach and Zanzibar. Ask us about breakfast in an Ubud villa, rail transfers through the Sacred Valley or walking distance from Stone Town's spice lanes. We'll lay out what's included so you can book with your eyes open.",
     "features": [
-      { "icon": "globe", "title": "Stays picked with care", "text": "We look at location, safety, cleanliness and price before sharing a property." },
-      { "icon": "shield", "title": "Know the price first", "text": "See the indicative price and what's included before you continue to the booking partner." },
-      { "icon": "chat", "title": "A real reply from Nairobi", "text": "Send your dates and questions. Our team aims to reply within one to two business days." },
-      { "icon": "leaf", "title": "Respect for local places", "text": "We favour locally owned stays and lower-impact tours that respect communities and wildlife." }
+      {
+        "icon": "globe",
+        "title": "Stays picked with care",
+        "text": "We look at location, safety, cleanliness and price before sharing a property."
+      },
+      {
+        "icon": "shield",
+        "title": "Know the price first",
+        "text": "See the indicative price and what's included before you continue to the booking partner."
+      },
+      {
+        "icon": "chat",
+        "title": "A real reply from Nairobi",
+        "text": "Send your dates and questions. Our team aims to reply within one to two business days."
+      },
+      {
+        "icon": "leaf",
+        "title": "Respect for local places",
+        "text": "We favour locally owned stays and lower-impact tours that respect communities and wildlife."
+      }
     ],
     "rightImage": "./images/about-main.webp",
     "rightImageAlt": "Traveler relaxing on a handpicked beach stay booked with Globe Traveller",
-    "ratingCard": { "score": "4.9", "outOf": "/ 5", "label": "Editorial rating from curated destination highlights" },
-    "featuredStayCard": { "title": "Featured stay: Nungwi Beach House", "price": "KES 8,400", "unit": "per night" }
+    "ratingCard": {
+      "score": "4.9",
+      "outOf": "/ 5",
+      "label": "Editorial rating from curated destination highlights"
+    },
+    "featuredStayCard": {
+      "title": "Featured stay: Nungwi Beach House",
+      "price": "KES 8,400",
+      "unit": "per night"
+    }
   },
   "testimonials": {
     "featuredVideo": {
