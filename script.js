@@ -20,6 +20,8 @@
   }
   function storageGet(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
   function storageSet(store, key, val) { try { window[store].setItem(key, val); } catch (e) { /* ignore */ } }
+  var GA_ID = "G-7EBQV38XD8";
+  window["ga-disable-" + GA_ID] = true;
   function recordTraffic(eventName) {
     try {
       fetch(CFG.workerUrl + "/track", {
@@ -747,6 +749,23 @@
     if (!btn) return;
     btn.textContent = on ? "Logout" : "Get Started";
     btn.setAttribute("data-open", on ? "logout" : "account");
+    var avatar = $("#gt-profile-avatar");
+    if (avatar) {
+      if (on) {
+        var identity = "";
+        try {
+          var account = JSON.parse(storageGet("localStorage", "gt_account") || "null");
+          identity = account && (account.name || account.email) ? String(account.name || account.email).trim() : "";
+        } catch (e) {}
+        avatar.textContent = identity ? identity.charAt(0).toUpperCase() : "G";
+        avatar.setAttribute("aria-label", identity ? "Signed-in profile: " + identity : "Signed-in profile");
+        avatar.hidden = false;
+      } else {
+        avatar.textContent = "";
+        avatar.setAttribute("aria-label", "Signed-in profile");
+        avatar.hidden = true;
+      }
+    }
   }
   document.addEventListener("click", function (e) {
     var opener = e.target.closest ? e.target.closest("[data-open]") : null;
@@ -789,6 +808,39 @@
   /* ---------- Cookies ---------- */
   var COOKIE_KEY = "gt_cookie_consent";
   function isHomePage() { return !!document.getElementById("hero-title"); }
+  function clearAnalyticsCookies() {
+    var names = ["_ga", "_ga_7EBQV38XD8"];
+    document.cookie.split(";").forEach(function (part) {
+      var name = part.split("=")[0].trim();
+      if (/^_ga(?:_|$)/.test(name) && names.indexOf(name) === -1) names.push(name);
+    });
+    names.forEach(function (name) {
+      var expired = name + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax";
+      document.cookie = expired;
+      if (window.location.hostname) {
+        document.cookie = expired + "; domain=" + window.location.hostname;
+        document.cookie = expired + "; domain=." + window.location.hostname;
+      }
+    });
+  }
+  function syncAnalyticsConsent(allow) {
+    window["ga-disable-" + GA_ID] = !allow;
+    if (!allow) { clearAnalyticsCookies(); return; }
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    if (!window.__gtGaStarted) {
+      window.gtag("js", new Date());
+      window.__gtGaStarted = true;
+    }
+    window.gtag('config', GA_ID, { anonymize_ip: true });
+    if (!document.getElementById("gt-google-analytics")) {
+      var script = document.createElement("script");
+      script.id = "gt-google-analytics";
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+      document.head.appendChild(script);
+    }
+  }
   function syncOptionalCookies(allow) {
     var metas = $$('meta[name="gt-optional-cookie"]');
     if (!allow) {
@@ -808,13 +860,15 @@
   }
   function saveConsent(allow) {
     storageSet("localStorage", COOKIE_KEY, allow ? "accepted" : "declined");
+    syncAnalyticsConsent(allow);
     syncOptionalCookies(allow);
     hideCookieBar();
   }
   function setupCookies() {
     setupAutoSliders();
-    if (!isHomePage()) return;
     var current = storageGet("localStorage", COOKIE_KEY);
+    syncAnalyticsConsent(current === "accepted");
+    if (!isHomePage()) return;
     if (!current) showCookieBar(); else syncOptionalCookies(current === "accepted");
     var a = $("#cookie-accept"), d = $("#cookie-decline");
     if (a) a.addEventListener("click", function () { saveConsent(true); });
@@ -824,10 +878,10 @@
       if (!cs) return;
       openModal("cookie-modal");
       var c = storageGet("localStorage", COOKIE_KEY);
-      setMsg($("#cookie-current"), c === "accepted" ? "Optional cookies are currently ON." : c === "declined" ? "Optional cookies are currently OFF." : "You have not chosen yet.", true);
+      setMsg($("#cookie-current"), c === "accepted" ? "Optional services are currently ON." : c === "declined" ? "Optional services are currently OFF." : "You have not chosen yet.", true);
     });
     var withdraw = $("#cookie-withdraw");
-    if (withdraw) withdraw.addEventListener("click", function () { saveConsent(false); closeModal($("#cookie-modal")); openModal("cookie-modal"); setMsg($("#cookie-current"), "Optional cookies are currently OFF. Your consent has been withdrawn.", true); });
+    if (withdraw) withdraw.addEventListener("click", function () { saveConsent(false); closeModal($("#cookie-modal")); openModal("cookie-modal"); setMsg($("#cookie-current"), "Optional services are currently OFF. Your consent has been withdrawn.", true); });
   }
 
   /* ---------- Footer + schema sync ---------- */
@@ -874,8 +928,19 @@
       .then(function (res) { if (!res.ok) throw new Error("Could not load policy content."); return res.json(); })
       .then(function (d) {
         var content = d.policies && d.policies[key];
-        target.textContent = typeof content === "string" ? content.trim() : "";
+        var policyText = typeof content === "string" ? content.trim() : "";
+        if (key === "privacy") {
+          policyText = policyText.replace("Optional cookies are used only for affiliate partner attribution through Travelpayouts, and you can decline or withdraw consent at any time from Cookie Settings.", "Google Analytics 4 (GA4) and Travelpayouts affiliate attribution are optional services that activate only after you click Accept Optional, and you can decline or withdraw consent at any time from Cookie Settings.");
+        } else if (key === "cookies") {
+          policyText = policyText.replace("Optional cookies are used only for affiliate attribution through Travelpayouts and remain off until you consent.", "Optional Google Analytics 4 (GA4) analytics and Travelpayouts affiliate attribution remain off until you click Accept Optional.");
+        }
+        target.textContent = policyText;
         target.style.whiteSpace = "pre-line";
+        if (key === "privacy" || key === "cookies") {
+          var analyticsNote = document.createElement("p");
+          analyticsNote.textContent = "Google Analytics 4 (GA4) is an optional analytics service that loads only after you click Accept Optional. Travelpayouts provides optional affiliate attribution, while Cloudflare may process request metadata for security and reliability.";
+          target.appendChild(analyticsNote);
+        }
       })
       .catch(function (err) { console.error("Could not load policy content.", err); });
   }

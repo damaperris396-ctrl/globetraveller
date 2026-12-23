@@ -177,6 +177,23 @@ ul { margin: 0; padding: 0; list-style: none; }
 .gt-nav-links a:hover { background: #e8eefc; color: var(--gt-blue-dark); }
 .gt-nav-links a.is-active { background: var(--gt-navy); color: var(--gt-white); }
 .gt-nav-cta { flex: 0 0 auto; }
+.gt-profile-avatar {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  margin-left: 8px;
+  place-items: center;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--gt-navy);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+.gt-profile-avatar[hidden] { display: none; }
 .gt-nav-cta .gt-btn { padding: 10px 20px; }
 
 .gt-nav-row-mobile { display: none; }
